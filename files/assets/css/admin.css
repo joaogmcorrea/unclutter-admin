@@ -1,8 +1,34 @@
 /**
  * WP Admin Toolkit — Admin CSS
- * Estilo Branda (fundo branco, layout duas colunas, seções com linhas sutis)
- * com accent color #4a0ff9 (violeta — paleta do design system JC Apps).
+ * Estilo Branda (fundo branco, layout duas colunas, seções com linhas sutis).
+ *
+ * ACCENT COLOR — condicional ao toggle Custom UI:
+ *   - Padrão (Custom UI OFF): WP blue `#2271b1` — herda do tema nativo do WP, plugin
+ *     não impõe identidade visual própria.
+ *   - Custom UI ON (body.wpat-custom-ui-active): violeta `var(--wpat-accent)` — paleta do design
+ *     system JC Apps, marca presente no plugin como diferencial visual quando o user
+ *     ativou conscientemente o tema.
+ *
+ * Implementação via CSS variables (--wpat-accent, --wpat-accent-hover, --wpat-accent-tint)
+ * declaradas no .wpat-wrap. Body class é injetada pelo filter admin_body_class em
+ * WPAT_Admin_Panel::add_custom_ui_body_class().
  */
+
+/* =====================================================
+   ACCENT VARIABLES
+   ===================================================== */
+
+.wpat-wrap {
+    --wpat-accent:       #2271b1; /* WP blue padrão — quando Custom UI OFF */
+    --wpat-accent-hover: #135e96; /* WP blue darker */
+    --wpat-accent-tint:  rgba(34, 113, 177, 0.2); /* focus ring sutil */
+}
+
+body.wpat-custom-ui-active .wpat-wrap {
+    --wpat-accent:       var(--wpat-accent); /* violeta brand DS */
+    --wpat-accent-hover: var(--wpat-accent-hover); /* violeta darker */
+    --wpat-accent-tint:  var(--wpat-accent-tint);
+}
 
 /* =====================================================
    LAYOUT PRINCIPAL
@@ -73,7 +99,7 @@
     transform: translateY(-50%);
     width: 8px;
     height: 8px;
-    background: #4a0ff9;
+    background: var(--wpat-accent);
     border-radius: 50%;
 }
 
@@ -120,7 +146,7 @@
     align-items: center;
     gap: 5px;
     font-size: 12px;
-    color: #4a0ff9;
+    color: var(--wpat-accent);
     padding: 5px 12px;
     background: #ece5fe;
     border-radius: 3px;
@@ -130,7 +156,7 @@
     content: '';
     width: 6px;
     height: 6px;
-    background: #4a0ff9;
+    background: var(--wpat-accent);
     border-radius: 50%;
     animation: pulse 1s infinite;
 }
@@ -165,8 +191,8 @@
 }
 
 .wpat-header-actions .button-primary {
-    background: #4a0ff9;
-    border-color: #4a0ff9;
+    background: var(--wpat-accent);
+    border-color: var(--wpat-accent);
     padding: 8px 20px;
     height: auto;
     font-size: 13px;
@@ -175,8 +201,8 @@
 
 .wpat-header-actions .button-primary:hover,
 .wpat-header-actions .button-primary:focus {
-    background: #3d0dca;
-    border-color: #3d0dca;
+    background: var(--wpat-accent-hover);
+    border-color: var(--wpat-accent-hover);
 }
 
 /* Main Content Area */
@@ -308,7 +334,7 @@
 }
 
 .wpat-toggle input:checked + .wpat-toggle-slider {
-    background-color: #4a0ff9;
+    background-color: var(--wpat-accent);
 }
 
 .wpat-toggle input:checked + .wpat-toggle-slider::before {
@@ -345,7 +371,7 @@
     width: 18px;
     height: 18px;
     background-color: #fff;
-    border: 2px solid #4a0ff9;
+    border: 2px solid var(--wpat-accent);
     border-radius: 3px;
     margin-right: 8px;
     transition: all 0.15s ease;
@@ -365,8 +391,8 @@
 }
 
 .wpat-checkbox input:checked + .wpat-checkbox-mark {
-    background-color: #4a0ff9;
-    border-color: #4a0ff9;
+    background-color: var(--wpat-accent);
+    border-color: var(--wpat-accent);
 }
 
 .wpat-checkbox input:checked + .wpat-checkbox-mark::after {
@@ -419,12 +445,12 @@
 }
 
 .wpat-button-group .button.active {
-    background: #4a0ff9;
+    background: var(--wpat-accent);
     color: #fff;
 }
 
 .wpat-button-group .button.active:hover {
-    background: #3d0dca;
+    background: var(--wpat-accent-hover);
 }
 
 /* =====================================================
@@ -458,7 +484,7 @@
 }
 
 .wpat-image-preview.has-image {
-    border-color: #4a0ff9;
+    border-color: var(--wpat-accent);
 }
 
 .wpat-image-preview img {
@@ -546,7 +572,7 @@
     -webkit-appearance: none;
     width: 16px;
     height: 16px;
-    background: #4a0ff9;
+    background: var(--wpat-accent);
     border-radius: 50%;
     cursor: pointer;
 }
@@ -554,7 +580,7 @@
 .wpat-range-field input[type="range"]::-moz-range-thumb {
     width: 16px;
     height: 16px;
-    background: #4a0ff9;
+    background: var(--wpat-accent);
     border-radius: 50%;
     cursor: pointer;
     border: none;
@@ -648,7 +674,7 @@
     margin-top: 10px;
     padding: 10px 12px;
     background: #f9f9f9;
-    border-left: 3px solid #4a0ff9;
+    border-left: 3px solid var(--wpat-accent);
     font-size: 12px;
     color: #666;
     display: flex;
@@ -660,7 +686,7 @@
     font-size: 14px;
     width: 14px;
     height: 14px;
-    color: #4a0ff9;
+    color: var(--wpat-accent);
     flex-shrink: 0;
     margin-top: 1px;
 }
@@ -740,7 +766,7 @@
     position: fixed;
     bottom: 30px;
     right: 30px;
-    background: #4a0ff9;
+    background: var(--wpat-accent);
     color: #fff;
     padding: 12px 24px;
     border-radius: 4px;
@@ -782,16 +808,16 @@
 }
 
 .wpat-save-btn.has-changes {
-    background: #4a0ff9;
-    border-color: #4a0ff9;
+    background: var(--wpat-accent);
+    border-color: var(--wpat-accent);
     color: #fff;
     cursor: pointer;
     opacity: 1;
 }
 
 .wpat-save-btn.has-changes:hover {
-    background: #3d0dca;
-    border-color: #3d0dca;
+    background: var(--wpat-accent-hover);
+    border-color: var(--wpat-accent-hover);
 }
 
 .wpat-save-btn.saving {
@@ -804,7 +830,7 @@
 
 .wpat-section-status {
     font-size: 13px;
-    color: #4a0ff9;
+    color: var(--wpat-accent);
     opacity: 0;
     transition: opacity 0.3s ease;
 }
@@ -893,7 +919,7 @@
     width: 10px;
     height: 10px;
     border: 2px solid rgba(0,0,0,0.1);
-    border-top-color: #4a0ff9;
+    border-top-color: var(--wpat-accent);
     border-radius: 50%;
     animation: wpat-spin 0.8s linear infinite;
 }
@@ -903,7 +929,7 @@
 }
 
 .menu-editor-toolbar .menu-editor-status.is-saved {
-    color: #4a0ff9;
+    color: var(--wpat-accent);
 }
 
 .menu-editor-toolbar .menu-editor-status.is-saved::before {
@@ -950,13 +976,13 @@
 
 .menu-group-header .btn-sort-alpha.is-active {
     color: #fff;
-    background: #4a0ff9;
-    border-color: #4a0ff9;
+    background: var(--wpat-accent);
+    border-color: var(--wpat-accent);
 }
 
 .menu-group-header .btn-sort-alpha.is-active:hover {
-    background: #3d0dca;
-    border-color: #3d0dca;
+    background: var(--wpat-accent-hover);
+    border-color: var(--wpat-accent-hover);
 }
 
 .menu-group-header .btn-sort-alpha .dashicons {
@@ -1048,7 +1074,7 @@
     font-size: 18px;
     width: 18px;
     height: 18px;
-    color: #4a0ff9;
+    color: var(--wpat-accent);
 }
 
 .menu-group-header .group-label {
@@ -1118,7 +1144,7 @@
 .menu-group-placeholder {
     height: 50px;
     background: #ece5fe;
-    border: 2px dashed #4a0ff9;
+    border: 2px dashed var(--wpat-accent);
     margin: 5px;
     border-radius: 4px;
 }
@@ -1176,7 +1202,7 @@
 }
 
 .menu-item-handle:hover {
-    color: #4a0ff9;
+    color: var(--wpat-accent);
 }
 
 .menu-item-handle .dashicons {
@@ -1282,7 +1308,7 @@
 .menu-item-placeholder {
     height: 36px;
     background: #ece5fe;
-    border: 2px dashed #4a0ff9;
+    border: 2px dashed var(--wpat-accent);
     margin: 2px 10px;
     border-radius: 3px;
 }
@@ -1298,7 +1324,7 @@
 .inline-edit-input {
     flex: 1;
     padding: 4px 8px;
-    border: 1px solid #4a0ff9;
+    border: 1px solid var(--wpat-accent);
     border-radius: 3px;
     font-size: 13px;
     max-width: 300px;
@@ -1307,7 +1333,7 @@
 
 .inline-edit-input:focus {
     outline: none;
-    box-shadow: 0 0 0 2px rgba(74, 15, 249, 0.2);
+    box-shadow: 0 0 0 2px var(--wpat-accent-tint);
 }
 
 /* Ungrouped Items */
@@ -1431,9 +1457,9 @@
 
 .menu-editor-modal .modal-field input[type="text"]:focus,
 .menu-editor-modal .modal-field select:focus {
-    border-color: #4a0ff9;
+    border-color: var(--wpat-accent);
     outline: none;
-    box-shadow: 0 0 0 2px rgba(74, 15, 249, 0.2);
+    box-shadow: 0 0 0 2px var(--wpat-accent-tint);
 }
 
 .menu-editor-modal .modal-footer {
@@ -1458,7 +1484,7 @@
 }
 
 .icon-picker-trigger:hover {
-    border-color: #4a0ff9;
+    border-color: var(--wpat-accent);
 }
 
 .icon-picker-trigger .dashicons {
@@ -1527,15 +1553,15 @@
 }
 
 .menu-editor-actions .button-primary {
-    background: #4a0ff9;
-    border-color: #4a0ff9;
+    background: var(--wpat-accent);
+    border-color: var(--wpat-accent);
     padding: 8px 20px;
     height: auto;
 }
 
 .menu-editor-actions .button-primary:hover {
-    background: #3d0dca;
-    border-color: #3d0dca;
+    background: var(--wpat-accent-hover);
+    border-color: var(--wpat-accent-hover);
 }
 
 .menu-editor-actions .button-primary.saving {
@@ -1561,7 +1587,7 @@
     top: 0;
     bottom: 0;
     width: 3px;
-    background: #4a0ff9;
+    background: var(--wpat-accent);
 }
 
 .menu-item.custom-item .menu-item-bar {

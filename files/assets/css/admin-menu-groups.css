@@ -7,7 +7,9 @@
  * - bg-hover:  #2c3338  (hover de header expandido)
  * - text-mute: #9ea3a8  (label uppercase, ícone idle)
  * - text-on:   #fff     (label/ícone hover)
- * - accent:    #4a0ff9  (brand do design system, usado discretamente no separator folded)
+ * Sem accent color hardcoded aqui — a estilização do menu admin nativo respeita as
+ * cores nativas do WP. O accent (WP blue / violeta brand quando Custom UI ON) é
+ * aplicado apenas no admin.css da settings page.
  */
 
 /* NOTA v0.5.1: as regras antigas de overflow no #adminmenuwrap (overflow-y:auto +

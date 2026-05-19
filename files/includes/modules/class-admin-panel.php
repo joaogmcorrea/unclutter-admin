@@ -23,6 +23,10 @@ class WPAT_Admin_Panel {
             add_action('admin_head', [$this, 'inject_custom_interface_css'], 999);
         }
 
+        // Body class marca quando Custom UI está ON — usada por admin.css pra trocar
+        // o accent color (WP blue padrão → violeta brand) só quando o toggle está ligado.
+        add_filter('admin_body_class', [$this, 'add_custom_ui_body_class']);
+
         // Admin Bar Logo
         if (!empty($this->options['admin_bar_logo'])) {
             add_action('admin_head', [$this, 'inject_admin_bar_logo_css']);
@@ -34,6 +38,21 @@ class WPAT_Admin_Panel {
 
         // Remover itens da admin bar
         add_action('admin_bar_menu', [$this, 'remove_admin_bar_items'], 9999);
+    }
+
+    /**
+     * Filter callback: adiciona `wpat-custom-ui-active` ao body quando o toggle
+     * Custom Interface está ON. O CSS da settings page consome essa classe pra
+     * substituir o accent color padrão (WP blue) pela violeta `#4a0ff9` do design system.
+     *
+     * @param string $classes Classes existentes do body (string separada por espaços).
+     * @return string
+     */
+    public function add_custom_ui_body_class($classes) {
+        if (empty($this->options['custom_interface_enabled'])) {
+            return $classes;
+        }
+        return trim($classes . ' wpat-custom-ui-active');
     }
 
     /**

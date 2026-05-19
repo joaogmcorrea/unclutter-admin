@@ -530,8 +530,9 @@ class WPAT_Menu_Editor {
                 $new_menu[$position++] = $entry['item'];
             }
 
-            // Separador após grupo
-            $new_menu[$position++] = ['', 'read', 'separator-' . $group['id'], '', 'wp-menu-separator'];
+            // Sem separator após grupo — decisão de v0.5.0+ a pedido do user. O sidebar fica
+            // limpo entre os grupos; a separação visual fica por conta do header LI da
+            // admin-menu-groups.js no estado expandido (e nada no folded).
         }
 
         // Itens não agrupados

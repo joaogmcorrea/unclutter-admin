@@ -60,14 +60,14 @@ class WPAT_Core {
 
         $css_version = $this->asset_version('assets/css/admin-menu-groups.css');
         $js_version  = $this->asset_version('assets/js/admin-menu-groups.js');
-        
+
         wp_enqueue_style(
             'wpat-menu-groups',
             WPAT_URL . 'assets/css/admin-menu-groups.css',
             [],
             $css_version
         );
-        
+
         wp_enqueue_script(
             'wpat-menu-groups',
             WPAT_URL . 'assets/js/admin-menu-groups.js',
@@ -75,13 +75,17 @@ class WPAT_Core {
             $js_version,
             true
         );
-        
+
         wp_localize_script('wpat-menu-groups', 'wpatMenuGroups', [
             'groups' => $menu_options['groups'],
         ]);
     }
     
     public function add_admin_menu() {
+        if (!$this->current_user_can_access_plugin()) {
+            return;
+        }
+
         add_menu_page(
             __('WP Admin Toolkit', 'wp-admin-toolkit'),
             __('WP Admin Toolkit', 'wp-admin-toolkit'),
@@ -92,22 +96,60 @@ class WPAT_Core {
             80
         );
     }
+
+    /**
+     * Decide se o usuário atual pode acessar a settings page do plugin com base
+     * nas regras de Restringir Acesso configuradas em Utilities.
+     *
+     * Hierarquia (mais restritivo primeiro):
+     *   1. Se "apenas usuário atual" está ON → só passa quem tem o user_id salvo
+     *   2. Se há roles em restrict_access_roles → bloqueia quem tem alguma dessas roles
+     *   3. Senão → libera (e WP ainda exige manage_options via add_menu_page)
+     *
+     * @return bool
+     */
+    private function current_user_can_access_plugin() {
+        $utilities = get_option('wpat_utilities', []);
+
+        if (empty($utilities['restrict_access_enabled'])) {
+            return true;
+        }
+
+        // Modo "apenas usuário atual" — mais restritivo, sobrescreve a lista de roles.
+        if (!empty($utilities['restrict_access_only_current_user'])) {
+            $allowed_user_id = (int) ($utilities['restrict_access_user_id'] ?? 0);
+            // Fail-open quando o user_id não foi salvo (não bloqueamos por config corrompida).
+            if ($allowed_user_id <= 0) {
+                return true;
+            }
+            return get_current_user_id() === $allowed_user_id;
+        }
+
+        $hidden_roles = (array) ($utilities['restrict_access_roles'] ?? []);
+        if (empty($hidden_roles)) {
+            return true;
+        }
+
+        $user = wp_get_current_user();
+        $intersect = array_intersect($user->roles, $hidden_roles);
+        return empty($intersect);
+    }
     
     public function enqueue_admin_assets($hook) {
         if ($hook !== 'toplevel_page_wp-admin-toolkit') {
             return;
         }
-        
+
         $css_version = $this->asset_version('assets/css/admin.css');
         $js_version  = $this->asset_version('assets/js/admin.js');
-        
+
         wp_enqueue_style(
             'wpat-admin',
             WPAT_URL . 'assets/css/admin.css',
             [],
             $css_version
         );
-        
+
         wp_enqueue_media();
         
         // jQuery UI Sortable para Menu Editor
@@ -148,6 +190,12 @@ class WPAT_Core {
     }
     
     public function render_admin_page() {
+        // Defense-in-depth: se a restrição estiver configurada e o user não tem acesso,
+        // bloqueia mesmo via URL direta (add_menu_page já evita o link aparecer no menu).
+        if (!$this->current_user_can_access_plugin()) {
+            wp_die(esc_html__('Você não tem permissão para acessar esta página.', 'wp-admin-toolkit'), 403);
+        }
+
         $current_tab = isset($_GET['tab']) ? sanitize_key($_GET['tab']) : 'admin-panel';
         
         $tabs = [
@@ -221,6 +269,34 @@ class WPAT_Core {
                 $sanitized['webp_max_dimension'] = min(4096, max(100, absint($settings['webp_max_dimension'] ?? 2048)));
                 $sanitized['hide_admin_nags'] = !empty($settings['hide_admin_nags']);
                 $sanitized['hide_nags_roles'] = array_map('sanitize_key', (array)($settings['hide_nags_roles'] ?? []));
+
+                // Disable Comments — toggle simples; os filtros pre_option_* fazem o resto.
+                $sanitized['disable_comments_enabled'] = !empty($settings['disable_comments_enabled']);
+
+                // Custom Login URL
+                $sanitized['custom_login_url_enabled'] = !empty($settings['custom_login_url_enabled']);
+                $sanitized['custom_login_slug'] = WPAT_Utilities::sanitize_login_slug($settings['custom_login_slug'] ?? '');
+
+                // Restringir Acesso ao Plugin
+                $sanitized['restrict_access_enabled'] = !empty($settings['restrict_access_enabled']);
+                $sanitized['restrict_access_roles']   = array_map('sanitize_key', (array)($settings['restrict_access_roles'] ?? []));
+                $sanitized['restrict_access_only_current_user'] = !empty($settings['restrict_access_only_current_user']);
+
+                // Captura o user_id no momento do save quando "apenas usuário atual" está ON.
+                // Quando desligado, preserva o user_id antigo pra não perder a referência se
+                // o user religar mais tarde (não força re-capturar).
+                if ($sanitized['restrict_access_only_current_user']) {
+                    $sanitized['restrict_access_user_id'] = get_current_user_id();
+                } else {
+                    $existing_utilities = get_option('wpat_utilities', []);
+                    $sanitized['restrict_access_user_id'] = (int) ($existing_utilities['restrict_access_user_id'] ?? 0);
+                }
+
+                // Search Engine Visibility é um atalho para a option `blog_public` do WP —
+                // não vai pra wpat_utilities, escreve direto no banco (1 = visível, 0 = oculto).
+                if (array_key_exists('search_engine_visible', $settings)) {
+                    update_option('blog_public', !empty($settings['search_engine_visible']) ? 1 : 0);
+                }
                 break;
                 
             case 'menu_editor':

@@ -14,10 +14,10 @@ if (!defined('ABSPATH')) {
         <div class="wpat-sidebar-header">
             <h1><?php esc_html_e('WP Admin Toolkit', 'wp-admin-toolkit'); ?></h1>
         </div>
-        
+
         <nav class="wpat-nav">
             <?php foreach ($tabs as $tab_key => $tab) : ?>
-                <a href="<?php echo esc_url(admin_url('admin.php?page=wp-admin-toolkit&tab=' . $tab_key)); ?>" 
+                <a href="<?php echo esc_url(admin_url('admin.php?page=wp-admin-toolkit&tab=' . $tab_key)); ?>"
                    class="wpat-nav-item <?php echo $current_tab === $tab_key ? 'active' : ''; ?>">
                     <span class="dashicons <?php echo esc_attr($tab['icon']); ?>"></span>
                     <span><?php echo esc_html($tab['title']); ?></span>
@@ -25,7 +25,7 @@ if (!defined('ABSPATH')) {
             <?php endforeach; ?>
         </nav>
     </div>
-    
+
     <!-- Content -->
     <div class="wpat-content">
         <!-- Header -->
@@ -35,7 +35,7 @@ if (!defined('ABSPATH')) {
                 <span class="wpat-status" id="wpat-status" style="display:none;"></span>
             </div>
         </div>
-        
+
         <!-- Main Content -->
         <div class="wpat-main">
             <?php

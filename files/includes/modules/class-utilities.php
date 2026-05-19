@@ -9,14 +9,15 @@ if (!defined('ABSPATH')) {
 }
 
 class WPAT_Utilities {
-    
+
     private $options;
-    
+    private $is_custom_login_request = false;
+
     public function __construct() {
         $this->options = get_option('wpat_utilities', []);
         $this->init_hooks();
     }
-    
+
     private function init_hooks() {
         // SVG Upload
         if (!empty($this->options['svg_upload_enabled'])) {
@@ -24,7 +25,7 @@ class WPAT_Utilities {
             add_filter('wp_check_filetype_and_ext', [$this, 'check_svg_filetype'], 10, 4);
             add_filter('wp_handle_upload_prefilter', [$this, 'sanitize_svg_content']);
         }
-        
+
         // WebP Conversion
         if (!empty($this->options['webp_conversion_enabled'])) {
             // Desativar big_image_size_threshold se vamos redimensionar nós mesmos
@@ -33,11 +34,66 @@ class WPAT_Utilities {
             }
             add_filter('wp_handle_upload', [$this, 'convert_to_webp']);
         }
-        
+
         // Hide Admin Nags (com verificação de role)
         if (!empty($this->options['hide_admin_nags'])) {
             add_action('admin_init', [$this, 'hide_admin_nags'], 999);
         }
+
+        // Disable WordPress Comments
+        // Força o trio de options do core: default fechado, encerrar antigos, 1 dia.
+        if (!empty($this->options['disable_comments_enabled'])) {
+            add_filter('pre_option_default_comment_status', [$this, 'force_comments_closed']);
+            add_filter('pre_option_close_comments_for_old_posts', [$this, 'force_one']);
+            add_filter('pre_option_close_comments_days_old', [$this, 'force_one_day']);
+        }
+
+        // Custom Login URL
+        // Bloqueia /wp-login.php direto (404) e serve o login pelo slug customizado.
+        if (!empty($this->options['custom_login_url_enabled'])) {
+            $this->maybe_intercept_custom_login();
+            $this->register_custom_login_filters();
+        }
+
+        // Auto-hide página de Comentários no sidebar quando disable_comments transiciona OFF→ON.
+        // Roda só no save da option de utilities — não em todo request.
+        add_action('update_option_wpat_utilities', [$this, 'maybe_auto_hide_comments_menu'], 10, 2);
+    }
+
+    /**
+     * Quando o toggle disable_comments_enabled transita OFF → ON, adiciona automaticamente
+     * `edit-comments.php` ao `hidden_items` da option ativa do Menu Editor.
+     *
+     * O user pode reverter manualmente via Menu Editor (remover da lista de ocultos) se
+     * quiser manter o Comments visível mesmo com a feature de disable_comments ativa.
+     * Não removemos da hidden_items quando o toggle volta a OFF — preservamos a escolha
+     * explícita do user no Menu Editor.
+     *
+     * @param array $old_value Valor antigo da option wpat_utilities.
+     * @param array $value     Novo valor.
+     */
+    public function maybe_auto_hide_comments_menu($old_value, $value) {
+        $was_enabled = !empty($old_value['disable_comments_enabled']);
+        $is_enabled  = !empty($value['disable_comments_enabled']);
+
+        if ($was_enabled || !$is_enabled) {
+            return; // sem transição OFF → ON
+        }
+
+        $is_smart   = get_option('wpat_smart_rename_enabled', false);
+        $option_key = $is_smart ? 'wpat_menu_editor_smart' : 'wpat_menu_editor';
+        $menu_opts  = get_option($option_key, []);
+
+        if (!isset($menu_opts['hidden_items']) || !is_array($menu_opts['hidden_items'])) {
+            $menu_opts['hidden_items'] = [];
+        }
+
+        if (in_array('edit-comments.php', $menu_opts['hidden_items'], true)) {
+            return; // já tá oculto
+        }
+
+        $menu_opts['hidden_items'][] = 'edit-comments.php';
+        update_option($option_key, $menu_opts);
     }
     
     /**
@@ -263,9 +319,129 @@ class WPAT_Utilities {
     private function do_hide_admin_nags() {
         remove_all_actions('admin_notices');
         remove_all_actions('all_admin_notices');
-        
+
         add_action('admin_head', function() {
             echo '<style>.notice:not(.wpat-notice), .update-nag, .updated, .error, .is-dismissible { display: none !important; }</style>';
         });
+    }
+
+    // -- Disable Comments helpers --
+    // Os 3 filtros `pre_option_*` retornam um valor não-falso e o WP usa esse retorno
+    // em vez de consultar a option no banco. Mantém a configuração nativa intacta —
+    // basta desativar a feature pra voltar ao comportamento original.
+    public function force_comments_closed($pre) {
+        return 'closed';
+    }
+    public function force_one($pre) {
+        return '1';
+    }
+    public function force_one_day($pre) {
+        return '1';
+    }
+
+    // -- Custom Login URL --
+
+    public static function get_reserved_login_slugs() {
+        return ['login', 'wp-login', 'admin', 'wp-admin', 'dashboard', 'wp-content', 'wp-includes', 'wp-json', 'feed', 'wp', 'wordpress'];
+    }
+
+    public static function sanitize_login_slug($raw) {
+        $slug = sanitize_title(trim((string) $raw));
+        if (empty($slug) || in_array($slug, self::get_reserved_login_slugs(), true)) {
+            return 'painel';
+        }
+        return $slug;
+    }
+
+    private function get_custom_login_slug() {
+        return self::sanitize_login_slug($this->options['custom_login_slug'] ?? '');
+    }
+
+    private function register_custom_login_filters() {
+        // Reescreve qualquer URL que contenha 'wp-login.php' para o slug customizado.
+        // Cobre site_url(), login_url(), logout_url(), lostpassword_url(), register_url(),
+        // network_site_url() e qualquer wp_redirect() destinado ao login.
+        add_filter('site_url',          [$this, 'replace_login_in_url']);
+        add_filter('network_site_url',  [$this, 'replace_login_in_url']);
+        add_filter('wp_redirect',       [$this, 'replace_login_in_url']);
+        add_filter('login_url',         [$this, 'replace_login_in_url']);
+        add_filter('logout_url',        [$this, 'replace_login_in_url']);
+        add_filter('lostpassword_url',  [$this, 'replace_login_in_url']);
+        add_filter('register_url',      [$this, 'replace_login_in_url']);
+
+        // login_init só dispara dentro do wp-login.php; usamos como gate pra 404 acesso direto.
+        add_action('login_init', [$this, 'block_direct_login_access'], 0);
+    }
+
+    /**
+     * Roda no construtor (durante plugins_loaded p10). Se a request path bate com
+     * o slug customizado, força $pagenow e inclui wp-login.php — efetivamente
+     * servindo o login do WP via uma URL diferente.
+     */
+    private function maybe_intercept_custom_login() {
+        if (!isset($_SERVER['REQUEST_URI'])) {
+            return;
+        }
+
+        $slug = $this->get_custom_login_slug();
+        $request_path = parse_url((string) $_SERVER['REQUEST_URI'], PHP_URL_PATH);
+        if (!is_string($request_path) || $request_path === '') {
+            return;
+        }
+
+        $request_path = trim($request_path, '/');
+
+        // Normaliza removendo o caminho da instalação (instalação em subdiretório).
+        $home_url_path = parse_url(home_url('/'), PHP_URL_PATH);
+        $home_path = is_string($home_url_path) ? trim($home_url_path, '/') : '';
+        if ($home_path !== '' && strpos($request_path, $home_path . '/') === 0) {
+            $request_path = substr($request_path, strlen($home_path) + 1);
+        } elseif ($home_path !== '' && $request_path === $home_path) {
+            $request_path = '';
+        }
+
+        if ($request_path === $slug) {
+            $this->is_custom_login_request = true;
+            global $pagenow;
+            $pagenow = 'wp-login.php';
+            require_once ABSPATH . 'wp-login.php';
+            exit;
+        }
+    }
+
+    public function replace_login_in_url($url) {
+        if (!is_string($url) || strpos($url, 'wp-login.php') === false) {
+            return $url;
+        }
+        return str_replace('wp-login.php', $this->get_custom_login_slug(), $url);
+    }
+
+    public function block_direct_login_access() {
+        // Quando o request veio pelo slug customizado, maybe_intercept_custom_login
+        // marca a flag e tudo bem. Sem a flag, é acesso direto a wp-login.php → 404.
+        if ($this->is_custom_login_request) {
+            return;
+        }
+
+        $this->send_404_and_exit();
+    }
+
+    private function send_404_and_exit() {
+        global $wp_query;
+        if ($wp_query instanceof WP_Query) {
+            $wp_query->set_404();
+        }
+        status_header(404);
+        nocache_headers();
+
+        if (function_exists('get_404_template')) {
+            $template = get_404_template();
+            if ($template && file_exists($template)) {
+                include $template;
+                exit;
+            }
+        }
+
+        wp_die(__('Página não encontrada.', 'wp-admin-toolkit'), '404 Not Found', ['response' => 404]);
     }
 }

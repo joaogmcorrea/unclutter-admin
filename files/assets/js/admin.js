@@ -22,12 +22,14 @@
         captureInitialValues: function() {
             this.initialValues.webp = this.getSectionValues('.wpat-webp-options');
             this.initialValues.nags = this.getSectionValues('.wpat-nags-options');
+            this.initialValues['custom-login'] = this.getSectionValues('.wpat-custom-login-options');
+            this.initialValues['restrict-access'] = this.getSectionValues('.wpat-restrict-access-options');
         },
-        
+
         getSectionValues: function(sectionSelector) {
             var values = {};
             var $section = $(sectionSelector);
-            
+
             $section.find('input[type="checkbox"].wpat-suboption').each(function() {
                 var name = $(this).attr('name');
                 if (name) {
@@ -40,17 +42,22 @@
                     }
                 }
             });
-            
+
             $section.find('input[type="range"].wpat-suboption').each(function() {
                 var name = $(this).attr('name');
                 if (name) values[name] = $(this).val();
             });
-            
+
             $section.find('input[type="number"].wpat-suboption').each(function() {
                 var name = $(this).attr('name');
                 if (name) values[name] = $(this).val();
             });
-            
+
+            $section.find('input[type="text"].wpat-suboption').each(function() {
+                var name = $(this).attr('name');
+                if (name) values[name] = $(this).val();
+            });
+
             return values;
         },
         
@@ -80,11 +87,15 @@
             $(document).on('change input', '.wpat-suboption', function() {
                 var $this = $(this);
                 var $section = $this.closest('.wpat-suboptions');
-                
+
                 if ($section.hasClass('wpat-webp-options')) {
                     self.updateSaveButton('webp', '.wpat-webp-options');
                 } else if ($section.hasClass('wpat-nags-options')) {
                     self.updateSaveButton('nags', '.wpat-nags-options');
+                } else if ($section.hasClass('wpat-custom-login-options')) {
+                    self.updateSaveButton('custom-login', '.wpat-custom-login-options');
+                } else if ($section.hasClass('wpat-restrict-access-options')) {
+                    self.updateSaveButton('restrict-access', '.wpat-restrict-access-options');
                 }
             });
             
@@ -138,28 +149,37 @@
             var $btn = $(e.currentTarget);
             var $status = $btn.siblings('.wpat-section-status');
             var $section = $btn.closest('.wpat-suboptions');
-            var sectionKey = $section.hasClass('wpat-webp-options') ? 'webp' : 'nags';
-            
+
+            // sectionKey deriva da classe wpat-<key>-options; bate com o nome usado em initialValues.
+            var sectionKey = 'nags';
+            var sectionSelector = '.wpat-nags-options';
+            if ($section.hasClass('wpat-webp-options')) {
+                sectionKey = 'webp';
+                sectionSelector = '.wpat-webp-options';
+            } else if ($section.hasClass('wpat-custom-login-options')) {
+                sectionKey = 'custom-login';
+                sectionSelector = '.wpat-custom-login-options';
+            } else if ($section.hasClass('wpat-restrict-access-options')) {
+                sectionKey = 'restrict-access';
+                sectionSelector = '.wpat-restrict-access-options';
+            }
+
             $btn.removeClass('has-changes').addClass('saving').text('Salvando...');
-            
+
             this.saveSettings(function(success) {
                 if (success) {
-                    if (sectionKey === 'webp') {
-                        self.initialValues.webp = self.getSectionValues('.wpat-webp-options');
-                    } else {
-                        self.initialValues.nags = self.getSectionValues('.wpat-nags-options');
-                    }
-                    
+                    self.initialValues[sectionKey] = self.getSectionValues(sectionSelector);
+
                     $btn.removeClass('saving').text('Salvar');
                     $status.text('✓ Salvo!').addClass('show');
-                    
+
                     setTimeout(function() {
                         $status.removeClass('show');
                     }, 2500);
                 } else {
                     $btn.removeClass('saving').addClass('has-changes').text('Salvar');
                     $status.text('Erro ao salvar').addClass('show');
-                    
+
                     setTimeout(function() {
                         $status.removeClass('show');
                     }, 2500);
@@ -249,7 +269,12 @@
                 var name = $(this).attr('name');
                 if (name) settings[name] = parseInt($(this).val(), 10);
             });
-            
+
+            $form.find('input[type="text"]').each(function() {
+                var name = $(this).attr('name');
+                if (name) settings[name] = $(this).val();
+            });
+
             return settings;
         },
         
@@ -924,7 +949,7 @@
             var html = '<li class="menu-item' + (isHidden ? ' is-hidden' : '') + (isSeparator ? ' is-separator' : '') + '" data-slug="' + slug + '">';
             html += '<div class="menu-item-bar">';
             html += '<span class="menu-item-handle"><span class="dashicons dashicons-move"></span></span>';
-            
+
             if (isSeparator) {
                 html += '<span class="menu-item-title separator-title">Separator</span>';
             } else {
@@ -936,14 +961,14 @@
                 } else {
                     html += '<span class="menu-item-icon"><span class="dashicons dashicons-admin-generic"></span></span>';
                 }
-                
+
                 html += '<span class="menu-item-title">' + title + '</span>';
-                
+
                 if (item.submenu && item.submenu.length > 0) {
                     html += '<span class="menu-item-count">(' + item.submenu.length + ')</span>';
                 }
             }
-            
+
             html += '<span class="menu-item-actions">';
             if (!isSeparator) {
                 html += '<button type="button" class="btn-edit-item" title="Editar"><span class="dashicons dashicons-edit"></span></button>';

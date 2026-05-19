@@ -20,16 +20,16 @@ $has_hidden_items = !empty($admin_panel_options['admin_bar_items']);
         <div class="wpat-row">
             <div class="wpat-col-left">
                 <h4><?php esc_html_e('Custom Interface', 'wp-admin-toolkit'); ?></h4>
-                <p><?php esc_html_e('Ativa um CSS personalizado para melhorar a aparência do painel administrativo.', 'wp-admin-toolkit'); ?></p>
+                <p><?php esc_html_e('Aplica customizações de layout no painel administrativo do WordPress: sidebar com 220px de largura, ocultação do welcome panel e do site health, ajustes de espaçamento.', 'wp-admin-toolkit'); ?></p>
             </div>
             <div class="wpat-col-right">
                 <label class="wpat-toggle">
-                    <input type="checkbox" 
-                           name="custom_interface_enabled" 
-                           value="1" 
+                    <input type="checkbox"
+                           name="custom_interface_enabled"
+                           value="1"
                            <?php checked(!empty($admin_panel_options['custom_interface_enabled'])); ?>>
                     <span class="wpat-toggle-slider"></span>
-                    <span class="wpat-toggle-label"><?php esc_html_e('Ativar Custom Interface CSS', 'wp-admin-toolkit'); ?></span>
+                    <span class="wpat-toggle-label"><?php esc_html_e('Custom UI On/Off', 'wp-admin-toolkit'); ?></span>
                 </label>
             </div>
         </div>
@@ -58,7 +58,7 @@ $has_hidden_items = !empty($admin_panel_options['admin_bar_items']);
                             <span class="dashicons dashicons-format-image"></span>
                         <?php endif; ?>
                     </div>
-                    
+
                     <!-- Caixa com nome do arquivo (estilo Branda) -->
                     <div class="wpat-file-box <?php echo !$logo_url ? 'hidden' : ''; ?>" id="admin_bar_logo_filebox">
                         <span class="wpat-file-name" id="admin_bar_logo_filename"><?php echo esc_html($logo_filename); ?></span>
@@ -66,12 +66,12 @@ $has_hidden_items = !empty($admin_panel_options['admin_bar_items']);
                             <span class="dashicons dashicons-no-alt"></span>
                         </button>
                     </div>
-                    
+
                     <button type="button" class="button wpat-upload-btn <?php echo $logo_url ? 'hidden' : ''; ?>" data-target="admin_bar_logo">
                         <?php esc_html_e('Selecionar Logo', 'wp-admin-toolkit'); ?>
                     </button>
                 </div>
-                
+
                 <p style="margin-top:10px;font-size:12px;color:#888;">
                     <?php esc_html_e('Formatos aceitos: PNG, JPG. Tamanho recomendado: 40x40 pixels.', 'wp-admin-toolkit'); ?>
                 </p>

@@ -1,0 +1,1579 @@
+/**
+ * Starter Kit - Admin CSS
+ * Estilo baseado no Branda
+ */
+
+/* =====================================================
+   LAYOUT PRINCIPAL
+   ===================================================== */
+
+.wpat-wrap {
+    display: flex;
+    margin: 20px 20px 20px 0;
+    background: #fff;
+    min-height: calc(100vh - 112px);
+    border: 1px solid #e6e6e6;
+}
+
+/* =====================================================
+   SIDEBAR
+   ===================================================== */
+
+.wpat-sidebar {
+    width: 200px;
+    min-width: 200px;
+    border-right: 1px solid #e6e6e6;
+    background: #fff;
+}
+
+.wpat-sidebar-header {
+    padding: 20px 15px;
+    border-bottom: 1px solid #e6e6e6;
+}
+
+.wpat-sidebar-header h1 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: #333;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Navegação */
+.wpat-nav {
+    padding: 10px 0;
+}
+
+.wpat-nav-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 15px;
+    color: #888;
+    text-decoration: none;
+    font-size: 13px;
+    position: relative;
+}
+
+.wpat-nav-item:hover {
+    color: #333;
+}
+
+.wpat-nav-item.active {
+    color: #333;
+    font-weight: 500;
+}
+
+.wpat-nav-item.active::before {
+    content: '';
+    position: absolute;
+    right: 15px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 8px;
+    height: 8px;
+    background: #1abc9c;
+    border-radius: 50%;
+}
+
+.wpat-nav-item .dashicons {
+    margin-right: 10px;
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+/* =====================================================
+   CONTENT AREA
+   ===================================================== */
+
+.wpat-content {
+    flex: 1;
+    background: #fff;
+}
+
+/* Header */
+.wpat-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 30px;
+    border-bottom: 1px solid #e6e6e6;
+}
+
+.wpat-header-title {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.wpat-header-title h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #333;
+}
+
+.wpat-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: #1abc9c;
+    padding: 5px 12px;
+    background: #e8f8f5;
+    border-radius: 3px;
+}
+
+.wpat-status::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    background: #1abc9c;
+    border-radius: 50%;
+    animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+.wpat-status.saving {
+    color: #f39c12;
+    background: #fef9e7;
+}
+
+.wpat-status.saving::before {
+    background: #f39c12;
+}
+
+.wpat-status.error {
+    color: #e74c3c;
+    background: #fdedec;
+}
+
+.wpat-status.error::before {
+    background: #e74c3c;
+    animation: none;
+}
+
+.wpat-header-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.wpat-header-actions .button-primary {
+    background: #1abc9c;
+    border-color: #1abc9c;
+    padding: 8px 20px;
+    height: auto;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.wpat-header-actions .button-primary:hover,
+.wpat-header-actions .button-primary:focus {
+    background: #16a085;
+    border-color: #16a085;
+}
+
+/* Main Content Area */
+.wpat-main {
+    padding: 30px;
+}
+
+/* =====================================================
+   SEÇÕES
+   ===================================================== */
+
+.wpat-section {
+    padding-bottom: 30px;
+    margin-bottom: 30px;
+    border-bottom: 1px solid #e6e6e6;
+}
+
+.wpat-section:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+}
+
+.wpat-section-header {
+    margin-bottom: 20px;
+}
+
+.wpat-section-header h3 {
+    margin: 0 0 5px 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: #333;
+}
+
+.wpat-section-header p {
+    margin: 0;
+    font-size: 13px;
+    color: #888;
+}
+
+/* Layout em colunas (como Branda) */
+.wpat-row {
+    display: flex;
+    gap: 40px;
+}
+
+.wpat-col-left {
+    width: 200px;
+    flex-shrink: 0;
+}
+
+.wpat-col-right {
+    flex: 1;
+}
+
+.wpat-col-left h4 {
+    margin: 0 0 5px 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: #333;
+}
+
+.wpat-col-left p {
+    margin: 0;
+    font-size: 12px;
+    color: #888;
+    line-height: 1.5;
+}
+
+/* =====================================================
+   FORM FIELDS
+   ===================================================== */
+
+.wpat-field {
+    margin-bottom: 20px;
+}
+
+.wpat-field:last-child {
+    margin-bottom: 0;
+}
+
+.wpat-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 8px;
+}
+
+/* =====================================================
+   TOGGLE SWITCH
+   ===================================================== */
+
+.wpat-toggle {
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+}
+
+.wpat-toggle input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.wpat-toggle-slider {
+    position: relative;
+    width: 40px;
+    height: 22px;
+    background-color: #ccc;
+    border-radius: 22px;
+    transition: background-color 0.2s ease;
+    margin-right: 10px;
+}
+
+.wpat-toggle-slider::before {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    background-color: #fff;
+    border-radius: 50%;
+    transition: transform 0.2s ease;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+
+.wpat-toggle input:checked + .wpat-toggle-slider {
+    background-color: #1abc9c;
+}
+
+.wpat-toggle input:checked + .wpat-toggle-slider::before {
+    transform: translateX(18px);
+}
+
+.wpat-toggle-label {
+    font-size: 13px;
+    color: #333;
+}
+
+/* =====================================================
+   CHECKBOX (estilo Branda)
+   ===================================================== */
+
+.wpat-checkbox {
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+    margin-right: 25px;
+    margin-bottom: 10px;
+}
+
+.wpat-checkbox input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.wpat-checkbox-mark {
+    position: relative;
+    width: 18px;
+    height: 18px;
+    background-color: #fff;
+    border: 2px solid #1abc9c;
+    border-radius: 3px;
+    margin-right: 8px;
+    transition: all 0.15s ease;
+}
+
+.wpat-checkbox-mark::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 5px;
+    width: 5px;
+    height: 9px;
+    border: solid #fff;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    opacity: 0;
+}
+
+.wpat-checkbox input:checked + .wpat-checkbox-mark {
+    background-color: #1abc9c;
+    border-color: #1abc9c;
+}
+
+.wpat-checkbox input:checked + .wpat-checkbox-mark::after {
+    opacity: 1;
+}
+
+.wpat-checkbox input:not(:checked) + .wpat-checkbox-mark {
+    border-color: #ddd;
+}
+
+.wpat-checkbox-label {
+    font-size: 13px;
+    color: #333;
+}
+
+.wpat-checkbox-grid {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+/* =====================================================
+   BUTTON GROUP (estilo Branda)
+   ===================================================== */
+
+.wpat-button-group {
+    display: inline-flex;
+    border: 1px solid #e6e6e6;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.wpat-button-group .button {
+    border: none;
+    border-radius: 0;
+    background: #fff;
+    color: #888;
+    padding: 8px 18px;
+    font-size: 13px;
+    margin: 0;
+    box-shadow: none;
+}
+
+.wpat-button-group .button:not(:last-child) {
+    border-right: 1px solid #e6e6e6;
+}
+
+.wpat-button-group .button:hover {
+    background: #f9f9f9;
+    color: #333;
+}
+
+.wpat-button-group .button.active {
+    background: #1abc9c;
+    color: #fff;
+}
+
+.wpat-button-group .button.active:hover {
+    background: #16a085;
+}
+
+/* =====================================================
+   IMAGE UPLOAD (estilo Branda)
+   ===================================================== */
+
+.wpat-image-upload {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.wpat-image-preview {
+    width: 50px;
+    height: 50px;
+    background-color: #f5f5f5;
+    border: 1px solid #e6e6e6;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.wpat-image-preview .dashicons {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    color: #ccc;
+    line-height: 1;
+}
+
+.wpat-image-preview.has-image {
+    border-color: #1abc9c;
+}
+
+.wpat-image-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Caixa com nome do arquivo (estilo Branda) */
+.wpat-file-box {
+    display: inline-flex;
+    align-items: center;
+    background: #f5f5f5;
+    border: 1px solid #e6e6e6;
+    border-radius: 4px;
+    padding: 8px 12px;
+    gap: 10px;
+}
+
+.wpat-file-name {
+    font-size: 13px;
+    color: #333;
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.wpat-file-remove {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    color: #888;
+    line-height: 1;
+    display: flex;
+}
+
+.wpat-file-remove:hover {
+    color: #d9534f;
+}
+
+.wpat-file-remove .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+.wpat-upload-btn {
+    background: #fff !important;
+    border: 1px solid #e6e6e6 !important;
+    color: #333 !important;
+}
+
+.wpat-upload-btn:hover {
+    background: #f5f5f5 !important;
+    border-color: #ccc !important;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* =====================================================
+   RANGE SLIDER
+   ===================================================== */
+
+.wpat-range-field {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.wpat-range-field input[type="range"] {
+    flex: 1;
+    max-width: 200px;
+    height: 4px;
+    -webkit-appearance: none;
+    background: #e6e6e6;
+    border-radius: 2px;
+    outline: none;
+}
+
+.wpat-range-field input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    background: #1abc9c;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.wpat-range-field input[type="range"]::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    background: #1abc9c;
+    border-radius: 50%;
+    cursor: pointer;
+    border: none;
+}
+
+.wpat-range-value {
+    min-width: 45px;
+    font-size: 13px;
+    color: #333;
+}
+
+/* =====================================================
+   ITEMS SECTION (borda pontilhada como Branda)
+   ===================================================== */
+
+.wpat-items-box {
+    border: 1px dashed #e6e6e6;
+    border-radius: 4px;
+    padding: 20px;
+    margin-top: 15px;
+}
+
+.wpat-items-box-header {
+    margin-bottom: 15px;
+}
+
+.wpat-items-box-header h4 {
+    margin: 0 0 5px 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: #333;
+}
+
+.wpat-items-box-header p {
+    margin: 0;
+    font-size: 12px;
+    color: #888;
+}
+
+/* =====================================================
+   LOADING
+   ===================================================== */
+
+.wpat-loading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #888;
+    font-size: 13px;
+}
+
+.wpat-loading .spinner {
+    float: none;
+    margin: 0;
+}
+
+/* =====================================================
+   COMING SOON
+   ===================================================== */
+
+.wpat-coming-soon {
+    text-align: center;
+    padding: 60px 20px;
+    color: #888;
+}
+
+.wpat-coming-soon .dashicons {
+    font-size: 48px;
+    width: 48px;
+    height: 48px;
+    color: #ddd;
+    margin-bottom: 15px;
+}
+
+.wpat-coming-soon h4 {
+    margin: 0 0 10px 0;
+    font-size: 16px;
+    color: #666;
+}
+
+.wpat-coming-soon p {
+    margin: 0;
+    font-size: 13px;
+}
+
+/* =====================================================
+   FIELD NOTE
+   ===================================================== */
+
+.wpat-field-note {
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: #f9f9f9;
+    border-left: 3px solid #1abc9c;
+    font-size: 12px;
+    color: #666;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.wpat-field-note .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+    color: #1abc9c;
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.wpat-field-note.warning {
+    border-left-color: #f0ad4e;
+}
+
+.wpat-field-note.warning .dashicons {
+    color: #f0ad4e;
+}
+
+/* =====================================================
+   RESPONSIVE
+   ===================================================== */
+
+@media screen and (max-width: 960px) {
+    .wpat-row {
+        flex-direction: column;
+        gap: 15px;
+    }
+    
+    .wpat-col-left {
+        width: 100%;
+    }
+}
+
+@media screen and (max-width: 782px) {
+    .wpat-wrap {
+        flex-direction: column;
+        margin: 10px 10px 10px 0;
+    }
+    
+    .wpat-sidebar {
+        width: 100%;
+        min-width: 100%;
+        border-right: none;
+        border-bottom: 1px solid #e6e6e6;
+    }
+    
+    .wpat-nav {
+        display: flex;
+        flex-wrap: wrap;
+        padding: 10px;
+    }
+    
+    .wpat-nav-item {
+        padding: 8px 15px;
+    }
+    
+    .wpat-nav-item.active::before {
+        display: none;
+    }
+    
+    .wpat-nav-item.active {
+        background: #f5f5f5;
+        border-radius: 4px;
+    }
+    
+    .wpat-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+        padding: 20px;
+    }
+    
+    .wpat-main {
+        padding: 20px;
+    }
+}
+
+/* =====================================================
+   TOAST NOTIFICATION
+   ===================================================== */
+
+#wpat-toast {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    background: #1abc9c;
+    color: #fff;
+    padding: 12px 24px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.3s ease;
+    z-index: 99999;
+}
+
+#wpat-toast.show {
+    transform: translateY(0);
+    opacity: 1;
+}
+
+/* =====================================================
+   SECTION SAVE BUTTON (estilo Branda)
+   ===================================================== */
+
+.wpat-section-save {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.wpat-save-btn {
+    background: #fff;
+    border: 1px solid #e6e6e6;
+    color: #888;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 400;
+    border-radius: 4px;
+    cursor: not-allowed;
+    opacity: 0.5;
+    transition: all 0.2s ease;
+}
+
+.wpat-save-btn.has-changes {
+    background: #1abc9c;
+    border-color: #1abc9c;
+    color: #fff;
+    cursor: pointer;
+    opacity: 1;
+}
+
+.wpat-save-btn.has-changes:hover {
+    background: #16a085;
+    border-color: #16a085;
+}
+
+.wpat-save-btn.saving {
+    background: #f5f5f5;
+    border-color: #e6e6e6;
+    color: #888;
+    cursor: wait;
+    opacity: 1;
+}
+
+.wpat-section-status {
+    font-size: 13px;
+    color: #1abc9c;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.wpat-section-status.show {
+    opacity: 1;
+}
+
+/* =====================================================
+   MENU EDITOR AVANÇADO
+   ===================================================== */
+
+/* Toolbar */
+.menu-editor-toolbar {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #e6e6e6;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.menu-editor-toolbar .toolbar-left,
+.menu-editor-toolbar .toolbar-right {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.menu-editor-toolbar .button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.menu-editor-toolbar .button .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+.menu-editor-toolbar .toolbar-spacer {
+    flex: 1;
+}
+
+.menu-editor-toolbar .menu-editor-reset {
+    background: #fff;
+    border-color: #e6e6e6;
+    color: #888;
+}
+
+.menu-editor-toolbar .menu-editor-reset:hover {
+    border-color: #d63638;
+    color: #d63638;
+    background: #fff;
+}
+
+/* Status indicator do auto-save. Estados: idle (oculto), pending (cinza), saving (cinza),
+   saved (verde com check), error (vermelho). Transição suave em opacity. */
+.menu-editor-toolbar .menu-editor-status {
+    font-size: 12px;
+    font-weight: 500;
+    color: #999;
+    opacity: 0;
+    transition: opacity 0.2s ease, color 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 80px;
+    justify-content: flex-end;
+}
+
+.menu-editor-toolbar .menu-editor-status.show {
+    opacity: 1;
+}
+
+.menu-editor-toolbar .menu-editor-status.is-pending,
+.menu-editor-toolbar .menu-editor-status.is-saving {
+    color: #999;
+}
+
+.menu-editor-toolbar .menu-editor-status.is-saving::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border: 2px solid rgba(0,0,0,0.1);
+    border-top-color: #1abc9c;
+    border-radius: 50%;
+    animation: wpat-spin 0.8s linear infinite;
+}
+
+@keyframes wpat-spin {
+    to { transform: rotate(360deg); }
+}
+
+.menu-editor-toolbar .menu-editor-status.is-saved {
+    color: #1abc9c;
+}
+
+.menu-editor-toolbar .menu-editor-status.is-saved::before {
+    font-family: "dashicons";
+    content: "\f147";
+    font-size: 14px;
+    line-height: 1;
+}
+
+.menu-editor-toolbar .menu-editor-status.is-error {
+    color: #d63638;
+}
+
+.menu-editor-toolbar .menu-editor-status.is-error::before {
+    font-family: "dashicons";
+    content: "\f335";
+    font-size: 14px;
+    line-height: 1;
+}
+
+/* Botão de sort A-Z no header do grupo.
+   Mostra "A-Z" explicitamente (texto + ícone) pra deixar claro o que faz.
+   Quando ativo, vira pill verde sólida — contraste forte que comunica estado on. */
+.menu-group-header .btn-sort-alpha {
+    background: none;
+    border: 1px solid #ddd;
+    padding: 3px 8px;
+    cursor: pointer;
+    color: #666;
+    border-radius: 3px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    line-height: 1;
+    transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+
+.menu-group-header .btn-sort-alpha:hover {
+    background: #f5f5f5;
+    border-color: #bbb;
+    color: #333;
+}
+
+.menu-group-header .btn-sort-alpha.is-active {
+    color: #fff;
+    background: #1abc9c;
+    border-color: #1abc9c;
+}
+
+.menu-group-header .btn-sort-alpha.is-active:hover {
+    background: #16a085;
+    border-color: #16a085;
+}
+
+.menu-group-header .btn-sort-alpha .dashicons {
+    font-size: 12px;
+    width: 12px;
+    height: 12px;
+    line-height: 1;
+}
+
+.menu-group-header .btn-sort-alpha-label {
+    /* texto "A-Z" alinhado ao ícone */
+    line-height: 1;
+}
+
+/* Esconde controles "grouped-only" quando o editor está em flat mode (Smart Renaming OFF). */
+#menu-editor-content[data-mode="flat"] .menu-editor-grouped-only {
+    display: none !important;
+}
+
+#menu-editor-content[data-mode="flat"] #ungrouped-items {
+    /* Em flat mode, a lista única é o conteúdo principal — sem necessidade do header "Itens Não Agrupados". */
+    margin-top: 0;
+}
+
+/* Loading */
+.menu-editor-loading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 30px;
+    color: #888;
+    justify-content: center;
+}
+
+.menu-editor-loading .spinner {
+    float: none;
+    margin: 0;
+}
+
+/* =====================================================
+   GRUPOS COLAPSÁVEIS
+   ===================================================== */
+
+.menu-groups-list {
+    margin: 0;
+    padding: 0;
+}
+
+.menu-group {
+    margin-bottom: 10px;
+    border: 1px solid #e6e6e6;
+    border-radius: 4px;
+    background: #fff;
+}
+
+.menu-group-header {
+    display: flex;
+    align-items: center;
+    padding: 0;
+    background: #283037;
+    color: #fff;
+    cursor: pointer;
+    border-radius: 3px 3px 0 0;
+}
+
+.menu-group:not(.is-expanded) .menu-group-header {
+    border-radius: 3px;
+}
+
+.menu-group-header .group-handle {
+    padding: 12px 10px;
+    cursor: move;
+    color: rgba(255,255,255,0.5);
+}
+
+.menu-group-header .group-handle:hover {
+    color: #fff;
+}
+
+.menu-group-header .group-handle .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+.menu-group-header .group-icon {
+    margin-right: 8px;
+}
+
+.menu-group-header .group-icon .dashicons {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: #1abc9c;
+}
+
+.menu-group-header .group-label {
+    flex: 1;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+.menu-group-header .group-toggle {
+    padding: 12px 15px;
+    color: rgba(255,255,255,0.7);
+}
+
+.menu-group-header .group-toggle .dashicons {
+    transition: transform 0.2s ease;
+}
+
+.menu-group.is-expanded .group-toggle .dashicons {
+    transform: rotate(180deg);
+}
+
+.menu-group-header .group-actions {
+    display: flex;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+    margin-right: 10px;
+}
+
+.menu-group-header:hover .group-actions {
+    opacity: 1;
+}
+
+.menu-group-header .group-actions button {
+    background: none;
+    border: none;
+    padding: 5px;
+    cursor: pointer;
+    color: rgba(255,255,255,0.6);
+}
+
+.menu-group-header .group-actions button:hover {
+    color: #fff;
+}
+
+.menu-group-header .group-actions .btn-remove-group:hover {
+    color: #ff6b6b;
+}
+
+/* Botão "ocultar grupo": ícone de olho. Quando ativo (grupo escondido pelas roles
+   configuradas), o ícone fica vermelho pra indicar estado de hide. */
+.menu-group-header .group-actions .btn-hide-group .dashicons-hidden {
+    color: #d63638;
+}
+
+/* Estado visual do grupo quando ocultado (todo o grupo fica semi-transparente,
+   espelha o tratamento dos items via .menu-item.is-hidden). */
+.menu-group.is-hidden > .menu-group-header,
+.menu-group.is-hidden > .menu-group-items {
+    opacity: 0.5;
+}
+
+.menu-group-items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    min-height: 10px;
+}
+
+.menu-group-placeholder {
+    height: 50px;
+    background: #e8f8f5;
+    border: 2px dashed #1abc9c;
+    margin: 5px;
+    border-radius: 4px;
+}
+
+/* =====================================================
+   ITENS DO MENU
+   ===================================================== */
+
+.menu-item {
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.menu-item:last-child {
+    border-bottom: none;
+}
+
+.menu-item-bar {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    min-height: 0;
+    height: auto;
+    border: 0;
+    background: transparent;
+}
+
+.menu-item-bar:hover {
+    background: #fafafa;
+}
+
+.menu-item.is-hidden .menu-item-bar {
+    opacity: 0.5;
+}
+
+.menu-item.has-unsaved-changes .menu-item-title {
+    color: #f39c12;
+}
+
+.menu-item.has-unsaved-changes .menu-item-title::after {
+    content: ' *';
+}
+
+.menu-item-handle {
+    cursor: move;
+    padding: 10px 8px 10px 12px;
+    color: #ccc;
+    box-shadow: none;
+    min-height: 0;
+    max-width: none;
+    line-height: 1;
+    border: 0;
+    margin-left: 0;
+    background: transparent;
+}
+
+.menu-item-handle:hover {
+    color: #1abc9c;
+}
+
+.menu-item-handle .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+}
+
+.menu-item-icon {
+    margin-right: 8px;
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.menu-item-icon .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    color: #666;
+}
+
+.menu-item-icon img {
+    max-width: 16px;
+    max-height: 16px;
+}
+
+.menu-item-title {
+    flex: 1;
+    font-size: 13px;
+    color: #333;
+    font-weight: 400;
+    cursor: text;
+    padding: 8px 0;
+}
+
+.menu-item-title.separator-title {
+    color: #999;
+    font-style: normal;
+    font-weight: 400;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.menu-item.is-separator .menu-item-bar {
+    background: #f9f9f9;
+}
+
+.menu-item.is-separator .menu-item-icon {
+    display: none;
+}
+
+.menu-item-count {
+    font-size: 11px;
+    color: #999;
+    margin-left: 5px;
+}
+
+.menu-item-actions {
+    display: flex;
+    gap: 2px;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+    padding-right: 10px;
+}
+
+.menu-item-bar:hover .menu-item-actions {
+    opacity: 1;
+}
+
+.menu-item-actions button {
+    background: none;
+    border: none;
+    padding: 4px;
+    cursor: pointer;
+    color: #999;
+    border-radius: 3px;
+}
+
+.menu-item-actions button:hover {
+    background: #f0f0f0;
+    color: #333;
+}
+
+.menu-item-actions button .dashicons {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+}
+
+.menu-item-actions .btn-hide-item .dashicons-hidden {
+    color: #d63638;
+}
+
+.menu-item-actions .btn-remove-item:hover {
+    color: #d63638;
+}
+
+.menu-item-placeholder {
+    height: 36px;
+    background: #e8f8f5;
+    border: 2px dashed #1abc9c;
+    margin: 2px 10px;
+    border-radius: 3px;
+}
+
+/* Submenus */
+.menu-subitem-bar {
+    min-height: 0;
+    max-height: none;
+    padding: 6px 10px 6px 45px;
+}
+
+/* Inline Edit */
+.inline-edit-input {
+    flex: 1;
+    padding: 4px 8px;
+    border: 1px solid #1abc9c;
+    border-radius: 3px;
+    font-size: 13px;
+    max-width: 300px;
+    margin: 4px 0;
+}
+
+.inline-edit-input:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(26, 188, 156, 0.2);
+}
+
+/* Ungrouped Items */
+.ungrouped-items-container {
+    margin-top: 20px;
+    padding: 15px;
+    background: #f9f9f9;
+    border: 1px dashed #ddd;
+    border-radius: 4px;
+}
+
+.ungrouped-items-container h5 {
+    margin: 0 0 10px 0;
+    font-size: 12px;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+#ungrouped-items-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    min-height: 20px;
+    background: #fff;
+    border: 1px solid #e6e6e6;
+    border-radius: 4px;
+}
+
+/* =====================================================
+   MODAIS
+   ===================================================== */
+
+.menu-editor-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 100000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.menu-editor-modal .modal-content {
+    background: #fff;
+    border-radius: 8px;
+    width: 90%;
+    max-width: 450px;
+    max-height: 90vh;
+    overflow: hidden;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+}
+
+.menu-editor-modal .modal-content.modal-large {
+    max-width: 600px;
+}
+
+.menu-editor-modal .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px 20px;
+    background: #283037;
+    color: #fff;
+}
+
+.menu-editor-modal .modal-header h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 500;
+    color: #fff !important;
+}
+
+.menu-editor-modal .modal-close {
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.7);
+    font-size: 24px;
+    cursor: pointer;
+    padding: 0;
+    line-height: 1;
+}
+
+.menu-editor-modal .modal-close:hover {
+    color: #fff;
+}
+
+.menu-editor-modal .modal-body {
+    padding: 20px;
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+.menu-editor-modal .modal-field {
+    margin-bottom: 15px;
+}
+
+.menu-editor-modal .modal-field:last-child {
+    margin-bottom: 0;
+}
+
+.menu-editor-modal .modal-field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 6px;
+}
+
+.menu-editor-modal .modal-field input[type="text"],
+.menu-editor-modal .modal-field select {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 13px;
+}
+
+.menu-editor-modal .modal-field input[type="text"]:focus,
+.menu-editor-modal .modal-field select:focus {
+    border-color: #1abc9c;
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(26, 188, 156, 0.2);
+}
+
+.menu-editor-modal .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 15px 20px;
+    background: #f9f9f9;
+    border-top: 1px solid #e6e6e6;
+}
+
+/* Icon Picker */
+.icon-picker-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    cursor: pointer;
+    background: #fff;
+}
+
+.icon-picker-trigger:hover {
+    border-color: #1abc9c;
+}
+
+.icon-picker-trigger .dashicons {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    color: #333;
+}
+
+.icon-picker-trigger .icon-name {
+    font-size: 12px;
+    color: #888;
+}
+
+.icon-search {
+    margin-bottom: 15px;
+}
+
+.icon-search input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 13px;
+}
+
+.icon-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 5px;
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.icon-option {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.icon-option:hover {
+    background: #f5f5f5;
+    border-color: #ddd;
+}
+
+.icon-option .dashicons {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+    color: #333;
+}
+
+/* =====================================================
+   AÇÕES DO MENU EDITOR
+   ===================================================== */
+
+.menu-editor-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.menu-editor-actions .button-primary {
+    background: #1abc9c;
+    border-color: #1abc9c;
+    padding: 8px 20px;
+    height: auto;
+}
+
+.menu-editor-actions .button-primary:hover {
+    background: #16a085;
+    border-color: #16a085;
+}
+
+.menu-editor-actions .button-primary.saving {
+    opacity: 0.7;
+    pointer-events: none;
+}
+
+.menu-editor-actions .menu-editor-reset {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+/* (Status indicator do auto-save é definido em .menu-editor-toolbar .menu-editor-status mais acima.) */
+
+/* Custom Items */
+.menu-item.custom-item {
+    background: #f8fff8;
+}
+
+.menu-item.custom-item .menu-item-bar::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: #1abc9c;
+}
+
+.menu-item.custom-item .menu-item-bar {
+    position: relative;
+}

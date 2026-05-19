@@ -1,0 +1,142 @@
+/**
+ * Admin Menu Groups - Grupos Colapsáveis no Menu Lateral
+ * Estilos para os grupos no menu admin do WordPress
+ *
+ * Convenção de cores (alinhada com a paleta nativa do WP admin):
+ * - bg-base:   #1d2327  (header colapsável neutro)
+ * - bg-hover:  #2c3338  (hover de header expandido)
+ * - bg-active: #2271b1  (acento WP)
+ * - text-mute: #9ea3a8  (label uppercase, ícone idle)
+ * - text-on:   #fff     (label/ícone hover)
+ * - accent:    #1abc9c  (highlight do plugin, usado discretamente em borders)
+ */
+
+/* Garantir que o menu lateral permite scroll - MUITO IMPORTANTE */
+#adminmenuwrap {
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    max-height: calc(100vh - 32px) !important; /* Altura da viewport menos admin bar */
+}
+
+@media screen and (max-width: 782px) {
+    #adminmenuwrap {
+        max-height: calc(100vh - 46px) !important;
+    }
+}
+
+#adminmenu {
+    overflow: visible !important;
+}
+
+#adminmenumain {
+    overflow: visible !important;
+}
+
+body.folded #adminmenuwrap {
+    overflow-y: auto !important;
+}
+
+/* =========================================================
+   HEADER DE GRUPO — estado expandido (sidebar aberto, ≥160px)
+   ========================================================= */
+#adminmenu .menu-group-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    margin: 0;
+    background: #1d2327;
+    color: #9ea3a8;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+    /* Linha sutil em cima para separar de itens anteriores sem ficar pesado. */
+    border-top: 1px solid rgba(255, 255, 255, 0.04);
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+#adminmenu .menu-group-header:first-child {
+    border-top: 0;
+}
+
+#adminmenu .menu-group-header:hover {
+    color: #fff;
+    background: #2c3338;
+}
+
+#adminmenu .menu-group-header .group-label {
+    flex: 1;
+    line-height: 1.2;
+}
+
+#adminmenu .menu-group-header .group-arrow {
+    transition: transform 0.2s ease;
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+    line-height: 1;
+    opacity: 0.6;
+}
+
+#adminmenu .menu-group-header:hover .group-arrow {
+    opacity: 1;
+}
+
+#adminmenu .menu-group-header.collapsed .group-arrow {
+    transform: rotate(-90deg);
+}
+
+/* Itens dentro de grupos colapsados */
+#adminmenu .menu-group-item.collapsed {
+    display: none !important;
+}
+
+/* Separador visual entre grupos (zerado, separação fica via border-top do header) */
+#adminmenu .wp-menu-separator.menu-group-separator {
+    height: 0;
+    margin: 0;
+    padding: 0;
+    border: none;
+}
+
+/* Animação suave de itens */
+#adminmenu li.menu-top {
+    transition: opacity 0.15s ease, max-height 0.2s ease;
+}
+
+/* =========================================================
+   HEADER DE GRUPO — estado colapsado (sidebar minimizado, 36px)
+
+   Princípio: em 36px, mostrar mais um ícone (do grupo) compete
+   com os ícones de cada item — vira ruído de hierarquia (ex.: o
+   pin do "BLOG" parece o mesmo do "Posts" logo abaixo).
+
+   Solução: no folded, o header LI some VISUALMENTE e cedemos a
+   responsabilidade de "marcar mudança de seção" para o próprio
+   wp-menu-separator que apply_group_structure já injeta após cada
+   grupo. Esse separator é re-estilizado como um divisor de acento
+   verde, sutil mas claro.
+
+   Como bônus: linha única (1px) com respiro acima/abaixo dá um
+   ritmo visual limpo, sem competir com os ícones dos itens.
+   ========================================================= */
+body.folded #adminmenu .menu-group-header {
+    /* No estado folded o header não tem função visual — o separator do grupo cuida disso. */
+    display: none !important;
+}
+
+/* O wp-menu-separator que apply_group_structure injeta após cada grupo vira o divisor verde
+   no estado folded. Por que o adjacent-element selector? Pra atingir EXATAMENTE os separators
+   que vêm depois de itens de grupo (ou seja, os "nossos") sem afetar separators avulsos que
+   plugins terceiros possam ter adicionado em outras posições. */
+body.folded #adminmenu .wp-menu-separator {
+    height: 1px;
+    margin: 8px 6px;
+    padding: 0;
+    background: rgba(26, 188, 156, 0.45);
+    border: 0;
+}

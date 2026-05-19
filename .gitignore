@@ -1,0 +1,15 @@
+# macOS
+.DS_Store
+__MACOSX/
+
+# Snapshots antigos (legado, antes do git) — o histórico deles foi importado como commits/tags
+/versions/
+
+# Zips gerados por _docs/empacotar.sh (reproduzíveis a partir das tags)
+/dist/
+
+# Symlink local para o design system compartilhado (caminho absoluto, muda por máquina)
+/_design-system
+
+# Python
+__pycache__/

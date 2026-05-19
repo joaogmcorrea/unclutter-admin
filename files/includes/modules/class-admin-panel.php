@@ -1,0 +1,172 @@
+<?php
+/**
+ * Módulo Admin Panel
+ * Gerencia: Custom Interface CSS, Admin Bar Logo, Admin Bar Items
+ */
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+class WPAT_Admin_Panel {
+    
+    private $options;
+    
+    public function __construct() {
+        $this->options = get_option('wpat_admin_panel', []);
+        $this->init_hooks();
+    }
+    
+    private function init_hooks() {
+        // Custom Interface CSS
+        if (!empty($this->options['custom_interface_enabled'])) {
+            add_action('admin_head', [$this, 'inject_custom_interface_css'], 999);
+        }
+        
+        // Admin Bar Logo
+        if (!empty($this->options['admin_bar_logo'])) {
+            add_action('admin_head', [$this, 'inject_admin_bar_logo_css']);
+            add_action('wp_head', [$this, 'inject_admin_bar_logo_css']);
+        }
+        
+        // Capturar itens da admin bar
+        add_action('admin_bar_menu', [$this, 'capture_admin_bar_nodes'], 999);
+        
+        // Remover itens da admin bar
+        add_action('admin_bar_menu', [$this, 'remove_admin_bar_items'], 9999);
+    }
+    
+    /**
+     * Injeta o CSS de customização da interface
+     */
+    public function inject_custom_interface_css() {
+        $css = $this->get_custom_interface_css();
+        echo '<style id="wpat-custom-interface">' . $css . '</style>';
+    }
+    
+    /**
+     * Retorna o CSS de customização da interface
+     */
+    private function get_custom_interface_css() {
+        return '
+            body {background-color: #f0f0f1}
+            #wpcontent, #wpfooter {margin-left: 250px;}
+            #adminmenu, #adminmenu .wp-submenu, #adminmenuback, #adminmenuwrap {width:220px;background-color: #2d343c;}
+            #adminmenu .wp-has-current-submenu .wp-submenu {background-color: #23282d}
+            #adminmenu .wp-submenu {padding: 7px 0 8px}
+            #adminmenu .wp-has-current-submenu ul > li > a, .folded #adminmenu li.menu-top .wp-submenu > li > a {padding: 8px 12px 8px 20px;}
+            #adminmenu .wp-submenu-head, #adminmenu a.menu-top {padding-left: 10px;padding-right: 10px}
+            #adminmenu div.wp-menu-name {padding-top: 11px;padding-bottom: 11px}
+            #adminmenu .wp-submenu {left:220px}
+            #wpadminbar {padding:10px}
+            #adminmenumain, #wpbody {margin-top:20px}
+            #welcome-panel,#dashboard_site_health {display: none}
+            #section-name a {padding:0!important;margin-left:-15px !important; background:#283037}
+            #section-name a:hover {color:#f0f0f1}
+            #adminmenu .wp-submenu a {padding:8px 0}
+            #adminmenu li.wp-menu-separator {height: 10px;margin-bottom: 15px !important;}
+            .acf-field-group {padding:0 !important;height:0 !important;margin:0 !important}
+        ';
+    }
+    
+    /**
+     * Injeta CSS para substituir o logo do WordPress na admin bar
+     */
+    public function inject_admin_bar_logo_css() {
+        $logo_id = $this->options['admin_bar_logo'];
+        $logo_url = wp_get_attachment_image_url($logo_id, 'full');
+        
+        if (!$logo_url) {
+            return;
+        }
+        
+        ?>
+        <style id="wpat-admin-bar-logo">
+            /* Aplicar logo customizado no <a> igual ao Branda */
+            body #wpadminbar #wp-admin-bar-wp-logo > .ab-item {
+                background-image: url('<?php echo esc_url($logo_url); ?>');
+                background-repeat: no-repeat;
+                background-position: 50%;
+                background-size: 80%;
+            }
+            
+            /* Limpar o conteúdo do ícone padrão */
+            body #wpadminbar #wp-admin-bar-wp-logo > .ab-item .ab-icon:before {
+                content: " ";
+            }
+            
+            /* Ocultar submenu do logo */
+            #wpadminbar #wp-admin-bar-wp-logo .ab-sub-wrapper {
+                display: none !important;
+            }
+        </style>
+        <?php
+    }
+    
+    /**
+     * Captura os nós da admin bar para listar na interface
+     */
+    public function capture_admin_bar_nodes($wp_admin_bar) {
+        $nodes = $wp_admin_bar->get_nodes();
+        
+        if (empty($nodes)) {
+            return;
+        }
+        
+        $items = [];
+        
+        foreach ($nodes as $node) {
+            // Ignorar nós filhos (submenus)
+            if (!empty($node->parent)) {
+                continue;
+            }
+            
+            // Ignorar nós sem título
+            if (empty($node->title)) {
+                continue;
+            }
+            
+            $items[$node->id] = [
+                'id' => $node->id,
+                'title' => wp_strip_all_tags($node->title),
+                'parent' => $node->parent,
+            ];
+        }
+        
+        // Salvar em transient para uso na interface
+        set_transient('wpat_admin_bar_nodes', $items, HOUR_IN_SECONDS);
+    }
+    
+    /**
+     * Remove itens da admin bar baseado nas configurações
+     */
+    public function remove_admin_bar_items($wp_admin_bar) {
+        $items_to_hide = $this->options['admin_bar_items'] ?? [];
+        $roles_to_apply = $this->options['admin_bar_roles'] ?? [];
+        
+        if (empty($items_to_hide) || empty($roles_to_apply)) {
+            return;
+        }
+        
+        // Verificar se o usuário atual tem uma das roles selecionadas
+        $user = wp_get_current_user();
+        $user_roles = $user->roles;
+        
+        // Se nenhum role do usuário está na lista, não fazer nada
+        if (empty(array_intersect($user_roles, $roles_to_apply))) {
+            // Guest check
+            if (!in_array('guest', $roles_to_apply) || is_user_logged_in()) {
+                return;
+            }
+        }
+        
+        // Remover itens
+        foreach ($items_to_hide as $item_id) {
+            $wp_admin_bar->remove_node($item_id);
+        }
+    }
+    
+    public function get_options() {
+        return $this->options;
+    }
+}

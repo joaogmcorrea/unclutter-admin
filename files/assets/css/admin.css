@@ -5,7 +5,7 @@
  * ACCENT COLOR — condicional ao toggle Custom UI:
  *   - Padrão (Custom UI OFF): WP blue `#2271b1` — herda do tema nativo do WP, plugin
  *     não impõe identidade visual própria.
- *   - Custom UI ON (body.wpat-custom-ui-active): violeta `var(--wpat-accent)` — paleta do design
+ *   - Custom UI ON (body.wpat-custom-ui-active): violeta `#4a0ff9` — paleta do design
  *     system JC Apps, marca presente no plugin como diferencial visual quando o user
  *     ativou conscientemente o tema.
  *
@@ -25,9 +25,9 @@
 }
 
 body.wpat-custom-ui-active .wpat-wrap {
-    --wpat-accent:       var(--wpat-accent); /* violeta brand DS */
-    --wpat-accent-hover: var(--wpat-accent-hover); /* violeta darker */
-    --wpat-accent-tint:  var(--wpat-accent-tint);
+    --wpat-accent:       #4a0ff9; /* violeta brand DS */
+    --wpat-accent-hover: #3d0dca; /* violeta darker */
+    --wpat-accent-tint:  rgba(74, 15, 249, 0.2);
 }
 
 /* =====================================================

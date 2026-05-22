@@ -1,0 +1,545 @@
+/* ============================================
+   WP Admin Toolkit — Snippets Module
+   Lista (tab) + Editor (subpágina)
+   ============================================ */
+
+/* ============================================
+   Lista — Header
+   ============================================ */
+.wpat-snippets-list .wpat-snippets-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #f0f0f1;
+}
+
+.wpat-snippets-list .wpat-section-description {
+    margin: 0;
+    color: #646970;
+    font-size: 13px;
+}
+
+/* ============================================
+   Lista — Toolbar
+   ============================================ */
+.wpat-snippets-toolbar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.wpat-snippets-toolbar .wpat-snippets-search {
+    flex: 1;
+    min-width: 200px;
+    padding: 6px 12px;
+    border-radius: 4px;
+    border: 1px solid #dcdcde;
+    font-size: 13px;
+}
+
+.wpat-snippets-toolbar select {
+    padding: 6px 28px 6px 10px;
+    border-radius: 4px;
+    border: 1px solid #dcdcde;
+    background-color: #fff;
+    min-width: 160px;
+    font-size: 13px;
+}
+
+.wpat-snippets-toolbar .wpat-snippets-search:focus,
+.wpat-snippets-toolbar select:focus {
+    border-color: var(--wpat-accent, #2271b1);
+    box-shadow: 0 0 0 1px var(--wpat-accent, #2271b1);
+    outline: none;
+}
+
+/* ============================================
+   Banners
+   ============================================ */
+.wpat-banner {
+    padding: 12px 16px;
+    border-radius: 4px;
+    margin-bottom: 16px;
+    font-weight: 500;
+    font-size: 13px;
+}
+
+.wpat-banner-warning {
+    background: #fcf9e8;
+    border-left: 4px solid #dba617;
+    color: #573b00;
+}
+
+/* ============================================
+   Empty state
+   ============================================ */
+.wpat-empty-state {
+    padding: 48px 24px;
+    text-align: center;
+    background: #fafafa;
+    border-radius: 6px;
+    border: 1px dashed #dcdcde;
+}
+
+.wpat-empty-state .dashicons {
+    font-size: 48px;
+    width: 48px;
+    height: 48px;
+    color: #a7aaad;
+    margin-bottom: 12px;
+}
+
+.wpat-empty-state h4 {
+    margin: 0 0 8px;
+    font-size: 16px;
+    color: #1d2327;
+}
+
+.wpat-empty-state p {
+    margin: 0;
+    color: #646970;
+    font-size: 13px;
+}
+
+/* ============================================
+   Tabela
+   ============================================ */
+.wpat-snippets-table {
+    margin: 0 0 16px;
+    border: 1px solid #dcdcde;
+    border-radius: 6px;
+    overflow: hidden;
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+}
+
+.wpat-snippets-table thead th {
+    background: #f6f7f7;
+    font-weight: 600;
+    padding: 10px 12px;
+    text-align: left;
+    color: #1d2327;
+    font-size: 13px;
+    border-bottom: 1px solid #dcdcde;
+}
+
+.wpat-snippets-table tbody td {
+    padding: 14px 12px;
+    vertical-align: middle;
+    border-bottom: 1px solid #f0f0f1;
+    background: #fff;
+}
+
+.wpat-snippets-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.wpat-snippets-table tbody tr:hover td {
+    background: #fafafa;
+}
+
+.wpat-snippets-table tbody tr.is-error td {
+    background: #fef1f1;
+}
+
+.wpat-snippets-table tbody tr.is-error:hover td {
+    background: #fde8e8;
+}
+
+.wpat-snippets-table .check-column {
+    width: 36px;
+    text-align: center;
+}
+
+.wpat-snippet-name strong a {
+    color: #1d2327;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.wpat-snippet-name strong a:hover {
+    color: var(--wpat-accent, #2271b1);
+}
+
+.wpat-snippet-description {
+    margin: 4px 0 0;
+    color: #646970;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+/* ============================================
+   Badges
+   ============================================ */
+.wpat-badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    line-height: 1.2;
+}
+
+.wpat-badge-error {
+    background: #d63638;
+    color: #fff;
+    margin-left: 6px;
+}
+
+.wpat-badge-scope {
+    background: #f0f0f1;
+    color: #3c434a;
+}
+
+.wpat-badge-everywhere { background: #f0f0f1; color: #3c434a; }
+.wpat-badge-frontend   { background: #e0f2e9; color: #155724; }
+.wpat-badge-admin      { background: #e1f3fb; color: #0a4b78; }
+.wpat-badge-single-use { background: #fff4e5; color: #804000; }
+
+/* ============================================
+   Tag chips
+   ============================================ */
+.wpat-tag-chip {
+    display: inline-block;
+    padding: 2px 8px;
+    margin: 0 4px 4px 0;
+    background: #f0f0f1;
+    border-radius: 3px;
+    font-size: 11px;
+    color: #3c434a;
+}
+
+.wpat-muted {
+    color: #a7aaad;
+}
+
+/* ============================================
+   Action icons
+   ============================================ */
+.wpat-icon-button {
+    background: transparent;
+    border: 1px solid transparent;
+    padding: 4px 6px;
+    border-radius: 3px;
+    cursor: pointer;
+    color: #646970;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
+.wpat-icon-button:hover {
+    background: #f0f0f1;
+    color: #1d2327;
+}
+
+.wpat-icon-button .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+.wpat-snippet-delete:hover {
+    color: #d63638;
+    background: #fef1f1;
+}
+
+/* ============================================
+   Bulk actions
+   ============================================ */
+.wpat-bulk-actions {
+    margin-top: 16px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.wpat-bulk-actions select {
+    padding: 6px 28px 6px 10px;
+    border-radius: 4px;
+    border: 1px solid #dcdcde;
+    background-color: #fff;
+    font-size: 13px;
+    min-width: 200px;
+}
+
+/* ============================================
+   Import section
+   ============================================ */
+.wpat-snippets-import {
+    margin-top: 40px;
+    padding-top: 24px;
+    border-top: 1px solid #dcdcde;
+}
+
+.wpat-snippets-import h3 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #1d2327;
+}
+
+.wpat-snippets-import .wpat-field-note {
+    margin: 0 0 12px;
+    color: #646970;
+    font-size: 12px;
+}
+
+.wpat-import-form {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.wpat-import-form input[type="file"] {
+    font-size: 13px;
+}
+
+.wpat-import-result {
+    margin-top: 12px;
+    font-size: 13px;
+    padding: 8px 12px;
+    border-radius: 4px;
+    display: none;
+}
+
+.wpat-import-result:not(:empty) {
+    display: block;
+}
+
+.wpat-import-result.success {
+    color: #155724;
+    background: #e0f2e9;
+}
+
+.wpat-import-result.error {
+    color: #842029;
+    background: #fef1f1;
+}
+
+/* ============================================
+   Editor page (subpágina hidden)
+   ============================================ */
+.wpat-snippet-edit {
+    max-width: 1100px;
+    margin: 20px auto;
+    background: #fff;
+    padding: 32px;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    border: 1px solid #dcdcde;
+}
+
+.wpat-snippet-edit-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #f0f0f1;
+}
+
+.wpat-snippet-edit-back {
+    color: #646970;
+    text-decoration: none;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.wpat-snippet-edit-back:hover {
+    color: var(--wpat-accent, #2271b1);
+}
+
+.wpat-snippet-edit-back .dashicons {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+}
+
+.wpat-snippet-edit h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+    color: #1d2327;
+}
+
+/* ============================================
+   Form fields
+   ============================================ */
+.wpat-field {
+    margin-bottom: 20px;
+}
+
+.wpat-field label.wpat-field-label,
+.wpat-field > label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+    font-size: 13px;
+    color: #1d2327;
+}
+
+.wpat-field input[type="text"],
+.wpat-field input[type="number"],
+.wpat-field textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #dcdcde;
+    border-radius: 4px;
+    font-size: 14px;
+    box-sizing: border-box;
+    font-family: inherit;
+}
+
+.wpat-field input[type="number"] {
+    width: 120px;
+}
+
+.wpat-field textarea {
+    min-height: 70px;
+    resize: vertical;
+}
+
+.wpat-field input[type="text"]:focus,
+.wpat-field input[type="number"]:focus,
+.wpat-field textarea:focus {
+    border-color: var(--wpat-accent, #2271b1);
+    box-shadow: 0 0 0 1px var(--wpat-accent, #2271b1);
+    outline: none;
+}
+
+.wpat-field-help {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: #646970;
+    line-height: 1.5;
+}
+
+/* Scope radio group */
+.wpat-scope-options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.wpat-scope-options label {
+    display: flex;
+    align-items: center;
+    font-weight: 400;
+    cursor: pointer;
+    gap: 8px;
+    font-size: 13px;
+    color: #1d2327;
+}
+
+.wpat-scope-options label:hover {
+    color: var(--wpat-accent, #2271b1);
+}
+
+.wpat-scope-options input[type="radio"] {
+    margin: 0;
+}
+
+/* CodeMirror wrap */
+.wpat-code-editor-wrap {
+    border: 1px solid #dcdcde;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.wpat-code-editor-wrap .CodeMirror {
+    height: 400px;
+    font-family: Consolas, Monaco, 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.wpat-code-editor-wrap.fallback textarea {
+    width: 100%;
+    min-height: 400px;
+    padding: 12px;
+    border: none;
+    font-family: Consolas, Monaco, 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 1.5;
+    resize: vertical;
+    box-sizing: border-box;
+}
+
+/* ============================================
+   Actions row (save/delete)
+   ============================================ */
+.wpat-snippet-actions {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid #f0f0f1;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.wpat-snippet-actions .wpat-button-delete {
+    margin-left: auto;
+    background: #fff;
+    color: #d63638;
+    border: 1px solid #d63638;
+}
+
+.wpat-snippet-actions .wpat-button-delete:hover {
+    background: #d63638;
+    color: #fff;
+}
+
+/* Save status indicator */
+.wpat-save-status {
+    display: inline-block;
+    margin-left: 12px;
+    font-size: 13px;
+    vertical-align: middle;
+    min-height: 18px;
+}
+
+.wpat-save-status.is-saving { color: #646970; }
+.wpat-save-status.is-saved  { color: #008a20; font-weight: 600; }
+.wpat-save-status.is-error  { color: #d63638; font-weight: 600; }
+
+/* Error banner no editor */
+.wpat-error-banner {
+    background: #fef1f1;
+    border-left: 4px solid #d63638;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    border-radius: 4px;
+}
+
+.wpat-error-banner strong {
+    color: #842029;
+    display: block;
+    margin-bottom: 6px;
+}
+
+.wpat-error-banner code {
+    display: block;
+    margin-top: 6px;
+    background: #fff;
+    padding: 8px 10px;
+    border-radius: 3px;
+    font-size: 12px;
+    color: #842029;
+    border: 1px solid #f5c2c7;
+    font-family: Consolas, Monaco, monospace;
+    word-break: break-word;
+}

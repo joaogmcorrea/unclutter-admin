@@ -1,0 +1,196 @@
+/**
+ * WP Admin Toolkit — Snippets List
+ *
+ * Toggle inline, bulk actions, busca live, import/export.
+ * Usa wpatAdmin (localizado pelo Core na settings page).
+ */
+(function ($) {
+    'use strict';
+
+    if (typeof wpatAdmin === 'undefined') {
+        return;
+    }
+
+    var $search       = $('.wpat-snippets-search');
+    var $filterScope  = $('.wpat-snippets-filter-scope');
+    var $filterTag    = $('.wpat-snippets-filter-tag');
+    var $selectAll    = $('.wpat-snippets-select-all');
+    var $bulkSelect   = $('.wpat-bulk-action-select');
+    var $bulkApply    = $('.wpat-bulk-apply');
+    var $importForm   = $('.wpat-import-form');
+    var $importResult = $('.wpat-import-result');
+
+    // ============================================================
+    // Filtros live
+    // ============================================================
+    function applyFilters() {
+        var q     = ($search.val() || '').toLowerCase().trim();
+        var scope = $filterScope.val() || '';
+        var tag   = $filterTag.val() || '';
+
+        $('.wpat-snippet-row').each(function () {
+            var $r       = $(this);
+            var title    = ($r.data('title') || '') + '';
+            var rowScope = ($r.data('scope') || '') + '';
+            var rowTags  = (($r.data('tags') || '') + '').split(',');
+
+            var matchQ     = !q || title.indexOf(q) !== -1;
+            var matchScope = !scope || rowScope === scope;
+            var matchTag   = !tag || $.inArray(tag, rowTags) !== -1;
+
+            $r.toggle(matchQ && matchScope && matchTag);
+        });
+    }
+
+    $search.on('input', applyFilters);
+    $filterScope.on('change', applyFilters);
+    $filterTag.on('change', applyFilters);
+
+    // ============================================================
+    // Select all (apenas visíveis)
+    // ============================================================
+    $selectAll.on('change', function () {
+        $('.wpat-snippet-row:visible .wpat-snippet-checkbox').prop('checked', this.checked);
+    });
+
+    // ============================================================
+    // Toggle ON/OFF inline
+    // ============================================================
+    $(document).on('change', '.wpat-snippet-toggle', function () {
+        var $cb        = $(this);
+        var id         = $cb.data('id');
+        var wasChecked = $cb.is(':checked');
+
+        $.post(wpatAdmin.ajaxUrl, {
+            action: 'wpat_toggle_snippet',
+            nonce: wpatAdmin.nonce,
+            id: id
+        }).done(function (resp) {
+            if (!resp || !resp.success) {
+                $cb.prop('checked', !wasChecked);
+                var msg = (resp && resp.data && resp.data.message) || 'Erro ao alternar.';
+                window.alert(msg);
+                return;
+            }
+            // Remove badge erro se snippet foi religado (passou de wpat-error pra publish).
+            var $row = $cb.closest('tr');
+            $row.removeClass('is-error').find('.wpat-badge-error').remove();
+        }).fail(function () {
+            $cb.prop('checked', !wasChecked);
+            window.alert('Erro de rede.');
+        });
+    });
+
+    // ============================================================
+    // Delete individual (lixeira)
+    // ============================================================
+    $(document).on('click', '.wpat-snippet-delete', function () {
+        if (!window.confirm('Deletar este snippet permanentemente?')) {
+            return;
+        }
+
+        var $btn = $(this);
+        var id   = $btn.data('id');
+
+        $.post(wpatAdmin.ajaxUrl, {
+            action: 'wpat_delete_snippet',
+            nonce: wpatAdmin.nonce,
+            id: id
+        }).done(function (resp) {
+            if (resp && resp.success) {
+                $btn.closest('tr').fadeOut(200, function () { $(this).remove(); });
+            } else {
+                var msg = (resp && resp.data && resp.data.message) || 'Erro ao deletar.';
+                window.alert(msg);
+            }
+        }).fail(function () {
+            window.alert('Erro de rede.');
+        });
+    });
+
+    // ============================================================
+    // Bulk actions
+    // ============================================================
+    $bulkApply.on('click', function () {
+        var action = $bulkSelect.val();
+        if (!action) {
+            return;
+        }
+
+        var ids = $('.wpat-snippet-checkbox:checked').map(function () { return $(this).val(); }).get();
+        if (ids.length === 0) {
+            window.alert('Selecione pelo menos um snippet.');
+            return;
+        }
+
+        if (action === 'delete' && !window.confirm('Deletar ' + ids.length + ' snippet(s) permanentemente?')) {
+            return;
+        }
+
+        if (action === 'export') {
+            // Export via form POST normal (resposta é arquivo pra download).
+            var $exportForm = $('<form>', {
+                method: 'POST',
+                action: wpatAdmin.ajaxUrl,
+                style: 'display:none'
+            });
+            $exportForm.append($('<input>', { type: 'hidden', name: 'action', value: 'wpat_export_snippets' }));
+            $exportForm.append($('<input>', { type: 'hidden', name: 'nonce', value: wpatAdmin.nonce }));
+            ids.forEach(function (id) {
+                $exportForm.append($('<input>', { type: 'hidden', name: 'ids[]', value: id }));
+            });
+            $('body').append($exportForm);
+            $exportForm.trigger('submit');
+            $exportForm.remove();
+            return;
+        }
+
+        $.post(wpatAdmin.ajaxUrl, {
+            action: 'wpat_bulk_snippets',
+            nonce: wpatAdmin.nonce,
+            bulk_action: action,
+            ids: ids
+        }).done(function (resp) {
+            if (resp && resp.success) {
+                window.location.reload();
+            } else {
+                var msg = (resp && resp.data && resp.data.message) || 'Erro na ação em lote.';
+                window.alert(msg);
+            }
+        }).fail(function () {
+            window.alert('Erro de rede.');
+        });
+    });
+
+    // ============================================================
+    // Import via form upload
+    // ============================================================
+    $importForm.on('submit', function (e) {
+        e.preventDefault();
+
+        var formData = new FormData(this);
+        formData.append('action', 'wpat_import_snippets');
+        formData.append('nonce', wpatAdmin.nonce);
+
+        $importResult.removeClass('success error').text('Importando...');
+
+        $.ajax({
+            url: wpatAdmin.ajaxUrl,
+            method: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false
+        }).done(function (resp) {
+            if (resp && resp.success) {
+                $importResult.addClass('success').text(resp.data.message || 'Importado!');
+                setTimeout(function () { window.location.reload(); }, 1500);
+            } else {
+                var msg = (resp && resp.data && resp.data.message) || 'Erro ao importar.';
+                $importResult.addClass('error').text(msg);
+            }
+        }).fail(function () {
+            $importResult.addClass('error').text('Erro de rede ao importar.');
+        });
+    });
+
+})(jQuery);

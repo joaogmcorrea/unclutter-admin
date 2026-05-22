@@ -95,6 +95,27 @@ class WPAT_Core {
             'dashicons-admin-tools',
             80
         );
+
+        // Subpágina hidden (parent_slug = null) para editar/criar snippets.
+        // Não aparece em menu nenhum, mas tem URL e roda capability check.
+        add_submenu_page(
+            null,
+            __('Editar Snippet', 'wp-admin-toolkit'),
+            '',
+            'manage_options',
+            'wp-admin-toolkit-snippet-edit',
+            [$this, 'render_snippet_edit_page']
+        );
+    }
+
+    public function render_snippet_edit_page() {
+        if (!$this->current_user_can_access_plugin()) {
+            wp_die(esc_html__('Você não tem permissão para acessar esta página.', 'wp-admin-toolkit'), 403);
+        }
+        if (!current_user_can('manage_options')) {
+            wp_die(esc_html__('Sem permissão.', 'wp-admin-toolkit'), 403);
+        }
+        include WPAT_PATH . 'templates/partials/snippet-edit.php';
     }
 
     /**
@@ -136,7 +157,10 @@ class WPAT_Core {
     }
     
     public function enqueue_admin_assets($hook) {
-        if ($hook !== 'toplevel_page_wp-admin-toolkit') {
+        $is_settings_page = ($hook === 'toplevel_page_wp-admin-toolkit');
+        $is_snippet_edit  = ($hook === 'admin_page_wp-admin-toolkit-snippet-edit');
+
+        if (!$is_settings_page && !$is_snippet_edit) {
             return;
         }
 
@@ -150,43 +174,94 @@ class WPAT_Core {
             $css_version
         );
 
-        wp_enqueue_media();
-        
-        // jQuery UI Sortable para Menu Editor
-        wp_enqueue_script('jquery-ui-sortable');
-        
-        // wp.template para templates JS
-        wp_enqueue_script('wp-util');
-        
-        wp_enqueue_script(
-            'wpat-admin',
-            WPAT_URL . 'assets/js/admin.js',
-            ['jquery', 'jquery-ui-sortable', 'wp-util'],
-            $js_version,
-            true
+        // CSS específico do módulo Snippets — carrega em ambas as telas (lista + editor).
+        wp_enqueue_style(
+            'wpat-snippets',
+            WPAT_URL . 'assets/css/snippets.css',
+            ['wpat-admin'],
+            $this->asset_version('assets/css/snippets.css')
         );
-        
-        // Obter estado do Smart Rename
-        $is_smart_enabled = get_option('wpat_smart_rename_enabled', false);
-        
-        wp_localize_script('wpat-admin', 'wpatAdmin', [
-            'ajaxUrl' => admin_url('admin-ajax.php'),
-            'nonce' => wp_create_nonce('wpat_nonce'),
-            'isSmartRenameEnabled' => (bool) $is_smart_enabled,
-            'strings' => [
-                'saving' => __('Salvando...', 'wp-admin-toolkit'),
-                'saved' => __('Salvo!', 'wp-admin-toolkit'),
-                'error' => __('Erro ao salvar', 'wp-admin-toolkit'),
-                'selectImage' => __('Selecionar Logo (PNG ou JPG)', 'wp-admin-toolkit'),
-                'useImage' => __('Usar esta imagem', 'wp-admin-toolkit'),
-                'confirmDelete' => __('Tem certeza?', 'wp-admin-toolkit'),
-                'saveButton' => __('Salvar Alterações', 'wp-admin-toolkit'),
-                'invalidFormat' => __('Por favor, selecione apenas arquivos PNG ou JPG.', 'wp-admin-toolkit'),
-                'noItems' => __('Nenhum item encontrado.', 'wp-admin-toolkit'),
-                'noItemsFound' => __('Nenhum item encontrado. Navegue pelo admin para capturar os itens.', 'wp-admin-toolkit'),
-                'loadError' => __('Erro ao carregar itens.', 'wp-admin-toolkit'),
-            ],
-        ]);
+
+        // Na settings page principal, carrega o admin.js (módulos genéricos do plugin)
+        // e o snippets-list.js só quando o tab=snippets está ativo.
+        if ($is_settings_page) {
+            wp_enqueue_media();
+
+            // jQuery UI Sortable para Menu Editor
+            wp_enqueue_script('jquery-ui-sortable');
+
+            // wp.template para templates JS
+            wp_enqueue_script('wp-util');
+
+            wp_enqueue_script(
+                'wpat-admin',
+                WPAT_URL . 'assets/js/admin.js',
+                ['jquery', 'jquery-ui-sortable', 'wp-util'],
+                $js_version,
+                true
+            );
+
+            // Obter estado do Smart Rename
+            $is_smart_enabled = get_option('wpat_smart_rename_enabled', false);
+
+            wp_localize_script('wpat-admin', 'wpatAdmin', [
+                'ajaxUrl' => admin_url('admin-ajax.php'),
+                'nonce' => wp_create_nonce('wpat_nonce'),
+                'isSmartRenameEnabled' => (bool) $is_smart_enabled,
+                'strings' => [
+                    'saving' => __('Salvando...', 'wp-admin-toolkit'),
+                    'saved' => __('Salvo!', 'wp-admin-toolkit'),
+                    'error' => __('Erro ao salvar', 'wp-admin-toolkit'),
+                    'selectImage' => __('Selecionar Logo (PNG ou JPG)', 'wp-admin-toolkit'),
+                    'useImage' => __('Usar esta imagem', 'wp-admin-toolkit'),
+                    'confirmDelete' => __('Tem certeza?', 'wp-admin-toolkit'),
+                    'saveButton' => __('Salvar Alterações', 'wp-admin-toolkit'),
+                    'invalidFormat' => __('Por favor, selecione apenas arquivos PNG ou JPG.', 'wp-admin-toolkit'),
+                    'noItems' => __('Nenhum item encontrado.', 'wp-admin-toolkit'),
+                    'noItemsFound' => __('Nenhum item encontrado. Navegue pelo admin para capturar os itens.', 'wp-admin-toolkit'),
+                    'loadError' => __('Erro ao carregar itens.', 'wp-admin-toolkit'),
+                ],
+            ]);
+
+            // JS da lista de snippets — só carrega no tab snippets.
+            $current_tab = isset($_GET['tab']) ? sanitize_key($_GET['tab']) : 'admin-panel';
+            if ($current_tab === 'snippets') {
+                wp_enqueue_script(
+                    'wpat-snippets-list',
+                    WPAT_URL . 'assets/js/snippets-list.js',
+                    ['jquery', 'wpat-admin'],
+                    $this->asset_version('assets/js/snippets-list.js'),
+                    true
+                );
+            }
+        }
+
+        // Página de edição de snippet — CodeMirror + JS do editor.
+        if ($is_snippet_edit) {
+            wp_enqueue_code_editor(['type' => 'application/x-httpd-php']);
+            wp_enqueue_script('jquery');
+
+            wp_enqueue_script(
+                'wpat-snippets-edit',
+                WPAT_URL . 'assets/js/snippets-edit.js',
+                ['jquery', 'code-editor'],
+                $this->asset_version('assets/js/snippets-edit.js'),
+                true
+            );
+
+            wp_localize_script('wpat-snippets-edit', 'wpatSnippetsEdit', [
+                'ajaxUrl' => admin_url('admin-ajax.php'),
+                'nonce'   => wp_create_nonce('wpat_snippet_edit_nonce'),
+                'listUrl' => admin_url('admin.php?page=wp-admin-toolkit&tab=snippets'),
+                'strings' => [
+                    'unsavedChanges' => __('Você tem alterações não salvas. Descartar?', 'wp-admin-toolkit'),
+                    'confirmDelete'  => __('Deletar este snippet permanentemente?', 'wp-admin-toolkit'),
+                    'saving'         => __('Salvando...', 'wp-admin-toolkit'),
+                    'saved'          => __('Salvo!', 'wp-admin-toolkit'),
+                    'error'          => __('Erro ao salvar', 'wp-admin-toolkit'),
+                ],
+            ]);
+        }
     }
     
     public function render_admin_page() {

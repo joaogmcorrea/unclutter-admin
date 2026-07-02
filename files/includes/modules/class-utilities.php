@@ -88,11 +88,16 @@ class WPAT_Utilities {
             $menu_opts['hidden_items'] = [];
         }
 
-        if (in_array('edit-comments.php', $menu_opts['hidden_items'], true)) {
+        // hidden_items é um mapa associativo slug => roles[] (array vazio = oculta
+        // pra todas as roles). Usar índice numérico (hidden_items[] = slug) nunca
+        // casava no consumidor hide_menu_items() — a página Comentários jamais era
+        // ocultada e o próximo save do Menu Editor ainda transformava a entrada
+        // em lixo.
+        if (array_key_exists('edit-comments.php', $menu_opts['hidden_items'])) {
             return; // já tá oculto
         }
 
-        $menu_opts['hidden_items'][] = 'edit-comments.php';
+        $menu_opts['hidden_items']['edit-comments.php'] = [];
         update_option($option_key, $menu_opts);
     }
     
@@ -149,10 +154,20 @@ class WPAT_Utilities {
         $libxml_previous_state = libxml_use_internal_errors(true);
 
         // LIBXML_NONET: bloqueia carregamento de DTDs/entidades externas via rede (proteção XXE)
-        $dom->loadXML($content, LIBXML_NONET | LIBXML_NOBLANKS);
-        
+        $loaded = $dom->loadXML($content, LIBXML_NONET | LIBXML_NOBLANKS);
+
+        // Se o parse falhar não temos como sanitizar com segurança — rejeita o
+        // upload em vez de gravar um arquivo vazio por cima (perda de dados) ou
+        // deixar passar SVG não sanitizado (buraco de segurança).
+        if ($loaded === false) {
+            libxml_clear_errors();
+            libxml_use_internal_errors($libxml_previous_state);
+            $file['error'] = __('SVG inválido ou malformado — não foi possível sanitizar. Corrija o arquivo e tente novamente.', 'wp-admin-toolkit');
+            return $file;
+        }
+
         // Tags perigosas para remover
-        $dangerous_tags = ['script', 'iframe', 'object', 'embed', 'foreignObject', 'applet', 'meta', 'link'];
+        $dangerous_tags = ['script', 'iframe', 'object', 'embed', 'foreignObject', 'applet', 'meta', 'link', 'style'];
         
         // Converter NodeList para array ANTES de iterar (evita problemas com live collection)
         $all_elements = iterator_to_array($dom->getElementsByTagName('*'));
@@ -170,35 +185,42 @@ class WPAT_Utilities {
 
             // Atributos perigosos para verificar
             if ($element->hasAttributes()) {
+                // Coletamos os NÓS de atributo (DOMAttr), não os nomes: atributos
+                // com namespace (ex.: xlink:href) têm $attr->name == "href", e
+                // removeAttribute('href') NÃO remove um atributo namespaced —
+                // deixaria passar o vetor de XSS mais comum em SVG
+                // (<a xlink:href="javascript:...">). removeAttributeNode remove o nó
+                // real independentemente de namespace.
                 $attrs_to_remove = [];
-                
+
                 foreach ($element->attributes as $attr) {
-                    $attr_name = strtolower($attr->name);
+                    // localName ignora o prefixo de namespace (href, não xlink:href).
+                    $attr_name  = strtolower($attr->localName);
                     $attr_value = strtolower(trim($attr->value));
-                    
+
                     // Remover event handlers (on*)
                     if (strpos($attr_name, 'on') === 0) {
-                        $attrs_to_remove[] = $attr->name;
+                        $attrs_to_remove[] = $attr;
                         continue;
                     }
-                    
+
                     // Remover URLs maliciosas em href, xlink:href, src, etc.
-                    if (in_array($attr_name, ['href', 'xlink:href', 'src', 'data', 'formaction'])) {
+                    if (in_array($attr_name, ['href', 'src', 'data', 'formaction'], true)) {
                         if (preg_match('/^\s*(javascript|data|vbscript|mhtml):/i', $attr_value)) {
-                            $attrs_to_remove[] = $attr->name;
+                            $attrs_to_remove[] = $attr;
                             continue;
                         }
                     }
-                    
+
                     // Verificar valores que contêm protocolos perigosos
                     if (preg_match('/(javascript|vbscript|mhtml):/i', $attr_value)) {
-                        $attrs_to_remove[] = $attr->name;
+                        $attrs_to_remove[] = $attr;
                     }
                 }
-                
-                // Remover atributos marcados
-                foreach ($attrs_to_remove as $attr_name) {
-                    $element->removeAttribute($attr_name);
+
+                // Remover atributos marcados (por nó — cobre namespaced).
+                foreach ($attrs_to_remove as $attr_node) {
+                    $element->removeAttributeNode($attr_node);
                 }
             }
         }

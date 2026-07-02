@@ -26,7 +26,7 @@ if ( is_wp_error( $all_tags ) ) {
     $all_tags = [];
 }
 
-$add_new_url  = admin_url( 'admin.php?page=wp-admin-toolkit-snippet-edit&action=new' );
+$add_new_url  = admin_url( 'post-new.php?post_type=' . WPAT_Snippets::CPT );
 $is_safe_mode = ( isset( $_GET['wpat_safe_mode'] ) && $_GET['wpat_safe_mode'] === '1' )
               || ( defined( 'WPAT_SAFE_MODE' ) && WPAT_SAFE_MODE );
 
@@ -106,7 +106,7 @@ $scope_labels = [
                     $tag_objs  = wp_get_post_terms( $s->ID, WPAT_Snippets::TAXONOMY );
                     $tag_names = is_wp_error( $tag_objs ) ? [] : wp_list_pluck( $tag_objs, 'name' );
                     $tag_slugs = is_wp_error( $tag_objs ) ? [] : wp_list_pluck( $tag_objs, 'slug' );
-                    $edit_url  = admin_url( 'admin.php?page=wp-admin-toolkit-snippet-edit&id=' . $s->ID );
+                    $edit_url  = get_edit_post_link( $s->ID );
                     $is_active = ( $s->post_status === 'publish' );
                     $is_error  = ( $s->post_status === WPAT_Snippets::STATUS_ERROR );
                     $scope_lbl = $scope_labels[ $scope ] ?? $scope;
@@ -115,7 +115,7 @@ $scope_labels = [
                     data-id="<?php echo esc_attr( $s->ID ); ?>"
                     data-scope="<?php echo esc_attr( $scope ); ?>"
                     data-tags="<?php echo esc_attr( implode( ',', $tag_slugs ) ); ?>"
-                    data-title="<?php echo esc_attr( strtolower( $s->post_title ) ); ?>">
+                    data-title="<?php echo esc_attr( function_exists( 'mb_strtolower' ) ? mb_strtolower( $s->post_title, 'UTF-8' ) : strtolower( $s->post_title ) ); ?>">
                     <td class="check-column">
                         <input type="checkbox" class="wpat-snippet-checkbox" value="<?php echo esc_attr( $s->ID ); ?>" />
                     </td>

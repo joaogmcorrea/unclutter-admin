@@ -127,6 +127,13 @@ class WPAT_Admin_Panel {
      * Captura os nós da admin bar para listar na interface
      */
     public function capture_admin_bar_nodes($wp_admin_bar) {
+        // O snapshot só alimenta a lista da settings page. Escrever o transient a
+        // cada pageview (todo admin + todo front-end de user logado) é write inútil
+        // no hot path — só (re)captura quando o cache expirou/está ausente.
+        if (get_transient('wpat_admin_bar_nodes') !== false) {
+            return;
+        }
+
         $nodes = $wp_admin_bar->get_nodes();
 
         if (empty($nodes)) {

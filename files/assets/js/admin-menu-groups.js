@@ -26,7 +26,11 @@
             var stored = localStorage.getItem('wpat_collapsed_groups');
             if (stored) {
                 try {
-                    this.collapsedGroups = JSON.parse(stored);
+                    var parsed = JSON.parse(stored);
+                    // Precisa ser array: um valor não-array (ex.: "{}" gravado por
+                    // outra coisa) faria .indexOf() estourar em applyGroups e quebrar
+                    // o agrupamento do sidebar em toda página admin.
+                    this.collapsedGroups = Array.isArray(parsed) ? parsed : [];
                 } catch(e) {
                     this.collapsedGroups = [];
                 }

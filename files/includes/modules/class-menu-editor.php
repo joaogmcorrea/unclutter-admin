@@ -12,7 +12,13 @@ class WPAT_Menu_Editor {
     
     private $options;
     private $is_smart_enabled = false;
-    
+
+    // Mapa id-do-custom-item (como aparece em menu_order / custom_items[].group)
+    // => slug real gravado em $menu por add_custom_items. Preenchido em runtime;
+    // usado por apply_flat_order / apply_group_structure pra posicionar os custom
+    // items no lugar escolhido pelo usuário (o slug real difere do id).
+    private $custom_item_slugs = [];
+
     // Estrutura predefinida do Smart Renaming
     private $smart_rename_structure = [
         'loja' => [
@@ -102,11 +108,21 @@ class WPAT_Menu_Editor {
      */
     public function capture_menu() {
         global $menu, $submenu;
-        
+
         if (empty($menu)) {
             return;
         }
-        
+
+        // Só captura pra quem administra o plugin. O snapshot é consumido só por
+        // endpoints manage_options (editor + template). Antes, QUALQUER user logado
+        // sobrescrevia o transient global com o SEU menu (filtrado por capability):
+        // um editor navegando o wp-admin fazia o admin abrir o editor vendo um menu
+        // sem Plugins/Usuários/Configurações — e o save então removia esses slugs
+        // dos grupos. Capturar só pra admin elimina isso e ainda corta writes no hot path.
+        if (!current_user_can('manage_options')) {
+            return;
+        }
+
         $captured = [];
 
         foreach ($menu as $position => $item) {
@@ -258,6 +274,11 @@ class WPAT_Menu_Editor {
 
         foreach ($menu_order as $slug) {
             if ($this->is_phantom_separator_slug($slug)) continue;
+            // Custom items entram em menu_order pelo id (ex.: custom_123); traduz
+            // pro slug real que add_custom_items gravou em $menu.
+            if (isset($this->custom_item_slugs[$slug])) {
+                $slug = $this->custom_item_slugs[$slug];
+            }
             foreach ($menu as $menu_item) {
                 if (isset($menu_item[2]) && $menu_item[2] === $slug && !in_array($slug, $used, true)) {
                     $new_menu[$position++] = $menu_item;
@@ -272,6 +293,12 @@ class WPAT_Menu_Editor {
             if (!isset($menu_item[2])) continue;
             if (in_array($menu_item[2], $used, true)) continue;
             if (empty($menu_item[0]) && empty($menu_item[2])) continue;
+            // Descarta separators nativos do WP (separator1/2/last): sanitize_menu_order
+            // os remove da ordem salva, então cairiam TODOS aqui empilhados no fim do
+            // sidebar. Detecção pela classe (o slug não é vazio).
+            $classes = isset($menu_item[4]) ? $menu_item[4] : '';
+            if (strpos($classes, 'wp-menu-separator') !== false) continue;
+            if ($this->is_phantom_separator_slug($menu_item[2])) continue;
             $new_menu[$position++] = $menu_item;
         }
 
@@ -337,8 +364,18 @@ class WPAT_Menu_Editor {
                 // Outro tipo de link
                 $menu_slug = $url;
             }
-            
-            // Adicionar ao menu global do WordPress
+
+            // Registra o mapeamento id => slug real. menu_order e custom_items[].group
+            // referenciam o item pelo seu id (ex.: custom_123); o slug em $menu[2] é
+            // outra coisa (wpat-ext-... ou a URL). Sem o mapa, a reordenação nunca
+            // encontrava o item e ele caía sempre no fim do menu.
+            $this->custom_item_slugs[$item_id] = $menu_slug;
+
+            // Capability 'read': custom items são links (frequentemente client-facing).
+            // A EXIBIÇÃO já é escopada por apply_to_roles em should_apply_customizations
+            // — quando roles são definidas, apply_customizations nem roda pra quem está
+            // fora delas. 'read' aqui é intencional pra permitir links visíveis a users
+            // de baixo privilégio quando o admin assim configurou.
             $menu[$position] = [
                 $item['title'],                                    // [0] Título
                 'read',                                            // [1] Capability
@@ -348,7 +385,7 @@ class WPAT_Menu_Editor {
                 'menu-custom-' . sanitize_html_class($item_id),    // [5] ID
                 $icon,                                             // [6] Ícone
             ];
-            
+
             $position++;
         }
         
@@ -363,17 +400,25 @@ class WPAT_Menu_Editor {
      */
     private function register_external_link_redirects($links) {
         foreach ($links as $slug => $url) {
-            add_submenu_page(
-                null, // Parent slug null = página oculta
+            $hook = add_submenu_page(
+                '', // Parent slug vazio = página oculta (null emite deprecation no PHP 8.1+)
                 '',
                 '',
                 'read',
                 $slug,
-                function() use ($url) {
-                    wp_redirect(esc_url($url));
-                    exit;
-                }
+                '__return_null' // callback de render não é usado — redirecionamos antes do output
             );
+
+            // Redireciona no hook load-{$hook}, que dispara ANTES de qualquer output do
+            // admin. No callback de render o admin-header.php já foi enviado, então
+            // wp_redirect falharia ("headers already sent"). esc_url_raw (não esc_url):
+            // esc_url codifica & como &#038; e trunca a URL no Location.
+            if ($hook) {
+                add_action('load-' . $hook, function() use ($url) {
+                    wp_redirect(esc_url_raw($url));
+                    exit;
+                });
+            }
         }
     }
     
@@ -486,15 +531,33 @@ class WPAT_Menu_Editor {
         $position = 0;
         $used_items = [];
 
+        // Custom items no modo grouped guardam o grupo em custom_items[].group.
+        // Monta group_id => [slugs reais] pra injetar cada um no seu grupo.
+        $custom_by_group = [];
+        foreach (($this->options['custom_items'] ?? []) as $ci) {
+            $ci_id = $ci['id'] ?? '';
+            $ci_group = $ci['group'] ?? '';
+            if ($ci_id !== '' && $ci_group !== '' && isset($this->custom_item_slugs[$ci_id])) {
+                $custom_by_group[$ci_group][] = $this->custom_item_slugs[$ci_id];
+            }
+        }
+
         foreach ($groups as $group) {
             // Hide group inteiro pra roles especificadas (espelha a lógica de hide_menu_items
             // por item). Quando o grupo é ocultado, seus itens NÃO entram no new_menu e
             // o separator final também é pulado — o grupo simplesmente não existe na sidebar.
+            $group_id = $group['id'] ?? '';
+            // Slugs deste grupo = items[] regulares + custom items atribuídos a ele.
+            $group_slugs = $group['items'];
+            if ($group_id !== '' && !empty($custom_by_group[$group_id])) {
+                $group_slugs = array_merge($group_slugs, $custom_by_group[$group_id]);
+            }
+
             if ($this->should_hide_group($group)) {
                 // Marcar os items deste grupo como "consumidos" pra eles não caírem no
                 // bloco ungrouped no final do método (senão sumiriam do grupo mas ficariam
                 // soltos no fim do menu).
-                foreach ($group['items'] as $item_slug) {
+                foreach ($group_slugs as $item_slug) {
                     if (!$this->is_phantom_separator_slug($item_slug)) {
                         $used_items[] = $item_slug;
                     }
@@ -502,9 +565,9 @@ class WPAT_Menu_Editor {
                 continue;
             }
 
-            // Resolver itens deste grupo (na ordem que estão em items[]).
+            // Resolver itens deste grupo (na ordem que estão em items[], custom no fim).
             $resolved = [];
-            foreach ($group['items'] as $item_slug) {
+            foreach ($group_slugs as $item_slug) {
                 if ($this->is_phantom_separator_slug($item_slug)) continue;
                 foreach ($menu as $menu_item) {
                     if (isset($menu_item[2]) && $menu_item[2] === $item_slug && !in_array($item_slug, $used_items, true)) {

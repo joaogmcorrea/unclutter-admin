@@ -32,7 +32,6 @@ if (!defined('ABSPATH')) {
         <div class="wpat-header">
             <div class="wpat-header-title">
                 <h2><?php echo esc_html($tabs[$current_tab]['title']); ?></h2>
-                <span class="wpat-status" id="wpat-status" style="display:none;"></span>
             </div>
         </div>
 

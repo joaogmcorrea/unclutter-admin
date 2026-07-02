@@ -1,5 +1,5 @@
 /**
- * Starter Kit - Admin JavaScript
+ * WP Admin Toolkit - Admin JavaScript
  * Menu Editor Avançado com Grupos Colapsáveis
  */
 
@@ -129,18 +129,22 @@
         
         autoSave: function(e) {
             var self = this;
-            this.saveSettings(function(success) {
-                if (success) {
-                    var $form = $('#wpat-form');
-                    var module = $form.data('module');
-                    
-                    if (module === 'admin_panel') {
-                        location.reload(true);
-                    } else {
-                        self.showToast('Salvo!');
+            // Debounce: mudanças rápidas em sequência (marcar 3 checkboxes) coalescem
+            // num único save. Sem isto, o módulo admin_panel recarregava a página no
+            // 1º save e as mudanças seguintes eram perdidas (o reload matava a fila).
+            clearTimeout(this._autoSaveTimer);
+            this._autoSaveTimer = setTimeout(function() {
+                self.saveSettings(function(success) {
+                    if (success) {
+                        var module = $('#wpat-form').data('module');
+                        if (module === 'admin_panel') {
+                            location.reload(true);
+                        } else {
+                            self.showToast('Salvo!');
+                        }
                     }
-                }
-            });
+                });
+            }, 500);
         },
         
         manualSave: function(e) {
@@ -188,8 +192,13 @@
         },
         
         saveSettings: function(callback) {
+            callback = callback || function() {};
             if (this.saving) {
-                callback(false);
+                // Já há um save em voo: enfileira UMA re-execução com o callback mais
+                // recente (coalescing). Assim mudanças feitas durante o save não são
+                // silenciosamente descartadas — o estado final do form sempre persiste.
+                this._savePending = true;
+                this._savePendingCallback = callback;
                 return;
             }
             this.saving = true;
@@ -217,12 +226,23 @@
                 success: function(response) {
                     WPAdminToolkit.saving = false;
                     callback(response.success);
+                    WPAdminToolkit.drainPendingSave();
                 },
                 error: function() {
                     WPAdminToolkit.saving = false;
                     callback(false);
+                    WPAdminToolkit.drainPendingSave();
                 }
             });
+        },
+
+        // Executa o save que foi enfileirado enquanto outro estava em voo.
+        drainPendingSave: function() {
+            if (!this._savePending) return;
+            this._savePending = false;
+            var cb = this._savePendingCallback || function() {};
+            this._savePendingCallback = null;
+            this.saveSettings(cb);
         },
         
         showToast: function(message) {
@@ -378,7 +398,12 @@
         
         toggleAllRoles: function(e) {
             var isChecked = $(e.currentTarget).is(':checked');
-            $('#admin-bar-roles-section input[name="admin_bar_roles[]"]').prop('checked', isChecked);
+            // Os checkboxes de role vivem no .wpat-checkbox-grid irmão do header
+            // #admin-bar-roles-section — não DENTRO dele. O seletor antigo não casava
+            // nada, então "Todos" não fazia efeito. .prop() não dispara 'change',
+            // então salvamos explicitamente (admin_panel usa auto-save no change).
+            $('input[name="admin_bar_roles[]"]').prop('checked', isChecked);
+            this.autoSave();
         },
         
         toggleAllNagsRoles: function(e) {
@@ -519,11 +544,6 @@
             
             $(document).on('click', '#confirm-new-item', function() {
                 self.createNewItem();
-            });
-            
-            // Separador
-            $(document).on('click', '#add-separator', function() {
-                self.addSeparator();
             });
             
             // Expandir/Colapsar todos
@@ -1190,30 +1210,16 @@
             });
         },
         
-        addSeparator: function() {
-            var item = {
-                type: 'separator',
-                id: 'separator_' + Date.now()
-            };
-            
-            var $item = this.createItemElement(item);
-            
-            var $firstGroup = $('#menu-groups-list .menu-group-items').first();
-            if ($firstGroup.length) {
-                $firstGroup.append($item);
-            } else {
-                $('#ungrouped-items-list').append($item);
-            }
-            
-            this.markChanged();
-        },
-        
         enableInlineEdit: function($title) {
             var currentText = $title.text();
             var $item = $title.closest('.menu-item');
             var slug = $item.data('slug');
             
-            var $input = $('<input type="text" class="inline-edit-input" value="' + currentText + '">');
+            // Construção via objeto (não interpolação em string HTML): um título
+            // renomeado com aspas (ex.: " onfocus="...) quebraria o atributo e
+            // executaria JS ao focar. Relevante em multisite, onde admins não têm
+            // unfiltered_html.
+            var $input = $('<input>', { type: 'text', 'class': 'inline-edit-input', value: currentText });
             $title.hide().after($input);
             $input.focus().select();
             
@@ -1241,8 +1247,10 @@
         enableGroupInlineEdit: function($group) {
             var $label = $group.find('.group-label');
             var currentText = $label.text();
-            
-            var $input = $('<input type="text" class="inline-edit-input" value="' + currentText + '">');
+
+            // Ver enableInlineEdit: construção via objeto pra não quebrar o atributo
+            // value com aspas no texto.
+            var $input = $('<input>', { type: 'text', 'class': 'inline-edit-input', value: currentText });
             $label.hide().after($input);
             $input.focus().select();
             

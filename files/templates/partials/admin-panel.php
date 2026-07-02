@@ -165,5 +165,5 @@ $has_hidden_items = !empty($admin_panel_options['admin_bar_items']);
 </form>
 
 <script>
-var wpatSelectedItems = <?php echo json_encode($admin_panel_options['admin_bar_items'] ?? []); ?>;
+var wpatSelectedItems = <?php echo wp_json_encode($admin_panel_options['admin_bar_items'] ?? [], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
 </script>

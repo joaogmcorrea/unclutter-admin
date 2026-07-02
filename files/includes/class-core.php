@@ -43,9 +43,14 @@ class WPAT_Core {
      * Carrega assets dos grupos colapsáveis em todas as páginas admin
      */
     private function asset_version($relative_path) {
-        return (defined('WP_DEBUG') && WP_DEBUG)
-            ? filemtime(WPAT_PATH . $relative_path)
-            : WPAT_VERSION;
+        if (defined('WP_DEBUG') && WP_DEBUG) {
+            $full = WPAT_PATH . $relative_path;
+            // Evita warning de filemtime se o arquivo sumir; cai pra versão do plugin.
+            if (file_exists($full)) {
+                return filemtime($full);
+            }
+        }
+        return WPAT_VERSION;
     }
 
     public function enqueue_menu_groups_assets() {
@@ -96,26 +101,8 @@ class WPAT_Core {
             80
         );
 
-        // Subpágina hidden (parent_slug = null) para editar/criar snippets.
-        // Não aparece em menu nenhum, mas tem URL e roda capability check.
-        add_submenu_page(
-            null,
-            __('Editar Snippet', 'wp-admin-toolkit'),
-            '',
-            'manage_options',
-            'wp-admin-toolkit-snippet-edit',
-            [$this, 'render_snippet_edit_page']
-        );
-    }
-
-    public function render_snippet_edit_page() {
-        if (!$this->current_user_can_access_plugin()) {
-            wp_die(esc_html__('Você não tem permissão para acessar esta página.', 'wp-admin-toolkit'), 403);
-        }
-        if (!current_user_can('manage_options')) {
-            wp_die(esc_html__('Sem permissão.', 'wp-admin-toolkit'), 403);
-        }
-        include WPAT_PATH . 'templates/partials/snippet-edit.php';
+        // Snippets agora são editados via WP nativo (post.php?post_type=wpat_snippet).
+        // Não precisa mais de subpágina hidden.
     }
 
     /**
@@ -158,33 +145,32 @@ class WPAT_Core {
     
     public function enqueue_admin_assets($hook) {
         $is_settings_page = ($hook === 'toplevel_page_wp-admin-toolkit');
-        $is_snippet_edit  = ($hook === 'admin_page_wp-admin-toolkit-snippet-edit');
+        $is_snippet_edit  = $this->is_snippet_edit_screen($hook);
 
         if (!$is_settings_page && !$is_snippet_edit) {
             return;
         }
 
-        $css_version = $this->asset_version('assets/css/admin.css');
-        $js_version  = $this->asset_version('assets/js/admin.js');
-
-        wp_enqueue_style(
-            'wpat-admin',
-            WPAT_URL . 'assets/css/admin.css',
-            [],
-            $css_version
-        );
-
-        // CSS específico do módulo Snippets — carrega em ambas as telas (lista + editor).
+        // CSS específico do módulo Snippets — carrega na settings page e no edit screen nativo.
         wp_enqueue_style(
             'wpat-snippets',
             WPAT_URL . 'assets/css/snippets.css',
-            ['wpat-admin'],
+            [],
             $this->asset_version('assets/css/snippets.css')
         );
 
-        // Na settings page principal, carrega o admin.js (módulos genéricos do plugin)
-        // e o snippets-list.js só quando o tab=snippets está ativo.
+        // Na settings page principal, carrega assets gerais do plugin.
         if ($is_settings_page) {
+            $css_version = $this->asset_version('assets/css/admin.css');
+            $js_version  = $this->asset_version('assets/js/admin.js');
+
+            wp_enqueue_style(
+                'wpat-admin',
+                WPAT_URL . 'assets/css/admin.css',
+                [],
+                $css_version
+            );
+
             wp_enqueue_media();
 
             // jQuery UI Sortable para Menu Editor
@@ -236,32 +222,41 @@ class WPAT_Core {
             }
         }
 
-        // Página de edição de snippet — CodeMirror + JS do editor.
+        // Edit screen nativo do CPT wpat_snippet — CodeMirror init inline.
         if ($is_snippet_edit) {
-            wp_enqueue_code_editor(['type' => 'application/x-httpd-php']);
-            wp_enqueue_script('jquery');
+            $editor_settings = wp_enqueue_code_editor(['type' => 'application/x-httpd-php']);
 
-            wp_enqueue_script(
-                'wpat-snippets-edit',
-                WPAT_URL . 'assets/js/snippets-edit.js',
-                ['jquery', 'code-editor'],
-                $this->asset_version('assets/js/snippets-edit.js'),
-                true
-            );
-
-            wp_localize_script('wpat-snippets-edit', 'wpatSnippetsEdit', [
-                'ajaxUrl' => admin_url('admin-ajax.php'),
-                'nonce'   => wp_create_nonce('wpat_snippet_edit_nonce'),
-                'listUrl' => admin_url('admin.php?page=wp-admin-toolkit&tab=snippets'),
-                'strings' => [
-                    'unsavedChanges' => __('Você tem alterações não salvas. Descartar?', 'wp-admin-toolkit'),
-                    'confirmDelete'  => __('Deletar este snippet permanentemente?', 'wp-admin-toolkit'),
-                    'saving'         => __('Salvando...', 'wp-admin-toolkit'),
-                    'saved'          => __('Salvo!', 'wp-admin-toolkit'),
-                    'error'          => __('Erro ao salvar', 'wp-admin-toolkit'),
-                ],
-            ]);
+            if ($editor_settings !== false) {
+                // Init script inline — transforma a textarea da nossa metabox em CodeMirror.
+                $init_script = sprintf(
+                    "jQuery(function($){ if(typeof wp!=='undefined'&&wp.codeEditor){ wp.codeEditor.initialize($('#wpat_snippet_code'), %s); } });",
+                    wp_json_encode($editor_settings)
+                );
+                wp_add_inline_script('code-editor', $init_script);
+            }
         }
+    }
+
+    /**
+     * True quando estamos no edit screen nativo do CPT wpat_snippet
+     * (post.php?post=X&action=edit ou post-new.php?post_type=wpat_snippet).
+     */
+    private function is_snippet_edit_screen($hook) {
+        if ($hook !== 'post.php' && $hook !== 'post-new.php') {
+            return false;
+        }
+
+        if ($hook === 'post-new.php') {
+            return isset($_GET['post_type']) && $_GET['post_type'] === 'wpat_snippet';
+        }
+
+        // post.php — precisa do ID do post pra checar tipo.
+        $post_id = isset($_GET['post']) ? (int) $_GET['post'] : 0;
+        if (!$post_id) {
+            return false;
+        }
+        $post = get_post($post_id);
+        return $post && $post->post_type === 'wpat_snippet';
     }
     
     public function render_admin_page() {
@@ -292,9 +287,12 @@ class WPAT_Core {
             ],
         ];
         
+        // Menu Editor respeita a convenção do projeto: option depende do flag
+        // wpat_smart_rename_enabled (smart vs flat).
+        $is_smart = get_option('wpat_smart_rename_enabled', false);
         $options = [
             'admin_panel' => get_option('wpat_admin_panel', []),
-            'menu_editor' => get_option('wpat_menu_editor', []),
+            'menu_editor' => get_option($is_smart ? 'wpat_menu_editor_smart' : 'wpat_menu_editor', []),
             'utilities' => get_option('wpat_utilities', []),
         ];
         
@@ -306,21 +304,42 @@ class WPAT_Core {
     
     public function ajax_save_settings() {
         check_ajax_referer('wpat_nonce', 'nonce');
-        
+
         if (!current_user_can('manage_options')) {
             wp_send_json_error(['message' => __('Permissão negada', 'wp-admin-toolkit')]);
         }
-        
+
+        // Defesa: nonce de settings continua válido 12–24h. Um admin restringido que
+        // tinha a página aberta antes da restrição não pode continuar salvando
+        // (nem remover a própria restrição) via este endpoint.
+        if (!$this->current_user_can_access_plugin()) {
+            wp_send_json_error(['message' => __('Sem acesso ao plugin.', 'wp-admin-toolkit')], 403);
+        }
+
         $module = isset($_POST['module']) ? sanitize_key($_POST['module']) : '';
-        $settings = isset($_POST['settings']) ? $_POST['settings'] : [];
-        
+        // wp_unslash: o WP injeta magic-quotes em $_POST; sem isto, aspas em campos
+        // de texto ficariam gravadas com barra invertida.
+        $settings = isset($_POST['settings']) ? wp_unslash($_POST['settings']) : [];
+
         if (empty($module)) {
             wp_send_json_error(['message' => __('Módulo não especificado', 'wp-admin-toolkit')]);
         }
-        
+
+        // Whitelist explícita: este endpoint genérico só salva admin_panel e utilities.
+        // Sem isto, um module desconhecido caía no switch sem case, $sanitized ficava []
+        // e update_option('wpat_<module>', []) ZERAVA options existentes (ex.:
+        // wpat_menu_editor_smart) ou criava options-lixo.
+        $allowed_modules = ['admin_panel', 'utilities'];
+        if (!in_array($module, $allowed_modules, true)) {
+            if ($module === 'menu_editor') {
+                wp_send_json_error(['message' => __('Use o endpoint dedicado para salvar o Menu Editor.', 'wp-admin-toolkit')]);
+            }
+            wp_send_json_error(['message' => __('Módulo inválido.', 'wp-admin-toolkit')]);
+        }
+
         $sanitized = $this->sanitize_settings($module, $settings);
         update_option('wpat_' . $module, $sanitized);
-        
+
         wp_send_json_success(['message' => __('Configurações salvas!', 'wp-admin-toolkit')]);
     }
     
@@ -387,11 +406,15 @@ class WPAT_Core {
     
     public function ajax_get_admin_bar_items() {
         check_ajax_referer('wpat_nonce', 'nonce');
-        
+
         if (!current_user_can('manage_options')) {
             wp_send_json_error(['message' => __('Permissão negada', 'wp-admin-toolkit')]);
         }
-        
+
+        if (!$this->current_user_can_access_plugin()) {
+            wp_send_json_error(['message' => __('Sem acesso ao plugin.', 'wp-admin-toolkit')], 403);
+        }
+
         $items = get_transient('wpat_admin_bar_nodes');
         
         if ($items === false) {

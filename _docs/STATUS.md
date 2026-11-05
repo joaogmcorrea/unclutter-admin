@@ -2,23 +2,25 @@
 
 > **Para Agentes de IA:** este é o ESTADO do projeto — a última release, o que está em andamento, o que depende do owner, o que só se valida fora do ambiente de teste e a dívida técnica. É **reescrito** a cada fechamento de sessão: item resolvido **sai** daqui (a sessão registra a resolução; aqui nada se acumula). Orçamento: 12 KB (`python3 _docs/docs-check.py`). História em `_docs/sessoes/`; regras vigentes no `CONTEXTO.md`; o que cada arquivo faz, no `SCRIPTS-LOGIC.md`.
 
-**Atualizado em:** 05/11/2026 — Sessão 23 (versionamento em git, zip por versão e limpeza dos docs).
+**Atualizado em:** 05/11/2026 — Sessão 24 (proteção contra cópias duplicadas do plugin).
 
 ## Versões
 
 | | versão | como se sabe |
 |---|---|---|
 | **Última release** | **v0.9.0** — Segurança + 2FA | tag `v0.9.0` no git; zip em `files/wp-admin-toolkit-0.9.0.zip` (`bash _docs/empacotar.sh 0.9.0`) |
-| **Em desenvolvimento** | nada em `[Unreleased]` | `_docs/CHANGELOG.md` |
+| **Em desenvolvimento** | proteção contra cópias duplicadas (testada no Playground) — candidata a **0.9.1** | `[Unreleased]` no `_docs/CHANGELOG.md` |
 
 Histórico no git: tags `v0.4.0`–`v0.8.0` importadas dos snapshots de `versions/` (só o código); `v0.9.0` em diante com o projeto completo. Não há snapshot de 0.1.0–0.3.1, 0.5.0 e 0.7.0.
 
 ## Frentes em andamento
 
-Nenhuma.
+- **Versionar a 0.9.1** (proteção contra cópias duplicadas) e atualizar os sites de clientes instalados por zip do Finder na ordem segura do CONTEXTO (desativar a antiga → ativar a nova → excluir a antiga).
 
 ## Decisões do owner em aberto
 
+- **Manter os dados ao excluir o plugin** — hoje o `uninstall.php` apaga tudo (exceto com outra cópia instalada); muitos plugins só apagam com uma opção marcada ("Apagar todos os dados ao excluir").
+- **Site em que os ajustes se perderam** — só voltam por backup do banco na hospedagem (Sessão 24).
 - **`versions/`** — os snapshots já viraram commits e tags; a pasta pode ser apagada (está no `.gitignore`). Os `Archive.zip` dentro de `0.8.0/` e `0.9.0/` são os pacotes feitos à mão.
 - **Git dentro do Dropbox** — o `.git` sincroniza junto; editar o projeto em duas máquinas ao mesmo tempo pode corromper o repositório. Alternativas: usar só uma máquina, ou tirar o `.git` da sincronização e ter um remoto (GitHub privado).
 - **Guias normativos** — destilar das sessões as regras gerais (armadilhas de WP/PHP, teste no Playground, segurança) em `_docs/guias/`.

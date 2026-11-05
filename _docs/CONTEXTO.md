@@ -15,7 +15,7 @@ Plugin WordPress que consolida, numa única ferramenta, as customizações de UX
 ### Fluxo Principal
 1. **Desenvolvedor (João):** instala o plugin no site do cliente e configura cada módulo pela página de administração com abas.
 2. **Plugin:** aplica as customizações via hooks do WordPress e persiste as opções no banco por AJAX, com auto-save (sem botão "Salvar").
-3. **Ciclo de vida:** opções em `options`, logs numa tabela própria, cache em transients; o `uninstall.php` limpa tudo, inclusive as versões WebP/AVIF geradas e a tabela de logs.
+3. **Ciclo de vida:** opções em `options`, logs numa tabela própria, cache em transients; o `uninstall.php` limpa tudo, inclusive as versões WebP/AVIF geradas e a tabela de logs — menos quando há outra cópia do plugin instalada (os dados são os mesmos para todas as cópias).
 
 ### Módulos (abas)
 - **Admin Panel:** Custom UI (CSS do admin, accent do plugin), logo na admin bar, ocultar itens da admin bar por role.
@@ -39,6 +39,7 @@ Plugin WordPress que consolida, numa única ferramenta, as customizações de UX
 ### Versionamento e Distribuição
 - **Git** (branch `main`): cada release é um commit `release: vX.Y.Z — título` com tag anotada `vX.Y.Z` (skill `versionamento`).
 - **Pacote:** `bash _docs/empacotar.sh X.Y.Z` gera `files/wp-admin-toolkit-X.Y.Z.zip` a partir da tag e apaga o anterior — um zip só, para pegar fácil (fora do git e do Playground). Dentro do zip tudo fica na pasta `wp-admin-toolkit/` — sem ela o WordPress usaria o nome do zip como pasta e cada versão viraria um plugin duplicado.
+- **Atualizar um site:** subir o zip em Plugins → Adicionar → Enviar; o WordPress oferece "Substituir o atual pelo enviado" quando a pasta instalada é `wp-admin-toolkit/`. Site instalado por um zip sem essa pasta (ex.: `Archive-…/`) ganha uma segunda cópia na primeira atualização: desativar a antiga, ativar a nova e só então excluir a antiga — com a nova ativa, a exclusão não apaga os dados.
 - Cache-busting dos assets por `filemtime()` (`asset_version`).
 
 ### Design / UI

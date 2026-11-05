@@ -14,9 +14,9 @@
 
 | arquivo | o que faz hoje · quem consome · ⚠️ principal |
 |---|---|
-| `wp-admin-toolkit.php` | Entry point: header do plugin, constantes `WPAT_*`, autoloader, `wpat_init()` no `plugins_loaded`, ativação (cria options default) e desativação (crons, bloco do `.htaccess`). · WordPress; `empacotar.sh` lê a versão. · ⚠️ header `Version:` e `define('WPAT_VERSION')` precisam ser iguais, porque o empacotador recusa a tag quando divergem. |
-| `uninstall.php` | Limpeza total ao excluir o plugin: sidecars e metas de imagem, options, tabela de logs, crons, user metas de Segurança/2FA, snippets (todos os status), termos, transients `wpat_*` e travas. · WordPress, com o plugin NÃO carregado. · ⚠️ toda option/tabela/cron/meta nova precisa ser espelhada aqui. |
-| ↳ ⚠️ | CPT e taxonomia registrados localmente antes de `get_terms`, porque sem o plugin eles não existem · snippets buscados por `post_type` no `$wpdb`, porque `post_status=any` não alcança `wpat-error`/trash · sidecars apagados antes do meta que os lista, só `<arquivo>.webp/.avif` dentro do uploads (realpath). |
+| `wp-admin-toolkit.php` | Entry point: header do plugin, constantes `WPAT_*`, autoloader, `wpat_init()` no `plugins_loaded`, ativação (cria options default), desativação (crons, bloco do `.htaccess`) e a guarda de cópias no admin. · WordPress; `empacotar.sh` lê a versão. · ⚠️ header `Version:` e `define('WPAT_VERSION')` precisam ser iguais, porque o empacotador recusa a tag quando divergem. |
+| `uninstall.php` | Limpeza total ao excluir o plugin (nenhuma, se há outra cópia instalada): sidecars e metas de imagem, options, tabela de logs, crons, user metas de Segurança/2FA, snippets (todos os status), termos, transients `wpat_*` e travas. · WordPress, com o plugin NÃO carregado. · ⚠️ toda option/tabela/cron/meta nova precisa ser espelhada aqui. |
+| ↳ ⚠️ | guarda de cópia primeiro, com `return` (não `exit`: o WP ainda apaga a pasta) · CPT e taxonomia registrados localmente antes de `get_terms` (sem o plugin não existem) · snippets buscados por `post_type` no `$wpdb`, porque `post_status=any` não alcança `wpat-error`/trash · sidecars apagados antes do meta que os lista, só `<arquivo>.webp/.avif` dentro do uploads (realpath). |
 
 ### `includes/`
 
@@ -24,6 +24,8 @@
 |---|---|
 | `class-core.php` | Singleton `WPAT_Core`: instancia os módulos em ordem fixa, menu `wp-admin-toolkit`, página com 7 abas, assets da settings page e do edit screen de snippet, AJAX `wpat_save_settings`/`wpat_get_admin_bar_items`, regra "Restringir Acesso". · Todos os módulos e templates. · ⚠️ ver "Ordem de carregamento e Core". |
 | ↳ ⚠️ | `WPAT_Core::user_can_access_plugin()` só em tempo de request, nunca em construtor de módulo, porque os módulos nascem dentro do construtor do Core e `get_instance()` recriaria o singleton em loop · `wpat_save_settings` aceita só `admin_panel`, `utilities`, `images`, porque módulo desconhecido gravaria `[]` por cima de uma option. |
+| `class-duplicate-guard.php` | `WPAT_Duplicate_Guard`: acha outras cópias do plugin (arquivo `wp-admin-toolkit.php` + nome no header, qualquer pasta), protege a exclusão delas (`pre_uninstall_plugin` apaga o `uninstall.php` da outra cópia antes de o WP incluí-lo) e avisa na tela de Plugins. · `wp-admin-toolkit.php` (admin), `uninstall.php`. · Sessão 24. |
+| ↳ ⚠️ | options/snippets/logs são os mesmos para todas as cópias: o `uninstall.php` de qualquer uma apagaria os da que fica · sem conseguir apagar o arquivo, interrompe a exclusão (fail closed) · aviso no `pre_current_active_plugins`, não no `admin_notices` (o "Ocultar Admin Notices" o esvazia) |
 
 ### `includes/modules/`
 

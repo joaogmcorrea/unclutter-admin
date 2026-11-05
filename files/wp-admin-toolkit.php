@@ -106,3 +106,9 @@ register_deactivation_hook(__FILE__, function() {
 });
 
 add_action('plugins_loaded', 'wpat_init');
+
+// Cópias duplicadas (zip sem a pasta wp-admin-toolkit/): protege a exclusão da outra
+// cópia e avisa na tela de Plugins. Ver includes/class-duplicate-guard.php.
+if (is_admin()) {
+    WPAT_Duplicate_Guard::init();
+}

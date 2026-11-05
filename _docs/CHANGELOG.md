@@ -12,6 +12,12 @@
 
 ## [Unreleased] - Em desenvolvimento
 
+### Corrigido
+- Excluir uma cópia duplicada do plugin (ex.: a instalada por um zip sem a pasta `wp-admin-toolkit/`, que o WordPress não reconhece como o mesmo plugin) apagava as configurações, snippets e logs da cópia ativa. Agora a exclusão de outra cópia não apaga nada.
+
+### Adicionado
+- Aviso na tela de Plugins quando há outra cópia do WP Admin Toolkit instalada.
+
 ---
 
 ## [0.9.0] - 05/11/2026

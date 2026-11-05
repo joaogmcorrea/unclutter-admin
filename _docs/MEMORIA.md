@@ -4,6 +4,7 @@
 
 <!-- indice:inicio -->
 <!-- gerado por `python3 _docs/docs-check.py --regenerar` em 05/11/2026 — não editar à mão -->
+- **Sessão 24** · 05/11/2026 · Bug: atualização virou plugin duplicado e excluir a cópia antiga apagou os ajustes → [S024](sessoes/S024-2026-11-05-copias-duplicadas.md)
 - **Sessão 23** · 05/11/2026 · Versionamento em git, zip por versão e limpeza dos docs → [S023](sessoes/S023-2026-11-05-git-e-limpeza-docs.md)
 - **Sessão 22** · 05/11/2026 · v0.9.0 lançada — Pacote de Segurança + 2FA, a partir da análise do Wordfence → [S022](sessoes/S022-2026-11-05-pacote-seguranca-2fa.md)
 - **Sessão 21** · 05/11/2026 · v0.8.0 lançada — Fase 2: módulos Imagens e Logs → [S021](sessoes/S021-2026-11-05-fase2-imagens-logs.md)

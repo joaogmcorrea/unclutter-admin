@@ -9,6 +9,17 @@ if (!defined('WP_UNINSTALL_PLUGIN')) {
     exit;
 }
 
+// Outra cópia deste plugin instalada (ex.: a antiga em Archive-xxxx/, de um zip sem a
+// pasta wp-admin-toolkit/)? Options, snippets e logs são os mesmos para todas as
+// cópias: limpar aqui apagaria as configurações da que fica. Sai sem tocar em nada.
+// (return, não exit: o WordPress ainda precisa apagar a pasta depois deste arquivo.)
+if (!class_exists('WPAT_Duplicate_Guard')) {
+    require_once __DIR__ . '/includes/class-duplicate-guard.php';
+}
+if (WPAT_Duplicate_Guard::find_other_copies(WP_UNINSTALL_PLUGIN)) {
+    return;
+}
+
 global $wpdb;
 
 // NOTA: em multisite esta limpeza roda só para o site que desinstala. Uma limpeza

@@ -5,20 +5,21 @@ description: Use when starting a new conversation or session to restore full pro
 
 # Restaurar Contexto do Projeto
 
-## Overview
+Restaura o contexto do WP Admin Toolkit lendo os docs em camadas: a camada 1 sempre, o resto só quando o trabalho pedir. Onde cada fato mora: `_docs/REGRAS_CONDUTA.md` §7.
 
-Restaura o contexto completo do projeto lendo os arquivos principais de documentacao. Essencial no inicio de cada sessao para entender o estado atual, regras e historico do plugin.
+## Camada 1 — sempre
 
-## When to Use
+1. `_docs/STATUS.md` — última release, pendências, decisões do owner em aberto, dívida técnica.
+2. `_docs/CONTEXTO.md` — o que o produto é, módulos, regras vigentes, estrutura de pastas.
+3. `_docs/REGRAS_CONDUTA.md` — como trabalhar aqui (confirmação, relatório, versionamento, git, sessões).
+4. `_docs/MEMORIA.md` — índice das sessões; leia o `> **Resumo:**` das 3 sessões mais recentes em `_docs/sessoes/`.
+5. `git status --short` e `git log --oneline -5` — o que está em andamento e não commitado.
 
-- Inicio de qualquer sessao de trabalho
-- Quando solicitado pelo usuario ("contexto", "restaurar contexto")
-- Antes de fazer mudancas significativas sem entender o estado atual
+Depois: procure `⚠️ RASCUNHO` em `_docs/sessoes/` e `_docs/guias/` (REGRAS §6 — revisar com o owner) e diga em poucas linhas onde o projeto está e o que está pendente.
 
-## Processo
+## Camada 2 — sob demanda
 
-1. Read `_docs/CONTEXTO.md` — visao macro, status de desenvolvimento, stack e estrutura de pastas
-2. Read `_docs/MEMORIA.md` — diario de bordo: troubleshooting, erros passados a nao repetir, dev notes
-3. Read `_docs/SCRIPTS-LOGIC.md` — mapeamento exato de hooks, acoes AJAX, modulos e opcoes no banco
-4. Read `_docs/REGRAS_CONDUTA.md` — restricoes rigidas do projeto (nomenclatura AJAX, nao quebrar menu, etc.)
-5. Read `_docs/CHANGELOG.md` — historico de versoes para entender o que foi feito e o que esta em Unreleased
+- **Antes de mexer em código:** a seção do `_docs/SCRIPTS-LOGIC.md` dos arquivos/módulos envolvidos (o mapa tem uma linha por arquivo + contratos e invariantes ⚠️) e o guia do tema em `_docs/guias/`, se houver.
+- **Quando o tema já apareceu antes:** a sessão inteira em `_docs/sessoes/` (o índice e os resumos dizem qual).
+- **Histórico de versões:** o topo do `_docs/CHANGELOG.md` (`[Unreleased]` + última versão) ou `git log --oneline --decorate`.
+- **Testar num WordPress real:** `_dev/playground/README.md`.

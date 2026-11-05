@@ -3,39 +3,50 @@
 Estas regras devem ser seguidas estritamente durante o desenvolvimento.
 
 ## 1. Confirmação de Solicitações
-- **Solicitações Vagas:** Se uma solicitação não for especificada exatamente (ex: "remova a linha do quadrado branco"), **SEMPRE** confirme o que entendeu antes de executar.
-- **Solicitações Objetivas:** Caso a solicitação seja especificada objetivamente (ex: "desative o border-bottom da classe .X"), pode prosseguir sem confirmação.
+- **Solicitações vagas:** se o pedido não for exato (ex.: "remova a linha do quadrado branco"), **sempre** confirme o que entendeu antes de executar.
+- **Solicitações objetivas:** se for objetivo (ex.: "desative o border-bottom da classe .X"), pode prosseguir sem confirmar.
 
 ## 2. Relatório Final
 - Ao final de cada trabalho, informe o que foi feito.
-- Caso haja itens solicitados que não foram concluídos, liste-os em uma seção "O que não foi feito".
-  - **Atenção:** Se não houver pendências de itens solicitados, **não** exiba a seção "O que não foi feito".
+- Se algum item pedido não foi concluído, liste-o numa seção "O que não foi feito". Sem pendências, **não** exiba essa seção.
 
-## 3. Versionamento Automático
-- **Tarefa Completa:** Caso ao final da tarefa você tenha executado todos os pontos pedidos sem exceção, pergunte se pode executar o workflow `_workflows/versione.md`.
-- **Tarefa Incompleta:** Caso tenha ficado algum ponto sem fazer, **não** execute o versionamento.
-- **Exceção para Documentação:** Em caso de tarefas de edição/adição de workflows ou documentos .MD, **não** execute o versionamento.
+## 3. Versionamento
+- **Tarefa completa:** se todos os pontos pedidos foram feitos, pergunte se pode versionar com a skill `versionamento` (commit de release + tag `vX.Y.Z` + zip `dist/wp-admin-toolkit-X.Y.Z.zip`).
+- **Tarefa incompleta:** não versione.
+- **Só documentação** (docs, skills, workflows): não versione — faça um commit comum (`docs: …`).
 
-## 4. Auto-Save de Conhecimento em MEMORIA.md
-- **Durante a sessão:** Sempre que identificar uma descoberta, decisão, padrão ou aprendizado relevante para o projeto, registre **imediatamente** em `_docs/MEMORIA.md` — sem esperar o fim da sessão.
-- **Critério de relevância:** Algo vale ser salvo se evitaria um erro futuro, documenta uma decisão não óbvia, ou captura um comportamento inesperado do sistema.
-- **Marcação obrigatória:** Todo conhecimento salvo durante a sessão (antes do encerramento) deve ser marcado com a tag `⚠️ RASCUNHO — revisar ao final da sessão ou no início da próxima` logo abaixo do título da seção.
-- **Revisão obrigatória:** No início de cada nova sessão (ou ao usar o workflow `/contexto`), revise os itens marcados como `RASCUNHO`:
-  - Se o conhecimento ainda é válido: remova a tag e mantenha o conteúdo.
-  - Se foi um teste ou experimento descartado: remova o bloco inteiro.
-- **Não acumular rascunhos:** Ao encerrar formalmente uma sessão, tente limpar todas as tags `⚠️ RASCUNHO` antes de sair.
+## 4. Git
+- Commits locais fazem parte do trabalho; **push** só quando o owner pedir.
+- Mensagens: `release: vX.Y.Z — título` nas releases; `docs:`, `fix:`, `feat:`, `chore:` nas demais.
+- Nunca mover nem reescrever uma tag de release publicada; correção vira nova versão.
+- `dist/` e `versions/` ficam fora do git: o zip se reproduz a partir da tag (`bash _docs/empacotar.sh X.Y.Z`).
 
-## 5. Separação MEMORIA × CHANGELOG (não duplicar conteúdo)
-- **`_docs/MEMORIA.md` = Cérebro Secundário** — registra DESCOBERTAS, DECISÕES (com a razão por trás), PADRÕES e DICAS. Foco em conhecimento generalizável e contexto pra futuras sessões.
-- **`_docs/CHANGELOG.md` = Histórico de Releases** — registra arquivos modificados, listas de `Adicionado/Alterado/Removido/Corrigido`, versões e datas.
-- **PROIBIDO em `_docs/MEMORIA.md`:**
-  - ❌ Seção "Arquivos Modificados/Criados/Deletados/Restaurados" listando o que foi tocado na release
-  - ❌ Bullets em formato de release notes (`### Adicionado`, `### Alterado`, `### Removido`, `### Corrigido`)
-  - ❌ Resumo do "que foi feito nessa release" duplicando conteúdo do CHANGELOG
-  - ❌ Sumário por feature do que entrou na versão
-- **PERMITIDO (e encorajado) em `_docs/MEMORIA.md`:**
-  - ✅ "Decidimos X em vez de Y porque Z" (rationale com razão explícita)
-  - ✅ "Root cause do bug era A; sintoma B mascarava porque C" (knowledge)
-  - ✅ "Padrão: sempre que precisar Y, use X" (pattern generalizável)
-  - ✅ "Cuidado com Z em futuras sessões; armadilha específica" (tip)
-- **Teste antes de salvar na MEMORIA:** pergunte "isto é conhecimento generalizável pra próxima sessão, ou registro do que mudou nessa release?". Se for o segundo, vai pro CHANGELOG.
+## 5. Guias Normativos e Ambiente de Teste
+- Antes de codar num tema que tenha guia em `_docs/guias/`, leia o guia. Os guias separam **invariantes ⚠️** (não negociáveis, com o porquê) de **prática recomendada** (adapte com julgamento). Conflito entre pedido e invariante → perguntar ao owner. Aprendizado geral novo entra no guia do tema, além da sessão.
+- Testar num WordPress real: `_dev/playground/` (README da pasta). Nunca digitar a senha de teste em comandos — o helper a entrega pela ação `testpass`.
+- **Ao escrever ou editar skills/guias/docs:** seja direto no O QUE e no PORQUÊ, sem fechar o COMO além do necessário — diretrizes excessivamente detalhadas degradam o resultado de modelos mais capazes. Invariante ganha destaque e justificativa; o resto fica como orientação.
+
+## 6. Sessões — um arquivo por sessão
+- **Onde:** `_docs/sessoes/S<nnn>-<aaaa-mm-dd>-<slug>.md`. Número = o maior em `ls _docs/sessoes/` + 1, conferido **na hora de criar**. H1 `# Sessão N — dd/mm/aaaa — título`; logo abaixo, `> **Resumo:**` com 3–8 linhas (decisões do owner e armadilhas que ainda valem). O `_docs/MEMORIA.md` é o **índice**, gerado por `python3 _docs/docs-check.py --regenerar` — não se edita à mão.
+- **Durante a sessão:** descoberta, decisão, padrão ou aprendizado relevante vai **imediatamente** para o arquivo da sessão. Critério: vale salvar o que evitaria um erro futuro, documenta uma decisão não óbvia ou captura um comportamento inesperado do sistema.
+- **Marcação:** enquanto a sessão não fecha, o resumo pode ser a linha `> ⚠️ RASCUNHO — revisar ao final da sessão ou no início da próxima`. No início de cada sessão (ou no `/contexto`), procure essa tag: conhecimento válido → tire a tag; experimento descartado → tire o bloco. Ao fechar a sessão, nenhuma tag fica.
+- **Não é changelog:** a sessão guarda o porquê (decisões com razão, root causes, armadilhas); listas de "Adicionado/Alterado/Corrigido" e de arquivos tocados vão para o CHANGELOG e para o git.
+- **Fechamento:** ao concluir um trabalho significativo (feature, release, reorganização — não um ajuste pontual), **sugira** fechar a sessão com a skill `/fechar-sessao`. **Nunca execute a skill sem a confirmação do owner.**
+
+## 7. Onde Cada Fato Mora — um fato, uma casa
+
+| Fato | Casa única | Fora dela |
+|---|---|---|
+| O que o produto é; regra de negócio **vigente** | `_docs/CONTEXTO.md` (editado no lugar, sem narrativa de data) | — |
+| Estado: última release, pendente, dívida, decisão do owner em aberto | `_docs/STATUS.md` (reescrito; item resolvido sai) | — |
+| O que um arquivo faz **hoje**, contratos (options, hooks, AJAX) e o ⚠️ que mais morde | `_docs/SCRIPTS-LOGIC.md` — 1 linha por arquivo, ≤ 400 caracteres, sem data nem "era/até" | comentário no próprio arquivo |
+| O que aconteceu, o que foi medido, o que o owner decidiu, o que deu errado | `_docs/sessoes/` | ponteiro `Sessão N` |
+| Regra geral que todo trabalho novo respeita | `_docs/guias/` | ponteiro `§N` |
+| O que mudou na versão, para quem usa | `_docs/CHANGELOG.md` (~1 KB por versão) | ponteiro `vX.Y.Z` |
+| Código de cada versão | tag git `vX.Y.Z` (zip em `dist/`) | — |
+| Como rodar o ambiente de teste | `_dev/playground/README.md` | 1 linha no mapa |
+| Plano de execução de uma frente | `_docs/plans/` → `_docs/arquivo/<era>/plans/` ao concluir | — |
+
+- **Teste rápido:** data num doc que não é sessão nem CHANGELOG é história na casa errada.
+- **Nada se apaga:** o que sai de um doc vivo vai para `_docs/arquivo/` — e o owner vê antes o que sairia.
+- **O fiscal** (`python3 _docs/docs-check.py`) confere orçamentos em bytes, história no mapa, ponteiros mortos e rascunhos; roda no `/fechar-sessao` e no `versionamento`, e propõe — quem decide é o owner.

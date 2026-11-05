@@ -39,10 +39,11 @@ class WPAT_Core {
         // Logs primeiro: o handler de erros do PHP precisa entrar o mais cedo possível
         // para capturar avisos disparados pelos outros módulos.
         $this->modules['logs'] = new WPAT_System_Logs();
-        // Segurança e 2FA ANTES do Utilities: com a URL de login customizada, o
-        // construtor do Utilities inclui o wp-login.php e dá exit no plugins_loaded —
-        // módulos criados depois não registram hooks de login nessa requisição (o
-        // 2FA e o bloqueio de força bruta seriam pulados sem aviso).
+        // Segurança e 2FA ANTES do Utilities, por garantia: eles registram os hooks de
+        // login no construtor. Hoje a URL de login customizada só carrega o
+        // wp-login.php no wp_loaded (depois de todos os construtores e do init), mas
+        // se ela voltasse a incluí-lo cedo, módulos criados depois do Utilities
+        // perderiam os hooks de login — e o 2FA e a força bruta seriam pulados sem aviso.
         $this->modules['security'] = new WPAT_Security();
         $this->modules['two_factor'] = new WPAT_Two_Factor();
         $this->modules['admin_panel'] = new WPAT_Admin_Panel();

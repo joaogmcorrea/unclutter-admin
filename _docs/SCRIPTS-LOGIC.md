@@ -111,7 +111,6 @@
 
 - ⚠️ Logs primeiro, porque o handler de erros PHP precisa estar instalado antes de os outros módulos dispararem avisos.
 - ⚠️ Segurança e 2FA antes do Utilities, porque registram hooks de login no construtor e a URL de login customizada desvia o request de login; a ordem é mantida por garantia mesmo com o `wp-login.php` carregado no `wp_loaded`.
-- ⚠️ Os comentários de cabeçalho de `class-core.php`, `class-security.php` e `class-two-factor.php` ainda dizem que o Utilities inclui o `wp-login.php` no `plugins_loaded`. O comportamento real está em "Módulo Utilities → URL de login customizada".
 - ⚠️ Logs, Segurança e 2FA enfileiram assets no `admin_enqueue_scripts` @20, porque são construídos antes de o Core registrar os próprios hooks (@10) e precisam vir depois do `wpat-admin`.
 
 ### Autoloader

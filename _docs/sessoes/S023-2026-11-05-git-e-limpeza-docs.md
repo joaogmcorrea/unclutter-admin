@@ -23,7 +23,7 @@ O owner pediu: transformar o versionamento em git; limpar os docs adaptando a me
 - Os zips feitos à mão (`versions/0.8.0/Archive.zip`) eram o "Comprimir" do Finder: arquivos soltos na raiz + `__MACOSX` + `.DS_Store`. Sem uma pasta raiz no zip, o WordPress usa o nome do arquivo como pasta do plugin — com a versão no nome, cada versão viraria um plugin duplicado. Por isso a pasta interna é sempre `wp-admin-toolkit/`.
 - `git --work-tree=<pasta temporária> add -A && commit` importa snapshots como commits sem tocar no `files/` real.
 - O SCRIPTS-LOGIC antigo divergia do código em vários pontos (corrigidos no mapa): `hidden_items` é mapa `slug => roles[]`; o CPT usa `capability_type` próprio; o transient `wpat_executing_snippet` não é mais gravado (só constante e limpeza); os nonces de Logs, Segurança e 2FA são próprios (`wpat_logs`, `wpat_security`, `wpat_2fa`), não `wpat_nonce`; a conversão WebP saiu do Utilities para Imagens.
-- Comentários de cabeçalho em `class-core.php`, `class-security.php` e `class-two-factor.php` ainda descrevem o `wp-login.php` carregado no `plugins_loaded` — anotado no STATUS.
+- Comentários de cabeçalho em `class-core.php`, `class-security.php` e `class-two-factor.php` ainda descreviam o `wp-login.php` carregado no `plugins_loaded`. Corrigidos depois do fechamento, a pedido do owner (só comentários: a ordem Segurança/2FA antes do Utilities fica, agora explicada como garantia).
 - O `/usr/bin/python3` da máquina é 3.9 (o do Homebrew é bem mais novo); o fiscal é só stdlib e roda nos dois.
 
 ## Verificado

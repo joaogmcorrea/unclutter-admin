@@ -32,8 +32,7 @@ Nenhuma.
 
 ## Dívida técnica e limitações conhecidas (não bloqueiam)
 
-### Código e docs
-- Comentários de cabeçalho em `class-core.php`, `class-security.php` e `class-two-factor.php` ainda dizem que o Utilities carrega o `wp-login.php` no `plugins_loaded` (hoje é no `wp_loaded`); a ordem Segurança/2FA antes do Utilities segue "por garantia".
+### Docs
 - `SCRIPTS-LOGIC.md` com 96 KB do orçamento de 100 KB: quando o fiscal acusar, enxugar ou subir o orçamento.
 
 ### Menu Editor

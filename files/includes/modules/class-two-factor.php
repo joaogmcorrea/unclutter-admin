@@ -17,10 +17,11 @@
  *   o login de quem não tem 2FA.
  * - Desligamento de emergência: define('WPAT_DISABLE_2FA', true); no wp-config.php.
  *
- * ATENÇÃO (wiring): este módulo precisa ser instanciado ANTES do WPAT_Utilities no
- * WPAT_Core::load_modules(). Com a "URL de login customizada" ligada, o construtor do
- * Utilities inclui o wp-login.php e dá exit ainda no plugins_loaded — módulos criados
- * depois dele nunca registram os hooks nessa requisição (e o 2FA seria pulado).
+ * Wiring: os hooks de login são registrados no construtor e este módulo é instanciado
+ * ANTES do WPAT_Utilities no WPAT_Core::load_modules(), por garantia. A "URL de login
+ * customizada" carrega o wp-login.php no wp_loaded (depois de todos os módulos); se o
+ * login voltasse a ser servido mais cedo, módulos criados depois do Utilities perderiam
+ * os hooks nessa requisição — e o 2FA seria pulado.
  */
 
 if (!defined('ABSPATH')) {
@@ -1407,8 +1408,8 @@ class WPAT_Two_Factor {
      * Abre a página. Dentro do wp-login.php usa login_header() (mesmo visual, logo e
      * hooks de personalização do login). Fora dele (wp_signon chamado por formulário de
      * login do front, ex.: WooCommerce) monta um esqueleto equivalente.
-     * Os assets entram no login_enqueue_scripts: enfileirar antes do init (caso da URL
-     * de login customizada, que roda no plugins_loaded) gera _doing_it_wrong.
+     * Os assets entram no login_enqueue_scripts, disparado pelo próprio wp-login.php
+     * (sempre depois do init): enfileirar antes do init gera _doing_it_wrong.
      */
     private static function page_open($title, $errors, $with_qr = false, $status = 200) {
         if (!headers_sent()) {

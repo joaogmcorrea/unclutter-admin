@@ -7,10 +7,10 @@
  * WordPress consegue fazer com segurança via hooks.
  *
  * Visão geral (o "porquê" das escolhas não óbvias fica nos comentários de cada bloco):
- * - Os hooks de login são registrados NO CONSTRUTOR, nunca em init: com a "URL de login
- *   customizada" (Utilities) o wp-login.php é incluído DENTRO do plugins_loaded e o init
- *   nem chega a disparar nesse request. Por isso este módulo precisa ser criado ANTES do
- *   WPAT_Utilities em WPAT_Core::load_modules().
+ * - Os hooks de login são registrados NO CONSTRUTOR e este módulo é criado ANTES do
+ *   WPAT_Utilities em WPAT_Core::load_modules(), por garantia: a "URL de login
+ *   customizada" (Utilities) carrega o wp-login.php no wp_loaded, depois de todos os
+ *   módulos, mas o bloqueio não pode depender de quando o login é servido.
  * - O bloqueio por IP vale só para autenticação (login, XML-RPC, senhas de aplicativo,
  *   "esqueci a senha"). O site continua navegável para o IP bloqueado.
  * - Nada aqui pode derrubar o login do site: os callbacks rodam em try/catch(Throwable)

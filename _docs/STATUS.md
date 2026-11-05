@@ -2,20 +2,20 @@
 
 > **Para Agentes de IA:** este é o ESTADO do projeto — a última release, o que está em andamento, o que depende do owner, o que só se valida fora do ambiente de teste e a dívida técnica. É **reescrito** a cada fechamento de sessão: item resolvido **sai** daqui (a sessão registra a resolução; aqui nada se acumula). Orçamento: 12 KB (`python3 _docs/docs-check.py`). História em `_docs/sessoes/`; regras vigentes no `CONTEXTO.md`; o que cada arquivo faz, no `SCRIPTS-LOGIC.md`.
 
-**Atualizado em:** 05/11/2026 — Sessão 24 (proteção contra cópias duplicadas do plugin).
+**Atualizado em:** 05/11/2026 — Sessão 24 (proteção contra cópias duplicadas; v0.9.1).
 
 ## Versões
 
 | | versão | como se sabe |
 |---|---|---|
-| **Última release** | **v0.9.0** — Segurança + 2FA | tag `v0.9.0` no git; zip em `files/wp-admin-toolkit-0.9.0.zip` (`bash _docs/empacotar.sh 0.9.0`) |
-| **Em desenvolvimento** | proteção contra cópias duplicadas (testada no Playground) — candidata a **0.9.1** | `[Unreleased]` no `_docs/CHANGELOG.md` |
+| **Última release** | **v0.9.1** — proteção contra cópias duplicadas do plugin | tag `v0.9.1` no git; zip em `files/wp-admin-toolkit-0.9.1.zip` (`bash _docs/empacotar.sh 0.9.1`) |
+| **Em desenvolvimento** | nada em `[Unreleased]` | `_docs/CHANGELOG.md` |
 
 Histórico no git: tags `v0.4.0`–`v0.8.0` importadas dos snapshots de `versions/` (só o código); `v0.9.0` em diante com o projeto completo. Não há snapshot de 0.1.0–0.3.1, 0.5.0 e 0.7.0.
 
 ## Frentes em andamento
 
-- **Versionar a 0.9.1** (proteção contra cópias duplicadas) e atualizar os sites de clientes instalados por zip do Finder na ordem segura do CONTEXTO (desativar a antiga → ativar a nova → excluir a antiga).
+- **Atualizar os sites de clientes para a 0.9.1** — os instalados por zip do Finder ganham uma segunda cópia na primeira atualização: seguir a ordem segura do CONTEXTO (desativar a antiga → ativar a nova → excluir a antiga).
 
 ## Decisões do owner em aberto
 

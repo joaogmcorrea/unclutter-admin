@@ -32,10 +32,10 @@ Versão atual: `define('WPAT_VERSION', …)` em `files/wp-admin-toolkit.php` (ou
 
 3. **Verificação** (antes do commit — não pule):
    ```bash
-   grep -n "VERSAO_ANTIGA" files/wp-admin-toolkit.php _docs/STATUS.md
+   grep -n "VERSAO_ANTIGA" files/wp-admin-toolkit.php
    python3 _docs/docs-check.py
    ```
-   O grep não pode achar nada. No fiscal, a seção 8 deve mostrar header = define = topo do CHANGELOG; "tag ausente" é esperado neste ponto. Qualquer ❌ → corrigir ou o owner aceitar explicitamente.
+   O grep não pode achar nada; no STATUS, a linha "Última release" diz a versão nova (outras menções à antiga, como história de uma decisão, podem ficar). No fiscal, a seção 8 deve mostrar header = define = topo do CHANGELOG; "tag ausente" é esperado neste ponto. Qualquer ❌ → corrigir ou o owner aceitar explicitamente.
 
 4. **Commit e tag** (git local; push só se o owner pedir):
    ```bash

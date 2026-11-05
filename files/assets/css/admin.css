@@ -116,6 +116,9 @@ body.wpat-custom-ui-active .wpat-wrap {
 
 .wpat-content {
     flex: 1;
+    /* Sem min-width: 0 um item flex não encolhe abaixo do conteúdo: tabelas largas
+       (log de Imagens, Logs) empurravam a página para fora da tela em 1024px. */
+    min-width: 0;
     background: #fff;
 }
 
@@ -175,6 +178,7 @@ body.wpat-custom-ui-active .wpat-wrap {
 
 .wpat-col-right {
     flex: 1;
+    min-width: 0; /* deixa tabelas largas (log de Imagens) rolarem dentro da coluna */
 }
 
 .wpat-col-left h4 {

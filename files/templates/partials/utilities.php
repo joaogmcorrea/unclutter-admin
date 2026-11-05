@@ -61,90 +61,19 @@ if ($restrict_access_user_id) {
         </div>
     </div>
     
-    <!-- Seção: WebP Conversion -->
+    <!-- Seção: WebP (movida para a aba Imagens) -->
     <div class="wpat-section">
         <div class="wpat-row">
             <div class="wpat-col-left">
                 <h4><?php esc_html_e('Conversão para WebP', 'wp-admin-toolkit'); ?></h4>
-                <p><?php esc_html_e('Converte automaticamente imagens JPEG, PNG e GIF para o formato WebP no momento do upload.', 'wp-admin-toolkit'); ?></p>
             </div>
             <div class="wpat-col-right">
-                <label class="wpat-toggle">
-                    <input type="checkbox" 
-                           name="webp_conversion_enabled" 
-                           value="1" 
-                           id="webp_conversion_enabled"
-                           class="wpat-main-toggle"
-                           data-has-suboptions="true"
-                           <?php checked(!empty($utilities_options['webp_conversion_enabled'])); ?>>
-                    <span class="wpat-toggle-slider"></span>
-                    <span class="wpat-toggle-label"><?php esc_html_e('Ativar Conversão para WebP', 'wp-admin-toolkit'); ?></span>
-                </label>
-                
-                <div class="wpat-webp-options wpat-suboptions" style="margin-top:20px;<?php echo empty($utilities_options['webp_conversion_enabled']) ? 'display:none;' : ''; ?>">
-                    <div class="wpat-field">
-                        <label class="wpat-label"><?php esc_html_e('Qualidade da Imagem', 'wp-admin-toolkit'); ?></label>
-                        <div class="wpat-range-field">
-                            <input type="range" 
-                                   name="webp_quality" 
-                                   id="webp_quality"
-                                   class="wpat-suboption"
-                                   min="1" 
-                                   max="100" 
-                                   value="<?php echo esc_attr($utilities_options['webp_quality'] ?? 80); ?>">
-                            <span class="wpat-range-value" id="webp_quality_value"><?php echo esc_html($utilities_options['webp_quality'] ?? 80); ?>%</span>
-                        </div>
-                    </div>
-                    
-                    <div class="wpat-field" style="margin-top:15px;">
-                        <label class="wpat-checkbox">
-                            <input type="checkbox" 
-                                   name="webp_keep_original" 
-                                   value="1"
-                                   class="wpat-suboption"
-                                   <?php checked(!empty($utilities_options['webp_keep_original'])); ?>>
-                            <span class="wpat-checkbox-mark"></span>
-                            <span class="wpat-checkbox-label"><?php esc_html_e('Manter arquivo original', 'wp-admin-toolkit'); ?></span>
-                        </label>
-                    </div>
-                    
-                    <div class="wpat-field" style="margin-top:15px;">
-                        <label class="wpat-checkbox">
-                            <input type="checkbox" 
-                                   name="webp_resize_enabled" 
-                                   value="1"
-                                   id="webp_resize_enabled"
-                                   class="wpat-suboption"
-                                   <?php checked(!empty($utilities_options['webp_resize_enabled'])); ?>>
-                            <span class="wpat-checkbox-mark"></span>
-                            <span class="wpat-checkbox-label"><?php esc_html_e('Redimensionar imagem', 'wp-admin-toolkit'); ?></span>
-                        </label>
-                    </div>
-                    
-                    <div class="wpat-resize-options" style="margin-top:15px;margin-left:28px;<?php echo empty($utilities_options['webp_resize_enabled']) ? 'display:none;' : ''; ?>">
-                        <label class="wpat-label"><?php esc_html_e('Aresta longa máxima (px)', 'wp-admin-toolkit'); ?></label>
-                        <div style="display:flex;align-items:center;gap:10px;margin-top:8px;">
-                            <input type="number"
-                                   name="webp_max_dimension"
-                                   id="webp_max_dimension"
-                                   class="wpat-suboption"
-                                   min="100"
-                                   max="4096"
-                                   step="1"
-                                   value="<?php echo esc_attr($utilities_options['webp_max_dimension'] ?? 2048); ?>"
-                                   style="width:100px;padding:8px 12px;border:1px solid #ddd;border-radius:4px;">
-                            <span style="color:#666;font-size:13px;">px</span>
-                        </div>
-                        <p style="color:#888;font-size:12px;margin-top:8px;"><?php esc_html_e('Imagens maiores serão redimensionadas mantendo a proporção.', 'wp-admin-toolkit'); ?></p>
-                    </div>
-                    
-                    <!-- Botão Salvar da seção -->
-                    <div class="wpat-section-save" style="margin-top:20px;padding-top:15px;border-top:1px solid #eee;">
-                        <button type="button" class="wpat-save-btn" data-section="webp">
-                            <?php esc_html_e('Salvar', 'wp-admin-toolkit'); ?>
-                        </button>
-                        <span class="wpat-section-status"></span>
-                    </div>
+                <div class="wpat-field-note">
+                    <span class="dashicons dashicons-format-image"></span>
+                    <span>
+                        <?php esc_html_e('A otimização de imagens (WebP/AVIF, em lote, sem alterar os originais) agora fica na aba', 'wp-admin-toolkit'); ?>
+                        <a href="<?php echo esc_url(admin_url('admin.php?page=wp-admin-toolkit&tab=images')); ?>"><?php esc_html_e('Imagens', 'wp-admin-toolkit'); ?></a>.
+                    </span>
                 </div>
             </div>
         </div>

@@ -204,6 +204,17 @@
 .wpat-badge-admin      { background: #e1f3fb; color: #0a4b78; }
 .wpat-badge-single-use { background: #fff4e5; color: #804000; }
 
+/* Badges de tipo (Snippets v2). Fonte mono + cores fora da paleta dos escopos
+   pra não confundir a coluna Tipo com a coluna Escopo. */
+.wpat-badge-type {
+    font-family: Consolas, Monaco, monospace;
+    letter-spacing: 0;
+}
+
+.wpat-badge-type-php { background: #efe9fb; color: #4a2a85; }
+.wpat-badge-type-css { background: #e3f4f2; color: #0b5c53; }
+.wpat-badge-type-js  { background: #fcf3cf; color: #6b5200; }
+
 /* ============================================
    Tag chips
    ============================================ */
@@ -381,6 +392,17 @@
     padding: 4px 6px;
     border: 1px solid #dcdcde;
     border-radius: 3px;
+}
+
+.wpat-config-metabox .wpat-type-select {
+    width: 100%;
+}
+
+/* Ajuda por tipo e opção single-use são alternadas via [hidden]. Garante que
+   nenhuma regra de display do admin sobrescreva o atributo. */
+.wpat-code-metabox [hidden],
+.wpat-config-metabox [hidden] {
+    display: none !important;
 }
 
 /* Error sidebar metabox */

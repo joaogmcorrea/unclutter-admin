@@ -36,20 +36,23 @@ $scope_labels = [
     'admin'      => __( 'Admin', 'wp-admin-toolkit' ),
     'single-use' => __( 'Uso único', 'wp-admin-toolkit' ),
 ];
+
+// Snippets v2: php | css | js (meta _wpat_type ausente = php).
+$type_labels = WPAT_Snippets::get_type_labels();
 ?>
 
 <div class="wpat-section wpat-snippets-list">
 
     <?php if ( $is_safe_mode ) : ?>
         <div class="wpat-banner wpat-banner-warning">
-            <?php esc_html_e( '⚠️ Modo seguro ativo. Snippets não estão sendo executados neste request.', 'wp-admin-toolkit' ); ?>
+            <?php esc_html_e( '⚠️ Modo seguro ativo. Snippets (PHP, CSS e JS) não estão sendo executados neste request.', 'wp-admin-toolkit' ); ?>
         </div>
     <?php endif; ?>
 
     <div class="wpat-snippets-header">
         <div>
             <p class="wpat-section-description">
-                <?php esc_html_e( 'Adicione e gerencie snippets de código PHP. Substitui edição manual do functions.php.', 'wp-admin-toolkit' ); ?>
+                <?php esc_html_e( 'Adicione e gerencie snippets de PHP, CSS e JavaScript. Substitui edição manual do functions.php.', 'wp-admin-toolkit' ); ?>
             </p>
         </div>
         <a href="<?php echo esc_url( $add_new_url ); ?>" class="wpat-button wpat-button-primary">
@@ -64,6 +67,12 @@ $scope_labels = [
             class="wpat-snippets-search"
             placeholder="<?php esc_attr_e( 'Buscar snippets...', 'wp-admin-toolkit' ); ?>"
         />
+        <select class="wpat-snippets-filter-type">
+            <option value=""><?php esc_html_e( 'Todos os tipos', 'wp-admin-toolkit' ); ?></option>
+            <?php foreach ( $type_labels as $val => $label ) : ?>
+                <option value="<?php echo esc_attr( $val ); ?>"><?php echo esc_html( $label ); ?></option>
+            <?php endforeach; ?>
+        </select>
         <select class="wpat-snippets-filter-scope">
             <option value=""><?php esc_html_e( 'Todos os escopos', 'wp-admin-toolkit' ); ?></option>
             <?php foreach ( $scope_labels as $val => $label ) : ?>
@@ -93,6 +102,7 @@ $scope_labels = [
                 <tr>
                     <th class="check-column"><input type="checkbox" class="wpat-snippets-select-all" /></th>
                     <th><?php esc_html_e( 'Nome', 'wp-admin-toolkit' ); ?></th>
+                    <th><?php esc_html_e( 'Tipo', 'wp-admin-toolkit' ); ?></th>
                     <th><?php esc_html_e( 'Escopo', 'wp-admin-toolkit' ); ?></th>
                     <th><?php esc_html_e( 'Tags', 'wp-admin-toolkit' ); ?></th>
                     <th><?php esc_html_e( 'Ativo', 'wp-admin-toolkit' ); ?></th>
@@ -101,7 +111,13 @@ $scope_labels = [
             </thead>
             <tbody>
                 <?php foreach ( $snippets as $s ) :
+                    $type      = WPAT_Snippets::get_snippet_type( $s->ID );
                     $scope     = get_post_meta( $s->ID, '_wpat_scope', true ) ?: 'everywhere';
+                    // single-use só vale pra PHP; dado legado em CSS/JS roda como everywhere
+                    // (mesma coerção do engine), então é isso que a lista mostra e filtra.
+                    if ( $type !== WPAT_Snippets::TYPE_PHP && $scope === 'single-use' ) {
+                        $scope = 'everywhere';
+                    }
                     $last_err  = get_post_meta( $s->ID, '_wpat_last_error', true );
                     $tag_objs  = wp_get_post_terms( $s->ID, WPAT_Snippets::TAXONOMY );
                     $tag_names = is_wp_error( $tag_objs ) ? [] : wp_list_pluck( $tag_objs, 'name' );
@@ -113,6 +129,7 @@ $scope_labels = [
                 ?>
                 <tr class="wpat-snippet-row <?php echo $is_error ? 'is-error' : ''; ?>"
                     data-id="<?php echo esc_attr( $s->ID ); ?>"
+                    data-type="<?php echo esc_attr( $type ); ?>"
                     data-scope="<?php echo esc_attr( $scope ); ?>"
                     data-tags="<?php echo esc_attr( implode( ',', $tag_slugs ) ); ?>"
                     data-title="<?php echo esc_attr( function_exists( 'mb_strtolower' ) ? mb_strtolower( $s->post_title, 'UTF-8' ) : strtolower( $s->post_title ) ); ?>">
@@ -129,6 +146,11 @@ $scope_labels = [
                         <?php if ( $s->post_excerpt ) : ?>
                             <p class="wpat-snippet-description"><?php echo esc_html( wp_trim_words( $s->post_excerpt, 18 ) ); ?></p>
                         <?php endif; ?>
+                    </td>
+                    <td>
+                        <span class="wpat-badge wpat-badge-type wpat-badge-type-<?php echo esc_attr( $type ); ?>">
+                            <?php echo esc_html( $type_labels[ $type ] ?? $type ); ?>
+                        </span>
                     </td>
                     <td>
                         <span class="wpat-badge wpat-badge-scope wpat-badge-<?php echo esc_attr( $scope ); ?>">

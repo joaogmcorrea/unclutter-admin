@@ -264,6 +264,9 @@ $apply_to_roles = $menu_options['apply_to_roles'] ?? [];
                 </label>
                 <?php endforeach; ?>
             </div>
+            <!-- Regra (espelha o contrato do PHP, ver fillHideRolesModal/readHideRolesModal no admin.js):
+                 todas marcadas = oculto pra todos, inclusive tipos de usuário criados depois. -->
+            <p class="description"><?php esc_html_e('Todos marcados = oculto para todos (inclusive tipos de usuário criados depois). Nenhum marcado = visível para todos.', 'wp-admin-toolkit'); ?></p>
             <!-- Apenas um dos dois fica preenchido por vez: slug = item; group-id = grupo inteiro. -->
             <input type="hidden" id="hide-roles-item-slug">
             <input type="hidden" id="hide-roles-group-id">

@@ -1,0 +1,366 @@
+/* ============================================
+   WP Admin Toolkit — aba Imagens
+   Reusa o visual Branda do admin.css (seções, duas colunas, toggles, checkboxes,
+   range) e var(--wpat-accent) — WP blue ou violeta conforme o Custom UI.
+   ============================================ */
+
+#wpat-images-app [hidden] {
+    display: none !important;
+}
+
+/* O form termina antes das seções de lote/log: a última seção do form perderia a
+   linha divisória pela regra .wpat-section:last-child do admin.css. */
+.wpat-images-form > .wpat-section:last-child {
+    border-bottom: 1px solid #e6e6e6;
+    margin-bottom: 30px;
+    padding-bottom: 30px;
+}
+
+.wpat-img-help {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: #888;
+    line-height: 1.5;
+}
+
+.wpat-img-indent {
+    margin-left: 26px;
+}
+
+.wpat-img-field {
+    margin-top: 18px;
+}
+
+.wpat-img-inline {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.wpat-img-number {
+    width: 100px;
+    padding: 6px 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
+.wpat-img-unit {
+    color: #666;
+    font-size: 13px;
+}
+
+.wpat-img-resize-field {
+    margin-top: 10px;
+}
+
+.wpat-img-textarea {
+    width: 100%;
+    max-width: 420px;
+    padding: 8px 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 12px;
+}
+
+.wpat-img-select {
+    min-width: 260px;
+    border-radius: 4px;
+}
+
+.wpat-img-number:focus,
+.wpat-img-textarea:focus,
+.wpat-img-select:focus {
+    border-color: var(--wpat-accent);
+    box-shadow: 0 0 0 1px var(--wpat-accent);
+    outline: none;
+}
+
+/* ---------- Formatos ---------- */
+
+.wpat-img-format {
+    padding-bottom: 16px;
+    margin-bottom: 16px;
+    border-bottom: 1px dashed #e6e6e6;
+}
+
+.wpat-img-format-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.wpat-img-format.is-unsupported .wpat-checkbox-label,
+.wpat-img-format.is-unsupported .wpat-img-quality {
+    opacity: 0.5;
+}
+
+.wpat-img-quality {
+    margin-top: 10px;
+}
+
+.wpat-img-quality-label {
+    font-size: 12px;
+    color: #666;
+    min-width: 60px;
+}
+
+.wpat-img-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.6;
+}
+
+.wpat-img-badge.is-ok {
+    background: #e0f2e9;
+    color: #155724;
+}
+
+.wpat-img-badge.is-off {
+    background: #f0f0f1;
+    color: #646970;
+}
+
+.wpat-img-select + .wpat-img-badge {
+    margin-left: 8px;
+}
+
+/* ---------- Lote ---------- */
+
+.wpat-img-counters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.wpat-img-counter {
+    border: 1px solid #e6e6e6;
+    border-radius: 4px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.wpat-img-counter-num {
+    font-size: 20px;
+    font-weight: 600;
+    color: #1d2327;
+    font-variant-numeric: tabular-nums;
+}
+
+.wpat-img-counter-label {
+    font-size: 12px;
+    color: #888;
+}
+
+.wpat-img-counter.is-optimized .wpat-img-counter-num {
+    color: var(--wpat-accent);
+}
+
+.wpat-img-counter.is-pending .wpat-img-counter-num {
+    color: #996800;
+}
+
+.wpat-img-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.wpat-img-actions .button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.wpat-img-actions .button .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
+.wpat-wrap .button.wpat-img-btn-primary {
+    background: var(--wpat-accent);
+    border-color: var(--wpat-accent);
+    color: #fff;
+}
+
+.wpat-wrap .button.wpat-img-btn-primary:hover,
+.wpat-wrap .button.wpat-img-btn-primary:focus {
+    background: var(--wpat-accent-hover);
+    border-color: var(--wpat-accent-hover);
+    color: #fff;
+}
+
+.wpat-wrap .button.wpat-img-btn-danger {
+    color: #b32d2e;
+    border-color: #e6b7b7;
+}
+
+.wpat-wrap .button.wpat-img-btn-danger:hover {
+    color: #fff;
+    background: #b32d2e;
+    border-color: #b32d2e;
+}
+
+.wpat-img-progress {
+    margin-top: 18px;
+}
+
+.wpat-img-progress-bar {
+    height: 8px;
+    border-radius: 4px;
+    background: #f0f0f1;
+    overflow: hidden;
+}
+
+.wpat-img-progress-bar span {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: var(--wpat-accent);
+    transition: width 0.3s ease;
+}
+
+.wpat-img-progress-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 8px;
+    font-size: 12px;
+    color: #666;
+}
+
+.wpat-img-progress-buttons {
+    display: flex;
+    gap: 6px;
+}
+
+.wpat-img-status {
+    margin: 10px 0 0;
+    font-size: 13px;
+    color: #555;
+    min-height: 1em;
+}
+
+.wpat-img-status.is-error {
+    color: #b32d2e;
+}
+
+/* ---------- Log ---------- */
+
+.wpat-img-totals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    margin-bottom: 16px;
+}
+
+.wpat-img-total {
+    display: flex;
+    flex-direction: column;
+}
+
+.wpat-img-total-num {
+    font-size: 18px;
+    font-weight: 600;
+    color: #1d2327;
+    font-variant-numeric: tabular-nums;
+}
+
+.wpat-img-total-label {
+    font-size: 12px;
+    color: #888;
+}
+
+.wpat-img-log-wrap {
+    max-height: 420px;
+    overflow: auto;
+    border: 1px solid #e6e6e6;
+    border-radius: 4px;
+}
+
+.wpat-img-log-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+.wpat-img-log-table th,
+.wpat-img-log-table td {
+    padding: 7px 10px;
+    text-align: left;
+    border-bottom: 1px solid #f0f0f1;
+    vertical-align: top;
+}
+
+.wpat-img-log-table th {
+    position: sticky;
+    top: 0;
+    background: #fafafa;
+    font-weight: 600;
+    color: #555;
+}
+
+.wpat-img-log-table .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.wpat-img-log-table .nowrap {
+    white-space: nowrap;
+}
+
+.wpat-img-log-table .file {
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.wpat-img-log-empty td {
+    color: #888;
+    text-align: center;
+    padding: 16px;
+}
+
+.wpat-img-log-status {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    background: #f0f0f1;
+    color: #3c434a;
+}
+
+.wpat-img-log-status.is-ok       { background: #e0f2e9; color: #155724; }
+.wpat-img-log-status.is-exif     { background: #e1f3fb; color: #0a4b78; }
+.wpat-img-log-status.is-nogain,
+.wpat-img-log-status.is-skipped  { background: #f0f0f1; color: #646970; }
+.wpat-img-log-status.is-excluded { background: #fff4e5; color: #804000; }
+.wpat-img-log-status.is-removed  { background: #efe9fb; color: #4a2a85; }
+.wpat-img-log-status.is-error    { background: #fbeaea; color: #8a2424; }
+
+.wpat-img-log-msg {
+    display: block;
+    margin-top: 3px;
+    color: #888;
+}
+
+.wpat-img-clear-log {
+    margin-top: 10px;
+    color: #b32d2e;
+}
+
+.wpat-wrap .button-link.wpat-img-clear-log:hover {
+    color: #8a2424;
+}

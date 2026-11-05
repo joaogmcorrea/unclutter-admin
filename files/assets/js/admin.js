@@ -295,6 +295,13 @@
                 if (name) settings[name] = $(this).val();
             });
 
+            // textarea/select com name (aba Imagens: padrões de exclusão, GIF animado).
+            // As abas antigas não têm nenhum dentro do #wpat-form — nada muda para elas.
+            $form.find('textarea, select').each(function() {
+                var name = $(this).attr('name');
+                if (name) settings[name] = $(this).val();
+            });
+
             return settings;
         },
         
@@ -767,17 +774,28 @@
                         self.groups = response.data.groups || [];
                         self.options = response.data.options || {};
                         self.customItems = self.options.custom_items || [];
-                        self.hiddenItems = self.options.hidden_items || {};
-                        self.renamedItems = self.options.renamed_items || {};
-                        self.iconChanges = self.options.icon_changes || {};
+                        // Mapa PHP vazio chega como [] no JSON. Normaliza pra objeto: chaves
+                        // string num array JS somem no JSON.stringify.
+                        var asMap = function(v) { return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; };
+                        self.hiddenItems = asMap(self.options.hidden_items);
+                        self.renamedItems = asMap(self.options.renamed_items);
+                        self.iconChanges = asMap(self.options.icon_changes);
 
                         // Indexa hidden_roles por groupId. A AUSÊNCIA da chave significa
-                        // grupo visível pra todos; chave presente (mesmo com array vazio)
-                        // = grupo ocultado. Mesmo contrato de hidden_items.
+                        // grupo visível pra todos; chave presente com array vazio = oculto
+                        // pra todos; com roles = oculto só pra elas (contrato de hidden_items).
+                        // Espelha should_hide_group no PHP: só array conta como "ocultar"
+                        // (null/escalar = visível). Array PHP com chaves não sequenciais
+                        // chega como objeto no JSON — vira lista de valores; tratar como []
+                        // inverteria o sentido (ocultaria pra todos).
                         self.hiddenGroups = {};
                         $.each(self.groups, function(_, g) {
-                            if (g && Object.prototype.hasOwnProperty.call(g, 'hidden_roles')) {
-                                self.hiddenGroups[g.id] = Array.isArray(g.hidden_roles) ? g.hidden_roles : [];
+                            if (!g || !Object.prototype.hasOwnProperty.call(g, 'hidden_roles')) return;
+                            var hr = g.hidden_roles;
+                            if (Array.isArray(hr)) {
+                                self.hiddenGroups[g.id] = hr;
+                            } else if (hr && typeof hr === 'object') {
+                                self.hiddenGroups[g.id] = Object.keys(hr).map(function(k) { return hr[k]; });
                             }
                         });
                         
@@ -804,6 +822,14 @@
         // o que faz o editor mostrar fantasmas que o usuário não vê no sidebar.
         getDomHiddenSlugs: function() {
             var hidden = [];
+
+            // Itens de grupo colapsado no sidebar (admin-menu-groups.js) estão com
+            // display:none pela NOSSA classe .collapsed — não por CSS de plugin. Sem tirar
+            // a classe antes de medir, eles entravam como "escondidos", sumiam do editor e
+            // o próximo auto-save os removia de groups[].items. A classe volta no mesmo
+            // tick (sem repaint entre remover e recolocar → sem flicker).
+            var $collapsed = $('#adminmenu > li.menu-group-item.collapsed').removeClass('collapsed');
+
             $('#adminmenu > li.menu-top').each(function() {
                 var $li = $(this);
                 if ($li.css('display') !== 'none' && $li.css('visibility') !== 'hidden') return;
@@ -831,6 +857,8 @@
                 var postMatch = liId.match(/^menu-posts-(.+)$/);
                 if (postMatch && postMatch[1]) hidden.push('edit.php?post_type=' + postMatch[1]);
             });
+
+            $collapsed.addClass('collapsed');
             return hidden;
         },
 
@@ -842,6 +870,22 @@
             var $editorContent = $('#menu-editor-content');
             var domHidden = self.getDomHiddenSlugs();
             var usedSlugs = [];
+
+            // Custom items podem aparecer em groups[].items (modo grouped) e em menu_order
+            // (modo flat) pelo id, na posição em que o usuário os colocou. Os que já foram
+            // renderizados ali não entram de novo no loop de custom items do fim.
+            // Object.create(null): sem protótipo, um slug real como "constructor" não é
+            // confundido com custom item.
+            var customById = Object.create(null);
+            var renderedCustom = Object.create(null);
+            $.each(this.customItems, function(_, ci) {
+                if (ci && ci.id) customById[ci.id] = ci;
+            });
+            function renderCustomAt(id, $list) {
+                if (!customById[id] || renderedCustom[id]) return;
+                $list.append(self.createCustomItemElement(customById[id]));
+                renderedCustom[id] = true;
+            }
 
             $groupsContainer.empty();
             $ungrouped.empty();
@@ -856,6 +900,10 @@
                         var $items = $group.find('.menu-group-items');
 
                         $.each(group.items || [], function(j, slug) {
+                            if (customById[slug]) {
+                                renderCustomAt(slug, $items);
+                                return;
+                            }
                             if (domHidden.indexOf(slug) !== -1) return;
                             var item = self.findMenuItem(slug);
                             if (item) {
@@ -893,6 +941,10 @@
                 });
 
                 savedOrder.forEach(function (slug) {
+                    if (customById[slug]) {
+                        renderCustomAt(slug, $ungrouped);
+                        return;
+                    }
                     if (byslug[slug]) {
                         $ungrouped.append(self.createItemElement(byslug[slug]));
                         usedSlugs.push(slug);
@@ -908,20 +960,21 @@
                 });
             }
 
-            // Custom Items (adicionados via "Novo Link") — aparecem em ambos os modos.
+            // Custom Items (adicionados via "Novo Link") que ainda não foram posicionados acima.
+            // Dados antigos (id fora de groups[].items / menu_order) mantêm o comportamento
+            // anterior: fim do grupo de custom_items[].group, ou fim da lista.
             $.each(this.customItems, function(i, item) {
-                var $item = self.createItemElement({
-                    type: 'custom',
-                    slug: item.id,
-                    title: item.title,
-                    icon: item.icon,
-                    url: item.url,
-                    submenu: []
-                });
-                $item.addClass('custom-item');
+                if (!item || renderedCustom[item.id]) return;
+                var $item = self.createCustomItemElement(item);
+                renderedCustom[item.id] = true;
 
-                if (self.isSmartMode && item.group && $groupsContainer.find('.menu-group[data-group-id="' + item.group + '"]').length) {
-                    $groupsContainer.find('.menu-group[data-group-id="' + item.group + '"] .menu-group-items').append($item);
+                var $targetGroup = (self.isSmartMode && item.group)
+                    ? $groupsContainer.children('.menu-group').filter(function() {
+                        return $(this).attr('data-group-id') === String(item.group);
+                    })
+                    : $();
+                if ($targetGroup.length) {
+                    $targetGroup.first().find('.menu-group-items').append($item);
                 } else {
                     $ungrouped.append($item);
                 }
@@ -1002,6 +1055,21 @@
             return $(html);
         },
         
+        // <li> de um custom item (data-slug = id custom_<ts>, o mesmo valor salvo em
+        // groups[].items / menu_order).
+        createCustomItemElement: function(ci) {
+            var $item = this.createItemElement({
+                type: 'custom',
+                slug: ci.id,
+                title: ci.title,
+                icon: ci.icon,
+                url: ci.url,
+                submenu: []
+            });
+            $item.addClass('custom-item');
+            return $item;
+        },
+
         findMenuItem: function(slug) {
             var found = null;
             $.each(this.menuData, function(i, item) {
@@ -1123,31 +1191,22 @@
             }
             
             var itemId = 'custom_' + Date.now();
-            var item = {
+            var customItem = {
                 id: itemId,
                 type: 'custom',
-                slug: itemId,
                 title: title,
                 icon: icon,
                 url: url,
-                submenu: [],
                 group: ''
             };
-            
+
             // Adicionar aos customItems
-            this.customItems.push({
-                id: itemId,
-                type: 'custom',
-                title: title,
-                icon: icon,
-                url: url,
-                group: ''
-            });
-            
-            var $item = this.createItemElement(item);
-            $item.addClass('custom-item');
-            
-            // Adicionar ao primeiro grupo ou não agrupados
+            this.customItems.push(customItem);
+
+            var $item = this.createCustomItemElement(customItem);
+
+            // Adicionar ao primeiro grupo ou não agrupados (a posição exata é salva pelo
+            // collectData a partir do DOM — arrastar depois pro meio do grupo persiste).
             var $firstGroup = $('#menu-groups-list .menu-group-items').first();
             if ($firstGroup.length) {
                 $firstGroup.append($item);
@@ -1312,34 +1371,66 @@
             this.closeAllModals();
         },
         
+        // ---------------------------------------------------------------------
+        // Modal "Ocultar para Roles" (itens e grupos) — contrato do PHP:
+        //   chave ausente      → visível pra todos
+        //   []                 → oculto pra TODAS as roles (inclusive roles criadas depois;
+        //                        é o que o auto-hide de Comentários do Utilities grava)
+        //   [roles...]         → oculto só pra essas roles
+        // No modal: [] abre com TODAS marcadas; aplicar com todas marcadas grava [];
+        // nenhuma marcada = volta a exibir (remove a chave); subconjunto = esse array.
+        // Antes um item com [] abria sem nada marcado (parecia visível) e "Aplicar"
+        // sem mexer em nada o desocultava.
+        // ---------------------------------------------------------------------
+
+        // Marca os checkboxes do modal a partir do valor salvo (undefined = chave ausente).
+        fillHideRolesModal: function(roles) {
+            var $boxes = $('#hide-roles-list input[type="checkbox"]');
+            // Lista PHP com chaves não sequenciais chega como objeto no JSON.
+            if (roles && typeof roles === 'object' && !Array.isArray(roles)) {
+                roles = Object.keys(roles).map(function(k) { return roles[k]; });
+            }
+            if (Array.isArray(roles) && roles.length === 0) {
+                $boxes.prop('checked', true);
+                return;
+            }
+            $boxes.prop('checked', false);
+            $.each(Array.isArray(roles) ? roles : [], function(i, role) {
+                $boxes.filter(function() { return this.value === String(role); }).prop('checked', true);
+            });
+        },
+
+        // Lê o modal: null = nenhuma marcada (exibir); [] = todas; [roles] = subconjunto.
+        readHideRolesModal: function() {
+            var $boxes = $('#hide-roles-list input[type="checkbox"]');
+            var roles = $boxes.filter(':checked').map(function() { return this.value; }).get();
+            if (roles.length === 0) return null;
+            if (roles.length === $boxes.length) return [];
+            return roles;
+        },
+
         openHideRolesModal: function($item) {
             var slug = $item.data('slug');
-            var roles = this.hiddenItems[slug] || [];
+            var roles = Object.prototype.hasOwnProperty.call(this.hiddenItems, slug) ? this.hiddenItems[slug] : undefined;
 
             // Garante que o modal sabe que é um ITEM (limpa o input de grupo).
             $('#hide-roles-item-slug').val(slug);
             $('#hide-roles-group-id').val('');
             $('#hide-roles-description').text('Selecione os tipos de usuário que NÃO verão este item:');
 
-            $('#hide-roles-list input[type="checkbox"]').prop('checked', false);
-            $.each(roles, function(i, role) {
-                $('#hide-roles-list input[value="' + role + '"]').prop('checked', true);
-            });
-
+            this.fillHideRolesModal(roles);
             this.openModal('modal-hide-roles');
         },
 
         saveHideRoles: function() {
             var slug = $('#hide-roles-item-slug').val();
-            var roles = [];
+            var roles = this.readHideRolesModal();
 
-            $('#hide-roles-list input[type="checkbox"]:checked').each(function() {
-                roles.push($(this).val());
-            });
+            // attr (não .data): .data() converte strings numéricas e o seletor por atributo
+            // quebraria com aspas no slug.
+            var $item = $('.menu-item').filter(function() { return $(this).attr('data-slug') === slug; });
 
-            var $item = $('.menu-item[data-slug="' + slug + '"]');
-
-            if (roles.length > 0) {
+            if (roles !== null) {
                 this.hiddenItems[slug] = roles;
                 $item.addClass('is-hidden');
                 $item.find('.btn-hide-item .dashicons').removeClass('dashicons-visibility').addClass('dashicons-hidden');
@@ -1355,39 +1446,28 @@
 
         openHideGroupRolesModal: function($group) {
             var groupId = $group.data('group-id');
-            var roles = (this.hiddenGroups && this.hiddenGroups[groupId]) || [];
+            var hidden = this.hiddenGroups || {};
+            var roles = Object.prototype.hasOwnProperty.call(hidden, groupId) ? hidden[groupId] : undefined;
 
             // Garante que o modal sabe que é um GRUPO (limpa o input de item).
             $('#hide-roles-item-slug').val('');
             $('#hide-roles-group-id').val(groupId);
             $('#hide-roles-description').text('Selecione os tipos de usuário que NÃO verão este GRUPO inteiro:');
 
-            $('#hide-roles-list input[type="checkbox"]').prop('checked', false);
-            $.each(roles, function(i, role) {
-                $('#hide-roles-list input[value="' + role + '"]').prop('checked', true);
-            });
-
+            this.fillHideRolesModal(roles);
             this.openModal('modal-hide-roles');
         },
 
+        // Mesma regra do item, aplicada a groups[].hidden_roles (ver should_hide_group no PHP).
         saveHideGroupRoles: function() {
             var groupId = $('#hide-roles-group-id').val();
             if (!groupId) return;
-            var roles = [];
+            var roles = this.readHideRolesModal();
 
-            $('#hide-roles-list input[type="checkbox"]:checked').each(function() {
-                roles.push($(this).val());
-            });
-
-            var $group = $('.menu-group[data-group-id="' + groupId + '"]');
+            var $group = $('.menu-group').filter(function() { return $(this).attr('data-group-id') === groupId; });
             this.hiddenGroups = this.hiddenGroups || {};
 
-            // Convenção (espelha hiddenItems): array vazio = ocultar pra todos.
-            // Pra "remover hide" (mostrar pra todos), o usuário deve usar… hmm, na verdade
-            // a UX atual desliga ao salvar com zero roles. Reformulamos: se zero roles checked,
-            // significa "voltar a mostrar pra todos" (delete a entry). Pra ocultar pra todos
-            // o user marca todas as roles. Trade-off consistente com saveHideRoles.
-            if (roles.length > 0) {
+            if (roles !== null) {
                 this.hiddenGroups[groupId] = roles;
                 $group.addClass('is-hidden');
                 $group.find('.btn-hide-group .dashicons').removeClass('dashicons-visibility').addClass('dashicons-hidden');
@@ -1419,21 +1499,24 @@
             var customItems = [];
             var menuOrder = [];
 
-            function isCustomSlug(slug) {
-                return slug.indexOf('link_') === 0 ||
-                       slug.indexOf('label_') === 0 ||
-                       slug.indexOf('separator_') === 0 ||
-                       slug.indexOf('custom_') === 0;
-            }
+            // Custom item = o slug do <li> é o id de um item em self.customItems. Decidir por
+            // pertencimento (e não pelo prefixo "custom_") evita descartar slug real de
+            // plugin que comece com "custom_".
             function takeCustom(slug, groupId) {
                 for (var i = 0; i < self.customItems.length; i++) {
-                    if (self.customItems[i].id === slug) {
+                    if (self.customItems[i] && self.customItems[i].id === slug) {
                         var clone = $.extend({}, self.customItems[i]);
-                        if (typeof groupId === 'string') clone.group = groupId;
+                        if (groupId !== undefined) clone.group = String(groupId);
                         return clone;
                     }
                 }
                 return null;
+            }
+            // Ids no formato gerado pelo editor (custom_<timestamp>, e os prefixos legados do
+            // antigo botão "Separador"/labels) sem custom item correspondente = órfãos: não
+            // vão pro option.
+            function isOrphanEditorId(slug) {
+                return /^(custom|link|label|separator)_\d+$/.test(slug);
             }
 
             var hiddenItems = $.extend({}, this.hiddenItems || {});
@@ -1453,10 +1536,14 @@
                         if (!slug) return;
                         if ($item.hasClass('is-separator')) return;
 
-                        if (isCustomSlug(slug)) {
-                            var ci = takeCustom(slug, groupId);
-                            if (ci) customItems.push(ci);
-                        } else {
+                        // Custom items também entram em items[] pelo id, na posição do DOM —
+                        // é o que permite ao PHP (apply_group_structure) colocá-los no meio
+                        // do grupo e ao renderEditor reabri-los no mesmo lugar.
+                        var ci = takeCustom(slug, groupId);
+                        if (ci) {
+                            customItems.push(ci);
+                            items.push(slug);
+                        } else if (!isOrphanEditorId(slug)) {
                             items.push(slug);
                         }
                     });
@@ -1483,21 +1570,22 @@
                 // Custom items que ficaram fora dos grupos.
                 $('#ungrouped-items-list > .menu-item').each(function() {
                     var slug = String($(this).data('slug') || '');
-                    if (isCustomSlug(slug)) {
-                        var ci = takeCustom(slug, '');
-                        if (ci) customItems.push(ci);
-                    }
+                    var ci = takeCustom(slug, '');
+                    if (ci) customItems.push(ci);
                 });
             } else {
-                // FLAT: ordem é a lista do #ungrouped-items-list. Custom items vão junto.
+                // FLAT: ordem é a lista do #ungrouped-items-list. Custom items vão junto,
+                // pelo id, na posição do DOM (renderEditor reabre no mesmo lugar).
                 $('#ungrouped-items-list > .menu-item').each(function() {
                     var slug = String($(this).data('slug') || '');
                     if (!slug) return;
                     if ($(this).hasClass('is-separator')) return;
 
-                    if (isCustomSlug(slug)) {
-                        var ci = takeCustom(slug);
-                        if (ci) customItems.push(ci);
+                    var ci = takeCustom(slug);
+                    if (ci) {
+                        customItems.push(ci);
+                    } else if (isOrphanEditorId(slug)) {
+                        return;
                     }
                     menuOrder.push(slug);
                 });
@@ -1602,6 +1690,9 @@
             });
         },
         
+        // Liga Smart Renaming. O PHP reusa os grupos já salvos em wpat_menu_editor_smart
+        // (response.data.preserved = true) e só gera a estrutura padrão quando não há
+        // nenhuma — pra regenerar do zero, "Restaurar" e religar.
         applySmartRename: function() {
             var $toggle = $('#smart_rename_enabled');
 
@@ -1616,7 +1707,10 @@
                 },
                 success: function(response) {
                     if (response.success) {
-                        WPAdminToolkit.showToast('Smart Renaming aplicado!');
+                        WPAdminToolkit.showToast(
+                            (response.data && response.data.message) ||
+                            (response.data && response.data.preserved ? 'Smart Renaming reativado com seus grupos.' : 'Smart Renaming aplicado!')
+                        );
                         setTimeout(function() {
                             location.reload(true);
                         }, 800);

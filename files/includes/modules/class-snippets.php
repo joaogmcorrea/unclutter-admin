@@ -2,12 +2,17 @@
 /**
  * Módulo Snippets
  *
- * Gerenciador de snippets PHP estilo Code Snippets plugin.
+ * Gerenciador de snippets PHP, CSS e JS estilo Code Snippets plugin.
  * - CPT privado wpat_snippet armazena código no post_content
- * - 4 escopos por snippet: everywhere, frontend, admin, single-use
- * - Engine executa snippets ativos em init priority 1
- * - Crash protection via register_shutdown_function + transient sentinel
+ * - Tipo por snippet na meta _wpat_type: php | css | js (meta ausente = php,
+ *   então snippets antigos continuam funcionando sem migração)
+ * - 4 escopos por snippet: everywhere, frontend, admin, single-use (single-use só PHP)
+ * - Engine em init priority 1: PHP roda via eval; CSS/JS entram numa fila e são
+ *   impressos em <style> (wp_head/admin_head) e <script> (wp_footer/admin_footer)
+ * - Crash protection via register_shutdown_function + sentinel de instância (só PHP)
+ * - Single-use protegido por trava atômica no options table (wpat_su_lock_<id>)
  * - Safe mode via query string ?wpat_safe_mode=1 ou constante WPAT_SAFE_MODE
+ *   (desliga PHP, CSS e JS)
  * - Import/Export JSON
  */
 
@@ -31,6 +36,23 @@ class WPAT_Snippets {
 
     const NONCE_LIST = 'wpat_nonce';
 
+    // Tipos de snippet (meta _wpat_type). Meta ausente = TYPE_PHP.
+    const TYPE_PHP = 'php';
+    const TYPE_CSS = 'css';
+    const TYPE_JS  = 'js';
+
+    // Trava do single-use: option wpat_su_lock_<id> com o time() da aquisição.
+    // Trava mais velha que LOCK_TTL segundos é considerada órfã (request morreu
+    // sem liberar) e pode ser roubada.
+    const LOCK_OPTION_PREFIX = 'wpat_su_lock_';
+    const LOCK_TTL           = 60;
+
+    // Prioridade dos hooks de impressão de CSS/JS. Tarde de propósito: o CSS sai
+    // depois do wp_print_styles (8) pra ganhar na cascata dos estilos do tema, e o
+    // JS sai depois do wp_print_footer_scripts (20) pra que libs enfileiradas no
+    // rodapé (ex.: jQuery de alguns temas) já existam quando o snippet rodar.
+    const OUTPUT_PRIORITY = 99;
+
     /**
      * ID do snippet em execução no momento. Vive na instância (não em transient)
      * pra que o shutdown handler saiba qual snippet fatalou SEM writes no banco a
@@ -38,6 +60,23 @@ class WPAT_Snippets {
      * positivos que um transient global causava entre requests concorrentes.
      */
     private $executing_snippet_id = 0;
+
+    /**
+     * ID do single-use que está com a trava neste momento. O finally do
+     * execute_single_use() NÃO roda quando o eval dá fatal ou chama exit/die —
+     * o shutdown handler usa este ID pra liberar a trava nesses casos.
+     */
+    private $single_use_lock_id = 0;
+
+    /**
+     * Fila de snippets CSS/JS que valem para este request, montada no init e
+     * impressa nos hooks de head/footer. Formato: [ 'css' => [ id => code ], 'js' => [...] ].
+     * Ordem de inserção = ordem de prioridade (o engine já ordena antes de enfileirar).
+     */
+    private $output_queue = [
+        self::TYPE_CSS => [],
+        self::TYPE_JS  => [],
+    ];
 
     public function __construct() {
         // Registros — priority 0 pra rodar antes da execução (que vem em priority 1).
@@ -62,6 +101,18 @@ class WPAT_Snippets {
         add_filter( 'gettext_with_context', [ $this, 'rename_excerpt_label' ], 10, 4 );
         // Mantém nossa lista do tab Snippets como redirecionamento natural após salvar.
         add_filter( 'post_updated_messages', [ $this, 'filter_post_updated_messages' ] );
+
+        // Restringir Acesso ao Plugin (Utilities) também vale pras telas nativas do
+        // CPT — elas são acessíveis por URL direta mesmo com show_in_menu = false.
+        // load-* roda no admin.php ANTES de post.php/edit.php processarem qualquer
+        // ação, então cobre tanto abrir a tela quanto o POST de salvar/lixeira.
+        // (Só registra o hook aqui; a checagem em si acontece em tempo de request.)
+        add_action( 'load-post.php',     [ $this, 'guard_native_screens' ] );
+        add_action( 'load-post-new.php', [ $this, 'guard_native_screens' ] );
+        add_action( 'load-edit.php',     [ $this, 'guard_native_screens' ] );
+        // Revisões: sem isto um admin restrito ainda conseguiria restaurar uma
+        // revisão antiga de um snippet (= trocar o código que roda).
+        add_action( 'load-revision.php', [ $this, 'guard_native_screens' ] );
 
         // AJAX endpoints (save_snippet removido — agora via WP nativo).
         add_action( 'wp_ajax_wpat_delete_snippet',  [ $this, 'ajax_delete_snippet' ] );
@@ -91,12 +142,18 @@ class WPAT_Snippets {
             // para manage_options — só admins podem criar/editar/publicar/deletar.
             // Sem isto, um Author/Editor abriria post-new.php?post_type=wpat_snippet
             // e publicaria código = takeover do site.
-            'capability_type'     => 'post',
+            //
+            // ATENÇÃO: os meta caps (edit_post/read_post/delete_post) NÃO podem ser
+            // mapeados para um cap primitivo como manage_options. O WP registra cada
+            // meta cap custom em $post_type_meta_caps; mapear para manage_options faz
+            // TODO current_user_can('manage_options') do site virar delete_post sem
+            // post → do_not_allow (admin perde Configurações e a página do plugin).
+            // Por isso capability_type próprio: os meta caps viram edit_wpat_snippet /
+            // read_wpat_snippet / delete_wpat_snippet (nomes únicos) e o map_meta_cap
+            // os resolve para os caps primitivos abaixo, todos = manage_options.
+            'capability_type'     => [ 'wpat_snippet', 'wpat_snippets' ],
             'map_meta_cap'        => true,
             'capabilities'        => [
-                'edit_post'              => 'manage_options',
-                'read_post'              => 'manage_options',
-                'delete_post'            => 'manage_options',
                 'edit_posts'             => 'manage_options',
                 'edit_others_posts'      => 'manage_options',
                 'delete_posts'           => 'manage_options',
@@ -189,20 +246,30 @@ class WPAT_Snippets {
         } );
 
         foreach ( $snippets as $snippet ) {
+            $type  = self::get_snippet_type( $snippet->ID );
             $scope = get_post_meta( $snippet->ID, '_wpat_scope', true ) ?: self::SCOPE_EVERYWHERE;
+
+            // CSS/JS não executam nada no servidor: só entram na fila de impressão.
+            // Por isso ficam fora do eval, da validação de sintaxe e do fluxo de
+            // crash/wpat-error (que existem por causa do eval).
+            if ( $type !== self::TYPE_PHP ) {
+                $this->queue_output_snippet( $snippet, $type, $scope );
+                continue;
+            }
 
             if ( ! $this->should_run_in_current_request( $scope, $snippet ) ) {
                 continue;
             }
 
-            $this->execute_snippet( $snippet );
-
-            // Single-use: marca como executado e desativa.
             if ( $scope === self::SCOPE_SINGLE_USE ) {
-                update_post_meta( $snippet->ID, '_wpat_executed', 1 );
-                wp_update_post( [ 'ID' => $snippet->ID, 'post_status' => 'draft' ] );
+                $this->execute_single_use( $snippet );
+                continue;
             }
+
+            $this->execute_snippet( $snippet );
         }
+
+        $this->register_output_hooks();
     }
 
     private function should_run_in_current_request( $scope, $snippet ) {
@@ -230,22 +297,310 @@ class WPAT_Snippets {
         return ( $meta === '' ) ? 10 : (int) $meta;
     }
 
+    /**
+     * Executa um snippet PHP via eval.
+     *
+     * Retorna false quando o snippet lançou \Throwable (já gravado como
+     * wpat-error), true caso contrário — o single-use usa isso pra não
+     * sobrescrever o status wpat-error com draft.
+     */
     private function execute_snippet( WP_Post $snippet ) {
         if ( empty( $snippet->post_content ) ) {
-            return;
+            return true;
         }
 
         // Sentinel na instância (não em transient) — o shutdown handler lê $this
         // porque register_shutdown_function segura a referência ao objeto.
         $this->executing_snippet_id = (int) $snippet->ID;
 
+        $ok = true;
         try {
             eval( $snippet->post_content ); // phpcs:ignore Squiz.PHP.Eval.Discouraged
         } catch ( \Throwable $e ) {
             $this->record_error_and_deactivate( $snippet->ID, $e->getMessage() );
+            $ok = false;
         }
 
         $this->executing_snippet_id = 0;
+        return $ok;
+    }
+
+    // ============================================================
+    // SINGLE-USE — TRAVA CONTRA EXECUÇÃO DUPLA
+    // ============================================================
+
+    /**
+     * Executa um snippet single-use no máximo uma vez, mesmo com requests admin
+     * concorrentes.
+     *
+     * Sem a trava, dois requests simultâneos passavam ambos pelo check de
+     * _wpat_executed (lido do cache, antes de qualquer um gravar) e rodavam o
+     * snippet duas vezes. Fluxo:
+     *   1. Trava atômica (INSERT IGNORE no options) — quem perde a corrida sai.
+     *   2. Com a trava, relê _wpat_executed direto do banco (sem object cache):
+     *      o outro request pode ter terminado entre o check barato e a trava.
+     *   3. Marca executado ANTES do eval — se o eval der fatal/exit, o snippet não
+     *      volta a rodar a cada request admin.
+     *   4. Executa e rebaixa pra draft (como sempre foi), exceto se o snippet
+     *      lançou erro: aí mantém wpat-error pra o usuário ver o que houve.
+     *   5. Libera a trava no finally (e no shutdown handler, pra fatal/exit).
+     */
+    private function execute_single_use( WP_Post $snippet ) {
+        $snippet_id = (int) $snippet->ID;
+
+        if ( ! $this->acquire_single_use_lock( $snippet_id ) ) {
+            return; // outro request está executando este snippet agora
+        }
+        $this->single_use_lock_id = $snippet_id;
+
+        try {
+            wp_cache_delete( $snippet_id, 'post_meta' );
+            if ( get_post_meta( $snippet_id, '_wpat_executed', true ) ) {
+                return; // outro request já executou (o finally ainda libera a trava)
+            }
+
+            update_post_meta( $snippet_id, '_wpat_executed', 1 );
+
+            if ( $this->execute_snippet( $snippet ) ) {
+                wp_update_post( [ 'ID' => $snippet_id, 'post_status' => 'draft' ] );
+            }
+        } finally {
+            $this->single_use_lock_id = 0;
+            $this->release_single_use_lock( $snippet_id );
+        }
+    }
+
+    /**
+     * Tenta pegar a trava do single-use. Retorna true se este request ficou com ela.
+     *
+     * Por que INSERT IGNORE direto e não add_option(): o add_option faz
+     * get_option() e depois INSERT ... ON DUPLICATE KEY UPDATE — se dois requests
+     * passam juntos pelo get_option (ou o object cache diz "não existe"), o
+     * segundo INSERT vira UPDATE e ainda retorna sucesso quando o time() mudou.
+     * INSERT IGNORE é atômico de verdade (1 linha = trava nossa, 0 = já existia).
+     * Mesmo padrão do core em WP_Upgrader::create_lock() — e por isso também é
+     * suportado pelo driver SQLite do Playground.
+     */
+    private function acquire_single_use_lock( $snippet_id ) {
+        global $wpdb;
+
+        $option = self::LOCK_OPTION_PREFIX . (int) $snippet_id;
+
+        // No máximo 2 tentativas: a normal + uma depois de remover trava órfã.
+        for ( $attempt = 0; $attempt < 2; $attempt++ ) {
+            $inserted = $wpdb->query( $wpdb->prepare(
+                "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')",
+                $option,
+                (string) time()
+            ) );
+            if ( $inserted ) {
+                return true;
+            }
+
+            // Já existe trava: lê direto do banco (o object cache pode estar defasado).
+            $locked_at = $wpdb->get_var( $wpdb->prepare(
+                "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s LIMIT 1",
+                $option
+            ) );
+
+            if ( $locked_at !== null && ( time() - (int) $locked_at ) < self::LOCK_TTL ) {
+                return false; // trava viva — outro request está rodando o snippet
+            }
+
+            // Trava órfã (request morreu sem liberar). Apaga SÓ se o valor ainda é o
+            // que lemos: se outro request já roubou a trava velha e gravou um time()
+            // novo, não apagamos a trava fresca dele.
+            if ( $locked_at !== null ) {
+                $wpdb->query( $wpdb->prepare(
+                    "DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s",
+                    $option,
+                    $locked_at
+                ) );
+            }
+        }
+
+        return false;
+    }
+
+    private function release_single_use_lock( $snippet_id ) {
+        global $wpdb;
+        $wpdb->query( $wpdb->prepare(
+            "DELETE FROM {$wpdb->options} WHERE option_name = %s",
+            self::LOCK_OPTION_PREFIX . (int) $snippet_id
+        ) );
+    }
+
+    // ============================================================
+    // CSS / JS — FILA E IMPRESSÃO
+    // ============================================================
+
+    /**
+     * Coloca um snippet CSS/JS na fila de impressão se o escopo vale pra este request.
+     */
+    private function queue_output_snippet( WP_Post $snippet, $type, $scope ) {
+        // single-use não tem sentido pra CSS/JS (é impresso em toda página, não
+        // "executado uma vez"). O save/import já coagem; aqui cobre dado legado.
+        if ( $scope === self::SCOPE_SINGLE_USE ) {
+            $scope = self::SCOPE_EVERYWHERE;
+        }
+
+        if ( ! $this->should_output_in_current_request( $scope ) ) {
+            return;
+        }
+
+        $code = trim( (string) $snippet->post_content );
+        if ( $code === '' ) {
+            return;
+        }
+
+        $this->output_queue[ $type ][ (int) $snippet->ID ] = $code;
+    }
+
+    /**
+     * Resolução de escopo pra CSS/JS. Diferente do PHP: o que importa é se o
+     * request vai renderizar um <head>/rodapé do frontend ou do admin.
+     */
+    private function should_output_in_current_request( $scope ) {
+        // AJAX e cron não renderizam página — não há onde imprimir.
+        if ( wp_doing_ajax() || wp_doing_cron() ) {
+            return false;
+        }
+
+        switch ( $scope ) {
+            case self::SCOPE_EVERYWHERE:
+                return true;
+            case self::SCOPE_ADMIN:
+                return is_admin();
+            case self::SCOPE_FRONTEND:
+                return ! is_admin();
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * Pendura a impressão só quando há algo na fila — zero custo nos requests
+     * sem snippets CSS/JS ativos.
+     */
+    private function register_output_hooks() {
+        $is_admin = is_admin();
+
+        if ( ! empty( $this->output_queue[ self::TYPE_CSS ] ) ) {
+            add_action( $is_admin ? 'admin_head' : 'wp_head', [ $this, 'print_css_snippets' ], self::OUTPUT_PRIORITY );
+        }
+        if ( ! empty( $this->output_queue[ self::TYPE_JS ] ) ) {
+            add_action( $is_admin ? 'admin_footer' : 'wp_footer', [ $this, 'print_js_snippets' ], self::OUTPUT_PRIORITY );
+        }
+    }
+
+    /**
+     * Na página do plugin e no editor de snippet NÃO imprime CSS/JS de snippets:
+     * são as telas de recuperação — um JS de admin quebrado (ou um CSS que esconda
+     * o body) não pode impedir o usuário de abrir o snippet e corrigi-lo.
+     */
+    private function is_recovery_screen() {
+        if ( ! is_admin() || ! function_exists( 'get_current_screen' ) ) {
+            return false;
+        }
+        $screen = get_current_screen();
+        if ( ! $screen ) {
+            return false;
+        }
+        return $screen->id === 'toplevel_page_wp-admin-toolkit' || $screen->post_type === self::CPT;
+    }
+
+    public function print_css_snippets() {
+        if ( $this->is_recovery_screen() ) {
+            return;
+        }
+        foreach ( $this->output_queue[ self::TYPE_CSS ] as $snippet_id => $css ) {
+            $css = self::neutralize_css( $css );
+            if ( $css === '' ) {
+                continue;
+            }
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSS de admin (manage_options); </style já neutralizado.
+            printf( "<style id=\"wpat-snippet-%d-css\">\n%s\n</style>\n", (int) $snippet_id, $css );
+        }
+    }
+
+    public function print_js_snippets() {
+        if ( $this->is_recovery_screen() ) {
+            return;
+        }
+        foreach ( $this->output_queue[ self::TYPE_JS ] as $snippet_id => $js ) {
+            $js = self::neutralize_js( $js );
+            if ( $js === '' ) {
+                continue;
+            }
+            // wp_print_inline_script_tag (WP 5.7+) em vez de echo: passa pelo filtro
+            // wp_inline_script_attributes, então plugins de CSP conseguem injetar nonce.
+            wp_print_inline_script_tag( $js, [ 'id' => 'wpat-snippet-' . (int) $snippet_id . '-js' ] );
+        }
+    }
+
+    /**
+     * Impede que o CSS feche o <style> antes da hora: "</style" (qualquer caixa)
+     * vira "<\/style". Em CSS, "\/" é escape do próprio "/", então dentro de
+     * strings/comentários (únicos lugares onde isso aparece num CSS válido) o
+     * valor não muda. Retorna '' se o regex falhar — fail-closed, não imprime.
+     */
+    private static function neutralize_css( $css ) {
+        $out = preg_replace( '~</(style)~i', '<\\\\/$1', $css );
+        return is_string( $out ) ? $out : '';
+    }
+
+    /**
+     * Impede que o JS feche (ou bagunce) o <script>: troca o "s" de "<script" e
+     * "</script" (qualquer caixa) pelo escape unicode \u0073 / \u0053.
+     *
+     * Por que unicode e não só "<\/script": \u0073 é válido em strings, template
+     * literals, regex E identificadores, então não quebra nem casos raros como
+     * `a</script/.test(b)`. E neutralizar também o "<script" de abertura evita o
+     * "double escaped state" do parser HTML (`<!--<script>` dentro do JS faz o
+     * </script> seguinte NÃO fechar a tag). Mesma técnica do WP 7 no
+     * wp_get_inline_script_tag — lá o core não acha mais nada pra escapar, então
+     * não há escape duplo. Retorna '' se o regex falhar (fail-closed).
+     */
+    private static function neutralize_js( $js ) {
+        $out = preg_replace_callback(
+            '~<(/?)(s)(cript)~i',
+            function ( $m ) {
+                return '<' . $m[1] . ( $m[2] === 's' ? '\u0073' : '\u0053' ) . $m[3];
+            },
+            $js
+        );
+        return is_string( $out ) ? $out : '';
+    }
+
+    // ============================================================
+    // TIPOS
+    // ============================================================
+
+    /**
+     * Whitelist de tipos.
+     */
+    public static function get_valid_types() {
+        return [ self::TYPE_PHP, self::TYPE_CSS, self::TYPE_JS ];
+    }
+
+    /**
+     * Rótulos dos tipos (lista, filtro e select do edit screen).
+     */
+    public static function get_type_labels() {
+        return [
+            self::TYPE_PHP => __( 'PHP', 'wp-admin-toolkit' ),
+            self::TYPE_CSS => __( 'CSS', 'wp-admin-toolkit' ),
+            self::TYPE_JS  => __( 'JavaScript', 'wp-admin-toolkit' ),
+        ];
+    }
+
+    /**
+     * Tipo do snippet. Meta ausente (snippets criados antes do v2) ou valor fora
+     * da whitelist = php — por isso nenhum snippet antigo precisa de migração.
+     */
+    public static function get_snippet_type( $snippet_id ) {
+        $type = get_post_meta( $snippet_id, '_wpat_type', true );
+        return in_array( $type, self::get_valid_types(), true ) ? $type : self::TYPE_PHP;
     }
 
     private function record_error_and_deactivate( $snippet_id, $message ) {
@@ -272,6 +627,16 @@ class WPAT_Snippets {
     // ============================================================
 
     public function catch_fatal_in_snippet() {
+        // Single-use interrompido no meio do eval (fatal OU exit/die): o finally do
+        // execute_single_use() não roda nesses casos, então a trava ficaria até
+        // virar órfã (LOCK_TTL). _wpat_executed já foi gravado antes do eval, então
+        // liberar aqui não permite reexecução.
+        if ( $this->single_use_lock_id ) {
+            $lock_id                  = $this->single_use_lock_id;
+            $this->single_use_lock_id = 0;
+            $this->release_single_use_lock( $lock_id );
+        }
+
         $error = error_get_last();
         if ( ! $error ) {
             return;
@@ -356,6 +721,70 @@ class WPAT_Snippets {
         if ( ! current_user_can( 'manage_options' ) ) {
             wp_send_json_error( [ 'message' => __( 'Sem permissão.', 'wp-admin-toolkit' ) ], 403 );
         }
+        // O nonce vale 12–24h: um admin que foi restringido com a lista aberta não
+        // pode continuar ativando/deletando/importando snippets com ele.
+        if ( ! $this->user_can_access_plugin() ) {
+            wp_send_json_error( [ 'message' => __( 'Sem acesso ao plugin.', 'wp-admin-toolkit' ) ], 403 );
+        }
+    }
+
+    /**
+     * Regra "Restringir Acesso ao Plugin" (Utilities), exposta pelo Core.
+     *
+     * Só chamar em tempo de request (handlers/hooks), NUNCA no construtor: este
+     * módulo é instanciado DENTRO do construtor do Core, quando
+     * WPAT_Core::$instance ainda é null — get_instance() criaria outro Core
+     * (recursão infinita).
+     */
+    private function user_can_access_plugin() {
+        if ( ! class_exists( 'WPAT_Core' ) || ! method_exists( 'WPAT_Core', 'user_can_access_plugin' ) ) {
+            return true;
+        }
+        return WPAT_Core::user_can_access_plugin();
+    }
+
+    /**
+     * Hooks load-post.php / load-post-new.php / load-edit.php / load-revision.php — bloqueia as telas
+     * nativas do CPT pra quem está restrito pelo "Restringir Acesso ao Plugin".
+     */
+    public function guard_native_screens() {
+        if ( $this->get_native_screen_post_type() !== self::CPT ) {
+            return;
+        }
+        if ( $this->user_can_access_plugin() ) {
+            return;
+        }
+        wp_die( esc_html__( 'Você não tem permissão para acessar esta página.', 'wp-admin-toolkit' ), 403 );
+    }
+
+    /**
+     * Post type da tela nativa atual, lido do request (mesma lógica que o core
+     * usa em post.php / post-new.php / edit.php). Não depende de
+     * get_current_screen() pra não amarrar a ordem de inicialização do admin.php.
+     */
+    private function get_native_screen_post_type() {
+        global $pagenow;
+
+        if ( $pagenow === 'post.php' ) {
+            // GET ?post=X (abrir, lixeira) ou POST post_ID (salvar).
+            $post_id = 0;
+            if ( isset( $_GET['post'] ) ) {
+                $post_id = (int) $_GET['post'];
+            } elseif ( isset( $_POST['post_ID'] ) ) {
+                $post_id = (int) $_POST['post_ID'];
+            }
+            return $post_id ? (string) get_post_type( $post_id ) : '';
+        }
+
+        if ( $pagenow === 'revision.php' ) {
+            // ?revision=X (ver/restaurar) ou ?from=X&to=Y (comparar): tipo do post pai.
+            $revision_id = isset( $_GET['revision'] ) ? (int) $_GET['revision'] : ( isset( $_GET['to'] ) ? (int) $_GET['to'] : 0 );
+            $parent_id   = $revision_id ? wp_get_post_parent_id( $revision_id ) : 0;
+            return $parent_id ? (string) get_post_type( $parent_id ) : '';
+        }
+
+        // post-new.php e edit.php: post_type na query string/form (default 'post').
+        return isset( $_REQUEST['post_type'] ) ? sanitize_key( wp_unslash( $_REQUEST['post_type'] ) ) : 'post';
     }
 
     /**
@@ -390,9 +819,18 @@ class WPAT_Snippets {
      * Hook: add_meta_boxes_wpat_snippet
      */
     public function register_metaboxes() {
+        global $post;
+
+        // Título reflete o tipo salvo; o JS do edit screen troca ao vivo quando o
+        // usuário muda o select (lê data-box-title da <option>).
+        $type = ( $post && $post->ID ) ? self::get_snippet_type( $post->ID ) : self::TYPE_PHP;
+
+        // ID da metabox != ID do <textarea> (#wpat_snippet_code). Com IDs iguais,
+        // $('#wpat_snippet_code') pega a <div> da metabox, o CodeMirror quebra
+        // (TypeError) e esconde a caixa inteira — o código some da tela.
         add_meta_box(
-            'wpat_snippet_code',
-            __( 'Código PHP', 'wp-admin-toolkit' ),
+            'wpat_snippet_code_box',
+            $this->get_code_box_title( $type ),
             [ $this, 'render_code_metabox' ],
             self::CPT,
             'normal',
@@ -409,7 +847,6 @@ class WPAT_Snippets {
         );
 
         // Metabox de erro: só registra se snippet está em status wpat-error.
-        global $post;
         if ( $post && $post->post_status === self::STATUS_ERROR ) {
             add_meta_box(
                 'wpat_snippet_error',
@@ -422,23 +859,62 @@ class WPAT_Snippets {
         }
     }
 
+    /**
+     * Título da metabox de código por tipo ("Código PHP", "Código CSS"...).
+     */
+    private function get_code_box_title( $type ) {
+        $labels = self::get_type_labels();
+        /* translators: %s: snippet type label (PHP, CSS, JavaScript) */
+        return sprintf( __( 'Código %s', 'wp-admin-toolkit' ), $labels[ $type ] ?? $labels[ self::TYPE_PHP ] );
+    }
+
     public function render_code_metabox( $post ) {
         wp_nonce_field( 'wpat_snippet_metaboxes', 'wpat_snippet_metaboxes_nonce' );
         $code = $post->post_content;
+        $type = self::get_snippet_type( $post->ID );
+
+        // Os 3 textos de ajuda são renderizados e só o do tipo atual fica visível.
+        // Assim o texto certo aparece mesmo sem JS, e o JS só alterna o [hidden].
+        $help = [
+            self::TYPE_PHP => __( 'Não inclua a tag <?php — o código é executado dentro de eval. O snippet roda no momento configurado pelo escopo (ver ao lado).', 'wp-admin-toolkit' ),
+            self::TYPE_CSS => __( 'Não inclua as tags <style></style> — o CSS é impresso dentro de um <style> no <head> (wp_head no frontend, admin_head no admin), conforme o escopo (ver ao lado).', 'wp-admin-toolkit' ),
+            self::TYPE_JS  => __( 'Não inclua as tags <script></script> — o JavaScript é impresso dentro de um <script> no rodapé (wp_footer no frontend, admin_footer no admin), conforme o escopo (ver ao lado).', 'wp-admin-toolkit' ),
+        ];
         ?>
         <div class="wpat-code-metabox">
             <textarea name="wpat_snippet_code" id="wpat_snippet_code" rows="20" style="width:100%; font-family: Consolas, Monaco, monospace; font-size: 13px;"><?php echo esc_textarea( $code ); ?></textarea>
-            <p class="description"><?php esc_html_e( 'Não inclua a tag <?php — o código é executado dentro de eval. O snippet roda no momento configurado pelo escopo (ver ao lado).', 'wp-admin-toolkit' ); ?></p>
+            <?php foreach ( $help as $help_type => $help_text ) : ?>
+                <p class="description wpat-code-help" data-type="<?php echo esc_attr( $help_type ); ?>"<?php echo ( $help_type === $type ) ? '' : ' hidden'; ?>><?php echo esc_html( $help_text ); ?></p>
+            <?php endforeach; ?>
         </div>
         <?php
     }
 
     public function render_config_metabox( $post ) {
+        $type     = self::get_snippet_type( $post->ID );
+        $is_php   = ( $type === self::TYPE_PHP );
         $scope    = get_post_meta( $post->ID, '_wpat_scope', true ) ?: self::SCOPE_EVERYWHERE;
         $priority = $this->get_priority( $post->ID );
+
+        // single-use só existe pra PHP — mesmo que um dado legado tenha
+        // single-use num CSS/JS, mostra o escopo efetivo (everywhere).
+        if ( ! $is_php && $scope === self::SCOPE_SINGLE_USE ) {
+            $scope = self::SCOPE_EVERYWHERE;
+        }
         ?>
         <div class="wpat-config-metabox">
-            <p><strong><?php esc_html_e( 'Escopo de execução', 'wp-admin-toolkit' ); ?></strong></p>
+            <p><label for="wpat_snippet_type"><strong><?php esc_html_e( 'Tipo', 'wp-admin-toolkit' ); ?></strong></label></p>
+            <p>
+                <select name="wpat_snippet_type" id="wpat_snippet_type" class="wpat-type-select">
+                    <?php foreach ( self::get_type_labels() as $type_value => $type_label ) : ?>
+                        <option value="<?php echo esc_attr( $type_value ); ?>" data-box-title="<?php echo esc_attr( $this->get_code_box_title( $type_value ) ); ?>" <?php selected( $type, $type_value ); ?>>
+                            <?php echo esc_html( $type_label ); ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </p>
+
+            <p style="margin-top: 16px;"><strong><?php esc_html_e( 'Escopo de execução', 'wp-admin-toolkit' ); ?></strong></p>
             <p>
                 <label>
                     <input type="radio" name="wpat_snippet_scope" value="everywhere" <?php checked( $scope, 'everywhere' ); ?> />
@@ -457,9 +933,10 @@ class WPAT_Snippets {
                     <?php esc_html_e( 'Apenas admin', 'wp-admin-toolkit' ); ?>
                 </label>
             </p>
-            <p>
+            <?php // Escondido + disabled para CSS/JS (o JS do edit screen alterna ao vivo; o save também coage). ?>
+            <p class="wpat-scope-single-use"<?php echo $is_php ? '' : ' hidden'; ?>>
                 <label>
-                    <input type="radio" name="wpat_snippet_scope" value="single-use" <?php checked( $scope, 'single-use' ); ?> />
+                    <input type="radio" name="wpat_snippet_scope" value="single-use" <?php checked( $scope, 'single-use' ); ?> <?php disabled( ! $is_php ); ?> />
                     <?php esc_html_e( 'Executar uma única vez', 'wp-admin-toolkit' ); ?>
                 </label>
             </p>
@@ -485,6 +962,82 @@ class WPAT_Snippets {
     }
 
     /**
+     * JS do edit screen (inline, enfileirado pelo Core em enqueue_admin_assets).
+     * Mora aqui, ao lado do markup das metaboxes, porque depende dos seletores
+     * delas (#wpat_snippet_type, .wpat-code-help, .wpat-scope-single-use).
+     *
+     * Espera window.wpatSnippetEditor = { settings: { php: {...}, css: {...}, js: {...} } | null }
+     * — settings = retorno do wp_enqueue_code_editor por tipo; null quando o
+     * usuário desligou o syntax highlighting no perfil (fica a textarea pura,
+     * mas o select ainda alterna ajuda/título/single-use).
+     *
+     * Troca de tipo RECRIA o CodeMirror (toTextArea + wp.codeEditor.initialize
+     * com as settings do novo tipo) em vez de só setOption('mode'): assim o lint,
+     * o autoCloseTags etc. ficam os do tipo certo, pelo mesmo caminho que o WP
+     * usa. O toTextArea() devolve o conteúdo pra textarea antes — nada se perde
+     * (só o histórico de desfazer, aceitável numa troca de tipo).
+     */
+    public static function get_edit_screen_script() {
+        return <<<'JS'
+jQuery(function ($) {
+    'use strict';
+
+    var cfg        = window.wpatSnippetEditor || {};
+    var $textarea  = $('textarea#wpat_snippet_code');
+    var $type      = $('#wpat_snippet_type');
+    var $singleUse = $('.wpat-scope-single-use');
+    var instance   = null;
+
+    function initEditor(type) {
+        if (!cfg.settings || typeof wp === 'undefined' || !wp.codeEditor || !$textarea.length) {
+            return;
+        }
+        var settings = cfg.settings[type] || cfg.settings.php;
+        if (!settings) {
+            return;
+        }
+        if (instance && instance.codemirror) {
+            instance.codemirror.toTextArea();
+        }
+        instance = wp.codeEditor.initialize($textarea, settings);
+    }
+
+    function applyType(type) {
+        var isPhp = (type === 'php');
+
+        $('.wpat-code-help').each(function () {
+            this.hidden = (this.getAttribute('data-type') !== type);
+        });
+
+        var title = $type.find('option:selected').attr('data-box-title');
+        if (title) {
+            $('#wpat_snippet_code_box .hndle').first().text(title);
+        }
+
+        // single-use é só PHP: se estava marcado, cai pra "Em todo lugar" antes de
+        // desabilitar (radio disabled não é enviado no POST).
+        var $suInput = $singleUse.find('input');
+        if (!isPhp && $suInput.is(':checked')) {
+            $('input[name="wpat_snippet_scope"][value="everywhere"]').prop('checked', true);
+        }
+        $suInput.prop('disabled', !isPhp);
+        $singleUse.prop('hidden', !isPhp);
+    }
+
+    var current = $type.val() || 'php';
+    applyType(current);
+    initEditor(current);
+
+    $type.on('change', function () {
+        current = $(this).val() || 'php';
+        applyType(current);
+        initEditor(current);
+    });
+});
+JS;
+    }
+
+    /**
      * Hook save_post_wpat_snippet — salva o código (post_content) e metas.
      */
     public function save_metaboxes( $post_id, $post ) {
@@ -498,6 +1051,10 @@ class WPAT_Snippets {
         if ( ! current_user_can( 'manage_options' ) ) return;
         if ( empty( $_POST['wpat_snippet_metaboxes_nonce'] ) ) return;
         if ( ! wp_verify_nonce( $_POST['wpat_snippet_metaboxes_nonce'], 'wpat_snippet_metaboxes' ) ) return;
+        // Restringir Acesso ao Plugin. O load-post.php já barra o POST antes de
+        // chegar aqui; esta é a defesa em profundidade pra qualquer outro caminho
+        // que dispare save_post com o nosso nonce.
+        if ( ! $this->user_can_access_plugin() ) return;
 
         // O nonce é global ao CPT: quando o engine faz wp_update_post noutro
         // snippet DURANTE este request (demoção de single-use, auto-desativação),
@@ -506,11 +1063,22 @@ class WPAT_Snippets {
         // submeteu.
         if ( (int) ( $_POST['post_ID'] ?? 0 ) !== (int) $post_id ) return;
 
+        // 0. Tipo (whitelist). Ausente no POST = mantém o atual (que já cai em
+        // php quando a meta não existe).
+        $type = self::get_snippet_type( $post_id );
+        if ( isset( $_POST['wpat_snippet_type'] ) ) {
+            $posted_type = sanitize_key( wp_unslash( $_POST['wpat_snippet_type'] ) );
+            if ( in_array( $posted_type, self::get_valid_types(), true ) ) {
+                $type = $posted_type;
+            }
+        }
+
         // 1. Código da nossa metabox (substitui o que WP gravou em post_content).
         $code = isset( $_POST['wpat_snippet_code'] ) ? wp_unslash( $_POST['wpat_snippet_code'] ) : '';
 
-        // 2. Valida sintaxe.
-        $syntax_check = $this->validate_php_syntax( $code );
+        // 2. Valida sintaxe — só PHP. CSS/JS não passam por eval, então não há
+        // fatal a prevenir nem parser PHP que faça sentido aplicar.
+        $syntax_check = ( $type === self::TYPE_PHP ) ? $this->validate_php_syntax( $code ) : true;
 
         // Re-update do post — sempre persiste o code; se erro, força draft.
         remove_action( 'save_post_' . self::CPT, [ $this, 'save_metaboxes' ], 10 );
@@ -530,7 +1098,7 @@ class WPAT_Snippets {
         wp_update_post( $update );
         add_action( 'save_post_' . self::CPT, [ $this, 'save_metaboxes' ], 10, 2 );
 
-        // 3. Metas (escopo, prioridade).
+        // 3. Metas (tipo, escopo, prioridade).
         $valid_scopes = [
             self::SCOPE_EVERYWHERE,
             self::SCOPE_FRONTEND,
@@ -540,6 +1108,12 @@ class WPAT_Snippets {
         $scope = isset( $_POST['wpat_snippet_scope'] ) && in_array( $_POST['wpat_snippet_scope'], $valid_scopes, true )
             ? $_POST['wpat_snippet_scope']
             : self::SCOPE_EVERYWHERE;
+        // single-use só faz sentido pra PHP (CSS/JS são impressos em toda página).
+        // O edit screen já esconde a opção; aqui garante no servidor.
+        if ( $type !== self::TYPE_PHP && $scope === self::SCOPE_SINGLE_USE ) {
+            $scope = self::SCOPE_EVERYWHERE;
+        }
+        update_post_meta( $post_id, '_wpat_type', $type );
         update_post_meta( $post_id, '_wpat_scope', $scope );
 
         $priority = isset( $_POST['wpat_snippet_priority'] ) ? (int) $_POST['wpat_snippet_priority'] : 10;
@@ -660,13 +1234,9 @@ class WPAT_Snippets {
     }
 
     public function ajax_toggle_snippet() {
-        // Toggle inline vem da lista — usa nonce geral.
-        if ( ! check_ajax_referer( self::NONCE_LIST, 'nonce', false ) ) {
-            wp_send_json_error( [ 'message' => __( 'Nonce inválido.', 'wp-admin-toolkit' ) ], 403 );
-        }
-        if ( ! current_user_can( 'manage_options' ) ) {
-            wp_send_json_error( [ 'message' => __( 'Sem permissão.', 'wp-admin-toolkit' ) ], 403 );
-        }
+        // Toggle inline vem da lista — usa nonce geral (mesmas checagens do
+        // verify_request: nonce, manage_options e Restringir Acesso).
+        $this->verify_request();
 
         $id   = isset( $_POST['id'] ) ? (int) $_POST['id'] : 0;
         $post = get_post( $id );
@@ -680,6 +1250,9 @@ class WPAT_Snippets {
 
         if ( $new_status === 'publish' ) {
             delete_post_meta( $id, '_wpat_last_error' );
+            // Religar um single-use pela lista = "rodar de novo" (mesmo efeito de
+            // salvar no editor). Sem isto ele ficava ativo mas nunca executava.
+            delete_post_meta( $id, '_wpat_executed' );
         }
 
         wp_send_json_success( [ 'status' => $new_status ] );
@@ -716,6 +1289,7 @@ class WPAT_Snippets {
                 case 'activate':
                     wp_update_post( [ 'ID' => $snippet_id, 'post_status' => 'publish' ] );
                     delete_post_meta( $snippet_id, '_wpat_last_error' );
+                    delete_post_meta( $snippet_id, '_wpat_executed' ); // single-use roda de novo
                     break;
                 case 'deactivate':
                     wp_update_post( [ 'ID' => $snippet_id, 'post_status' => 'draft' ] );
@@ -736,6 +1310,10 @@ class WPAT_Snippets {
         }
         if ( ! current_user_can( 'manage_options' ) ) {
             wp_die( esc_html__( 'Sem permissão.', 'wp-admin-toolkit' ), 403 );
+        }
+        // wp_die (não JSON) porque o export é form POST com resposta de download.
+        if ( ! $this->user_can_access_plugin() ) {
+            wp_die( esc_html__( 'Sem acesso ao plugin.', 'wp-admin-toolkit' ), 403 );
         }
 
         $ids = ( isset( $_POST['ids'] ) && is_array( $_POST['ids'] ) )
@@ -766,8 +1344,12 @@ class WPAT_Snippets {
 
         foreach ( $snippets as $s ) {
             $tags = wp_get_post_terms( $s->ID, self::TAXONOMY, [ 'fields' => 'names' ] );
+            // "type" é campo novo do v2, mas o "version" do JSON continua 1: é
+            // aditivo, e o import trata ausência como php (arquivos antigos seguem
+            // válidos).
             $data['snippets'][] = [
                 'title'       => $s->post_title,
+                'type'        => self::get_snippet_type( $s->ID ),
                 'code'        => $s->post_content,
                 'description' => $s->post_excerpt,
                 'scope'       => get_post_meta( $s->ID, '_wpat_scope', true ) ?: self::SCOPE_EVERYWHERE,
@@ -789,12 +1371,8 @@ class WPAT_Snippets {
     }
 
     public function ajax_import_snippets() {
-        if ( ! check_ajax_referer( self::NONCE_LIST, 'nonce', false ) ) {
-            wp_send_json_error( [ 'message' => __( 'Nonce inválido.', 'wp-admin-toolkit' ) ], 403 );
-        }
-        if ( ! current_user_can( 'manage_options' ) ) {
-            wp_send_json_error( [ 'message' => __( 'Sem permissão.', 'wp-admin-toolkit' ) ], 403 );
-        }
+        // Nonce, manage_options e Restringir Acesso.
+        $this->verify_request();
 
         if ( empty( $_FILES['snippets_file']['tmp_name'] ) ) {
             wp_send_json_error( [ 'message' => __( 'Nenhum arquivo enviado.', 'wp-admin-toolkit' ) ] );
@@ -843,12 +1421,28 @@ class WPAT_Snippets {
                 continue;
             }
 
+            // Tipo: ausente (export de antes do v2) = php. Presente mas fora da
+            // whitelist = entrada ignorada — reinterpretar código de um tipo
+            // desconhecido como PHP (eval) seria pior que pular.
+            if ( ! isset( $entry['type'] ) ) {
+                $type = self::TYPE_PHP;
+            } elseif ( is_string( $entry['type'] ) && in_array( $entry['type'], self::get_valid_types(), true ) ) {
+                $type = $entry['type'];
+            } else {
+                $errors++;
+                continue;
+            }
+
             $title       = sanitize_text_field( $entry['title'] );
             $code        = (string) $entry['code'];
             $description = isset( $entry['description'] ) ? sanitize_textarea_field( $entry['description'] ) : '';
             $scope       = ( isset( $entry['scope'] ) && in_array( $entry['scope'], $valid_scopes, true ) )
                 ? $entry['scope']
                 : self::SCOPE_EVERYWHERE;
+            // single-use só existe pra PHP (mesma regra do save_metaboxes).
+            if ( $type !== self::TYPE_PHP && $scope === self::SCOPE_SINGLE_USE ) {
+                $scope = self::SCOPE_EVERYWHERE;
+            }
             $priority    = isset( $entry['priority'] ) ? (int) $entry['priority'] : 10;
             $tags        = ( isset( $entry['tags'] ) && is_array( $entry['tags'] ) )
                 ? array_map( 'sanitize_text_field', $entry['tags'] )
@@ -881,6 +1475,7 @@ class WPAT_Snippets {
                 continue;
             }
 
+            update_post_meta( $post_id, '_wpat_type', $type );
             update_post_meta( $post_id, '_wpat_scope', $scope );
             update_post_meta( $post_id, '_wpat_priority', max( 0, min( 999, $priority ) ) );
 

@@ -18,6 +18,17 @@ class WPAT_Core {
         }
         return self::$instance;
     }
+
+    /**
+     * Atalho estático da regra "Restringir Acesso ao Plugin" (Utilities) para os
+     * módulos aplicarem nos próprios endpoints AJAX e telas (Menu Editor, Snippets).
+     * Só chamar em tempo de request (handlers/hooks), nunca em construtores.
+     *
+     * @return bool
+     */
+    public static function user_can_access_plugin() {
+        return self::get_instance()->current_user_can_access_plugin();
+    }
     
     private function __construct() {
         $this->load_modules();
@@ -25,10 +36,14 @@ class WPAT_Core {
     }
     
     private function load_modules() {
+        // Logs primeiro: o handler de erros do PHP precisa entrar o mais cedo possível
+        // para capturar avisos disparados pelos outros módulos.
+        $this->modules['logs'] = new WPAT_System_Logs();
         $this->modules['admin_panel'] = new WPAT_Admin_Panel();
         $this->modules['menu_editor'] = new WPAT_Menu_Editor();
         $this->modules['utilities'] = new WPAT_Utilities();
         $this->modules['snippets'] = new WPAT_Snippets();
+        $this->modules['images'] = new WPAT_Image_Optimizer();
     }
     
     private function init_hooks() {
@@ -116,7 +131,7 @@ class WPAT_Core {
      *
      * @return bool
      */
-    private function current_user_can_access_plugin() {
+    public function current_user_can_access_plugin() {
         $utilities = get_option('wpat_utilities', []);
 
         if (empty($utilities['restrict_access_enabled'])) {
@@ -220,20 +235,64 @@ class WPAT_Core {
                     true
                 );
             }
+
+            // Aba Imagens — CSS/JS próprios (lote, progresso, log) só nesta aba.
+            if ($current_tab === 'images') {
+                wp_enqueue_style(
+                    'wpat-images',
+                    WPAT_URL . 'assets/css/images.css',
+                    ['wpat-admin'],
+                    $this->asset_version('assets/css/images.css')
+                );
+                wp_enqueue_script(
+                    'wpat-images',
+                    WPAT_URL . 'assets/js/images.js',
+                    ['jquery', 'wpat-admin'],
+                    $this->asset_version('assets/js/images.js'),
+                    true
+                );
+                wp_localize_script('wpat-images', 'wpatImages', WPAT_Image_Optimizer::get_js_config());
+            }
         }
 
-        // Edit screen nativo do CPT wpat_snippet — CodeMirror init inline.
+        // Edit screen nativo do CPT wpat_snippet — CodeMirror + seletor de tipo (php/css/js).
         if ($is_snippet_edit) {
-            $editor_settings = wp_enqueue_code_editor(['type' => 'application/x-httpd-php']);
-
-            if ($editor_settings !== false) {
-                // Init script inline — transforma a textarea da nossa metabox em CodeMirror.
-                $init_script = sprintf(
-                    "jQuery(function($){ if(typeof wp!=='undefined'&&wp.codeEditor){ wp.codeEditor.initialize($('#wpat_snippet_code'), %s); } });",
-                    wp_json_encode($editor_settings)
-                );
-                wp_add_inline_script('code-editor', $init_script);
+            // Uma chamada de wp_enqueue_code_editor por tipo: além de devolver as
+            // settings do tipo, cada chamada enfileira os linters que AQUELA versão
+            // do WP usa pra ele (os handles mudaram entre o WP 5.8 e o 7.x), então
+            // a troca de tipo ao vivo já encontra tudo carregado. PHP por último pra
+            // wp.codeEditor.defaultSettings terminar igual ao de antes (PHP).
+            $editor_mimes = [
+                'css' => 'text/css',
+                'js'  => 'text/javascript',
+                'php' => 'application/x-httpd-php',
+            ];
+            $editor_settings = [];
+            foreach ($editor_mimes as $snippet_type => $mime) {
+                $settings = wp_enqueue_code_editor(['type' => $mime]);
+                if ($settings === false) {
+                    // Usuário desligou o syntax highlighting no perfil: textarea pura.
+                    $editor_settings = [];
+                    break;
+                }
+                $editor_settings[$snippet_type] = $settings;
             }
+
+            // Handle sem src só pra carregar o script inline. Carrega mesmo sem
+            // CodeMirror: o seletor de tipo ainda alterna ajuda/título/single-use.
+            wp_register_script(
+                'wpat-snippet-edit',
+                false,
+                $editor_settings ? ['jquery', 'code-editor'] : ['jquery'],
+                WPAT_VERSION,
+                true
+            );
+            wp_enqueue_script('wpat-snippet-edit');
+            wp_add_inline_script(
+                'wpat-snippet-edit',
+                'window.wpatSnippetEditor = ' . wp_json_encode(['settings' => $editor_settings ?: null], JSON_HEX_TAG) . ";\n"
+                    . WPAT_Snippets::get_edit_screen_script()
+            );
         }
     }
 
@@ -281,9 +340,17 @@ class WPAT_Core {
                 'title' => __('Utilities', 'wp-admin-toolkit'),
                 'icon' => 'dashicons-admin-tools',
             ],
+            'images' => [
+                'title' => __('Imagens', 'wp-admin-toolkit'),
+                'icon' => 'dashicons-format-image',
+            ],
             'snippets' => [
                 'title' => __('Snippets', 'wp-admin-toolkit'),
                 'icon' => 'dashicons-editor-code',
+            ],
+            'logs' => [
+                'title' => __('Logs', 'wp-admin-toolkit'),
+                'icon' => 'dashicons-list-view',
             ],
         ];
         
@@ -294,6 +361,7 @@ class WPAT_Core {
             'admin_panel' => get_option('wpat_admin_panel', []),
             'menu_editor' => get_option($is_smart ? 'wpat_menu_editor_smart' : 'wpat_menu_editor', []),
             'utilities' => get_option('wpat_utilities', []),
+            'images' => WPAT_Image_Optimizer::get_options(),
         ];
         
         $wp_roles = wp_roles();
@@ -325,11 +393,11 @@ class WPAT_Core {
             wp_send_json_error(['message' => __('Módulo não especificado', 'wp-admin-toolkit')]);
         }
 
-        // Whitelist explícita: este endpoint genérico só salva admin_panel e utilities.
+        // Whitelist explícita: este endpoint genérico só salva admin_panel, utilities e images.
         // Sem isto, um module desconhecido caía no switch sem case, $sanitized ficava []
         // e update_option('wpat_<module>', []) ZERAVA options existentes (ex.:
         // wpat_menu_editor_smart) ou criava options-lixo.
-        $allowed_modules = ['admin_panel', 'utilities'];
+        $allowed_modules = ['admin_panel', 'utilities', 'images'];
         if (!in_array($module, $allowed_modules, true)) {
             if ($module === 'menu_editor') {
                 wp_send_json_error(['message' => __('Use o endpoint dedicado para salvar o Menu Editor.', 'wp-admin-toolkit')]);
@@ -356,11 +424,8 @@ class WPAT_Core {
                 
             case 'utilities':
                 $sanitized['svg_upload_enabled'] = !empty($settings['svg_upload_enabled']);
-                $sanitized['webp_conversion_enabled'] = !empty($settings['webp_conversion_enabled']);
-                $sanitized['webp_quality'] = min(100, max(1, absint($settings['webp_quality'] ?? 80)));
-                $sanitized['webp_keep_original'] = !empty($settings['webp_keep_original']);
-                $sanitized['webp_resize_enabled'] = !empty($settings['webp_resize_enabled']);
-                $sanitized['webp_max_dimension'] = min(4096, max(100, absint($settings['webp_max_dimension'] ?? 2048)));
+                // webp_* saíram: a conversão virou o módulo Imagens (wpat_images). As
+                // chaves antigas somem da option no próximo save desta aba.
                 $sanitized['hide_admin_nags'] = !empty($settings['hide_admin_nags']);
                 $sanitized['hide_nags_roles'] = array_map('sanitize_key', (array)($settings['hide_nags_roles'] ?? []));
 
@@ -393,6 +458,11 @@ class WPAT_Core {
                 }
                 break;
                 
+            case 'images':
+                // Sanitização vive no módulo (mesma regra usada na migração/defaults).
+                $sanitized = WPAT_Image_Optimizer::sanitize_options($settings);
+                break;
+
             case 'menu_editor':
                 // Menu editor changes go through ajax_save_menu which has its own sanitization.
                 // Generic save endpoint is not the correct path for menu_editor.

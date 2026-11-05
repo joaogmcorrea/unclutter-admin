@@ -30,12 +30,67 @@ if (!taxonomy_exists('wpat_snippet_tag')) {
     ]);
 }
 
+// Módulo Imagens: apagar os sidecars (.webp/.avif) ANTES do meta que os lista.
+// Os caminhos vêm do próprio meta (relativos ao uploads) e só é apagado o que for
+// exatamente "<arquivo do anexo>.webp|.avif" dentro da pasta de uploads — nunca o
+// original nem arquivo de outra origem. Lido em blocos por meta_id para não
+// carregar a biblioteca inteira na memória.
+$wpat_uploads = wp_get_upload_dir();
+$wpat_basedir = (!empty($wpat_uploads['basedir']) && empty($wpat_uploads['error'])) ? realpath($wpat_uploads['basedir']) : false;
+if ($wpat_basedir) {
+    $wpat_last_meta_id = 0;
+    do {
+        $wpat_rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT meta_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_id > %d ORDER BY meta_id ASC LIMIT 500",
+            '_wpat_img_optimized',
+            $wpat_last_meta_id
+        ));
+        foreach ($wpat_rows as $wpat_row) {
+            $wpat_last_meta_id = (int) $wpat_row->meta_id;
+            $wpat_meta = maybe_unserialize($wpat_row->meta_value);
+            if (!is_array($wpat_meta) || empty($wpat_meta['files']) || !is_array($wpat_meta['files'])) {
+                continue;
+            }
+            foreach ($wpat_meta['files'] as $wpat_rel => $wpat_entry) {
+                $wpat_rel = str_replace('\\', '/', (string) $wpat_rel);
+                if ($wpat_rel === '' || $wpat_rel[0] === '/' || strpos('/' . $wpat_rel . '/', '/../') !== false || !is_array($wpat_entry)) {
+                    continue;
+                }
+                foreach (['webp', 'avif'] as $wpat_ext) {
+                    if (empty($wpat_entry[$wpat_ext])) {
+                        continue; // 0 = nunca gravado (sem ganho, ignorado ou arquivo alheio)
+                    }
+                    $wpat_path = $wpat_basedir . '/' . $wpat_rel . '.' . $wpat_ext;
+                    $wpat_real = realpath($wpat_path);
+                    // Confere que continua dentro do uploads (symlinks) e que o nome é o do sidecar.
+                    if ($wpat_real && strpos($wpat_real, $wpat_basedir . DIRECTORY_SEPARATOR) === 0
+                        && basename($wpat_real) === basename($wpat_rel) . '.' . $wpat_ext) {
+                        @unlink($wpat_real);
+                    }
+                }
+            }
+        }
+    } while (count($wpat_rows) === 500);
+}
+delete_post_meta_by_key('_wpat_img_optimized');
+delete_post_meta_by_key('_wpat_img_exclude');
+
 // Remover opções
 delete_option('wpat_admin_panel');
 delete_option('wpat_menu_editor');
 delete_option('wpat_menu_editor_smart');
 delete_option('wpat_utilities');
 delete_option('wpat_smart_rename_enabled');
+delete_option('wpat_images');
+delete_option('wpat_images_log');
+delete_option('wpat_images_stats');
+
+// Módulo Logs: tabela própria + options + cron de retenção (espelha
+// WPAT_System_Logs::uninstall_cleanup(), já que o plugin não está carregado aqui).
+$wpdb->query("DROP TABLE IF EXISTS {$wpdb->prefix}wpat_logs");
+delete_option('wpat_logs');
+delete_option('wpat_logs_db_version');
+wp_clear_scheduled_hook('wpat_logs_purge');
 
 // Remover transients conhecidos
 delete_transient('wpat_admin_bar_nodes');
@@ -72,6 +127,12 @@ if (!is_wp_error($snippet_terms)) {
 // (TTL 60s, mas linger até serem lidos) e qualquer transient wpat_* futuro.
 $wpdb->query(
     "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\_transient\_wpat\_%' OR option_name LIKE '\_transient\_timeout\_wpat\_%'"
+);
+
+// Travas de execução dos snippets single-use (wpat_su_lock_<id>). Normalmente são
+// apagadas logo após a execução, mas um fatal no meio do eval pode deixar uma órfã.
+$wpdb->query(
+    "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'wpat\_su\_lock\_%'"
 );
 
 // Limpar cache

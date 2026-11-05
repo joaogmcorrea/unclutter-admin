@@ -48,6 +48,12 @@ if (!defined('ABSPATH')) {
                 case 'utilities':
                     include WPAT_PATH . 'templates/partials/utilities.php';
                     break;
+                case 'images':
+                    include WPAT_PATH . 'templates/partials/images.php';
+                    break;
+                case 'logs':
+                    include WPAT_PATH . 'templates/partials/logs.php';
+                    break;
                 case 'snippets':
                     include WPAT_PATH . 'templates/partials/snippets.php';
                     break;

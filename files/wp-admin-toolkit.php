@@ -3,7 +3,7 @@
  * Plugin Name: WP Admin Toolkit
  * Plugin URI: https://joaocorrea.design
  * Description: Ferramenta unificada para customização do painel administrativo do WordPress.
- * Version: 0.7.1
+ * Version: 0.8.0
  * Author: João Correa
  * Author URI: https://joaocorrea.design
  * License: GPL v2 or later
@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('WPAT_VERSION', '0.7.1');
+define('WPAT_VERSION', '0.8.0');
 define('WPAT_FILE', __FILE__);
 define('WPAT_PATH', plugin_dir_path(__FILE__));
 define('WPAT_URL', plugin_dir_url(__FILE__));
@@ -69,11 +69,6 @@ register_activation_hook(__FILE__, function() {
         ],
         'utilities' => [
             'svg_upload_enabled' => false,
-            'webp_conversion_enabled' => false,
-            'webp_quality' => 80,
-            'webp_keep_original' => false,
-            'webp_resize_enabled' => false,
-            'webp_max_dimension' => 2048,
             'hide_admin_nags' => false,
             'hide_nags_roles' => [],
             'disable_comments_enabled' => false,
@@ -84,6 +79,10 @@ register_activation_hook(__FILE__, function() {
             'restrict_access_only_current_user' => false,
             'restrict_access_user_id' => 0,
         ],
+        // Calculado aqui (antes do loop criar wpat_utilities): numa reativação de
+        // instalação antiga, migra a "Conversão para WebP" do Utilities. Também
+        // detecta suporte a AVIF para o default de formatos.
+        'images' => WPAT_Image_Optimizer::build_initial_options(),
     ];
 
     foreach ($defaults as $key => $value) {
@@ -97,6 +96,8 @@ register_activation_hook(__FILE__, function() {
 
 register_deactivation_hook(__FILE__, function() {
     flush_rewrite_rules();
+    // Cron diário de retenção do módulo Logs — reagendado sozinho ao reativar.
+    wp_clear_scheduled_hook('wpat_logs_purge');
 });
 
 add_action('plugins_loaded', 'wpat_init');

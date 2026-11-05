@@ -1,7 +1,9 @@
 <?php
 /**
  * Módulo Utilities
- * Gerencia: SVG Upload, WebP Conversion, Hide Admin Nags
+ * Gerencia: SVG Upload, Hide Admin Nags, Comentários, Busca, Login customizado,
+ * Restrição de acesso. (A conversão para WebP virou o módulo Imagens —
+ * WPAT_Image_Optimizer.)
  */
 
 if (!defined('ABSPATH')) {
@@ -24,15 +26,6 @@ class WPAT_Utilities {
             add_filter('upload_mimes', [$this, 'allow_svg_upload']);
             add_filter('wp_check_filetype_and_ext', [$this, 'check_svg_filetype'], 10, 4);
             add_filter('wp_handle_upload_prefilter', [$this, 'sanitize_svg_content']);
-        }
-
-        // WebP Conversion
-        if (!empty($this->options['webp_conversion_enabled'])) {
-            // Desativar big_image_size_threshold se vamos redimensionar nós mesmos
-            if (!empty($this->options['webp_resize_enabled'])) {
-                add_filter('big_image_size_threshold', '__return_false');
-            }
-            add_filter('wp_handle_upload', [$this, 'convert_to_webp']);
         }
 
         // Hide Admin Nags (com verificação de role)
@@ -93,12 +86,25 @@ class WPAT_Utilities {
         // casava no consumidor hide_menu_items() — a página Comentários jamais era
         // ocultada e o próximo save do Menu Editor ainda transformava a entrada
         // em lixo.
-        if (array_key_exists('edit-comments.php', $menu_opts['hidden_items'])) {
-            return; // já tá oculto
+        $changed = false;
+
+        // O Menu Editor só aplica customizações com enabled = 1. O save do editor
+        // grava 1, mas a ativação do plugin cria a option com enabled = false — num
+        // site onde o Menu Editor nunca foi salvo, o item oculto ficava gravado e
+        // a página Comentários continuava no menu.
+        if (empty($menu_opts['enabled'])) {
+            $menu_opts['enabled'] = 1;
+            $changed = true;
         }
 
-        $menu_opts['hidden_items']['edit-comments.php'] = [];
-        update_option($option_key, $menu_opts);
+        if (!array_key_exists('edit-comments.php', $menu_opts['hidden_items'])) {
+            $menu_opts['hidden_items']['edit-comments.php'] = [];
+            $changed = true;
+        }
+
+        if ($changed) {
+            update_option($option_key, $menu_opts);
+        }
     }
     
     /**
@@ -166,65 +172,34 @@ class WPAT_Utilities {
             return $file;
         }
 
-        // Tags perigosas para remover
-        $dangerous_tags = ['script', 'iframe', 'object', 'embed', 'foreignObject', 'applet', 'meta', 'link', 'style'];
-        
-        // Converter NodeList para array ANTES de iterar (evita problemas com live collection)
-        $all_elements = iterator_to_array($dom->getElementsByTagName('*'));
-        
-        foreach ($all_elements as $element) {
-            // Verificar se o elemento ainda está no DOM (pode ter sido removido como filho)
-            if (!$element->parentNode) {
-                continue;
-            }
-            
-            if (in_array(strtolower($element->tagName), $dangerous_tags)) {
-                $element->parentNode->removeChild($element);
-                continue;
-            }
+        // ALLOWLIST (v0.8): só passam elementos/atributos SVG conhecidos. A blocklist
+        // anterior teve 3 bypasses (xlink:href namespaced, <x:script> com prefixo,
+        // "java&#9;script:"); com allowlist, qualquer coisa desconhecida cai fora.
+        $root = $dom->documentElement;
+        if (!$root || $root->localName !== 'svg' || !$this->is_svg_namespace($root->namespaceURI)) {
+            libxml_clear_errors();
+            libxml_use_internal_errors($libxml_previous_state);
+            $file['error'] = __('O arquivo não é um SVG válido (elemento raiz <svg> ausente).', 'wp-admin-toolkit');
+            return $file;
+        }
 
-            // Atributos perigosos para verificar
-            if ($element->hasAttributes()) {
-                // Coletamos os NÓS de atributo (DOMAttr), não os nomes: atributos
-                // com namespace (ex.: xlink:href) têm $attr->name == "href", e
-                // removeAttribute('href') NÃO remove um atributo namespaced —
-                // deixaria passar o vetor de XSS mais comum em SVG
-                // (<a xlink:href="javascript:...">). removeAttributeNode remove o nó
-                // real independentemente de namespace.
-                $attrs_to_remove = [];
-
-                foreach ($element->attributes as $attr) {
-                    // localName ignora o prefixo de namespace (href, não xlink:href).
-                    $attr_name  = strtolower($attr->localName);
-                    $attr_value = strtolower(trim($attr->value));
-
-                    // Remover event handlers (on*)
-                    if (strpos($attr_name, 'on') === 0) {
-                        $attrs_to_remove[] = $attr;
-                        continue;
-                    }
-
-                    // Remover URLs maliciosas em href, xlink:href, src, etc.
-                    if (in_array($attr_name, ['href', 'src', 'data', 'formaction'], true)) {
-                        if (preg_match('/^\s*(javascript|data|vbscript|mhtml):/i', $attr_value)) {
-                            $attrs_to_remove[] = $attr;
-                            continue;
-                        }
-                    }
-
-                    // Verificar valores que contêm protocolos perigosos
-                    if (preg_match('/(javascript|vbscript|mhtml):/i', $attr_value)) {
-                        $attrs_to_remove[] = $attr;
-                    }
-                }
-
-                // Remover atributos marcados (por nó — cobre namespaced).
-                foreach ($attrs_to_remove as $attr_node) {
-                    $element->removeAttributeNode($attr_node);
-                }
+        // DOCTYPE fora: entidades internas declaradas no DTD (<!ENTITY x "<script>...">)
+        // são expandidas pelo navegador e não aparecem como elementos no DOM do PHP.
+        if ($dom->doctype) {
+            $dom->removeChild($dom->doctype);
+        }
+        // Nós de nível de documento (ex.: a processing instruction xml-stylesheet, que pode carregar XSLT).
+        foreach (iterator_to_array($dom->childNodes) as $node) {
+            if ($node !== $root) {
+                $dom->removeChild($node);
             }
         }
-        
+
+        // A raiz também tem atributos (ex.: <svg onload=...>) — sanitize_svg_node só
+        // trata os filhos.
+        $this->sanitize_svg_attributes($root, 'svg');
+        $this->sanitize_svg_node($root);
+
         // Salvar SVG limpo
         $cleaned_content = $dom->saveXML();
         file_put_contents($file_path, $cleaned_content);
@@ -235,87 +210,187 @@ class WPAT_Utilities {
         return $file;
     }
     
-    /**
-     * Converte imagens para WebP no upload
-     * CORREÇÃO: Try/Catch adicionado para proteção de memória
-     * NOVO: Redimensionamento opcional por aresta longa
-     */
-    public function convert_to_webp($upload) {
-        if (!in_array($upload['type'], ['image/jpeg', 'image/png', 'image/gif'])) {
-            return $upload;
-        }
-        
-        if (!extension_loaded('imagick') && !extension_loaded('gd')) {
-            return $upload;
-        }
+    // ============================================================
+    // SVG — sanitização por allowlist
+    // ============================================================
 
-        // Proteção contra estouro de memória ou erros de biblioteca
-        try {
-            $file_path = $upload['file'];
-            
-            // Verificação básica de existência
-            if (!file_exists($file_path)) {
-                return $upload;
-            }
+    /** Elementos SVG permitidos (localName em minúsculas). Fora: script, style
+     *  externo, foreignObject, animate/set (podem reescrever href p/ javascript:),
+     *  feImage, iframe, metadata e qualquer coisa fora do namespace SVG. */
+    private static $svg_allowed_elements = [
+        'svg', 'g', 'defs', 'symbol', 'use', 'switch', 'view', 'title', 'desc', 'a',
+        'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon',
+        'text', 'tspan', 'textpath', 'image', 'marker', 'pattern', 'mask', 'clippath',
+        'lineargradient', 'radialgradient', 'stop', 'style',
+        'filter', 'feblend', 'fecolormatrix', 'fecomponenttransfer', 'fecomposite',
+        'feconvolvematrix', 'fediffuselighting', 'fedisplacementmap', 'fedistantlight',
+        'fedropshadow', 'feflood', 'fefunca', 'fefuncb', 'fefuncg', 'fefuncr',
+        'fegaussianblur', 'femerge', 'femergenode', 'femorphology', 'feoffset',
+        'fepointlight', 'fespecularlighting', 'fespotlight', 'fetile', 'feturbulence',
+    ];
 
-            $image_editor = wp_get_image_editor($file_path);
-            
-            if (is_wp_error($image_editor)) {
-                return $upload;
-            }
-            
-            // Redimensionar por aresta longa (se ativado)
-            if (!empty($this->options['webp_resize_enabled'])) {
-                $max_dimension = intval($this->options['webp_max_dimension'] ?? 2048);
-                $max_dimension = max(100, min(4096, $max_dimension)); // Clamp entre 100-4096
-                
-                $size = $image_editor->get_size();
-                
-                // Só redimensiona se a imagem for maior que o limite
-                if ($size['width'] > $max_dimension || $size['height'] > $max_dimension) {
-                    // Passando o mesmo valor para width e height com crop=false
-                    // O WP redimensiona baseando-se na aresta mais longa
-                    $image_editor->resize($max_dimension, $max_dimension, false);
-                }
-            }
-            
-            // Definir qualidade
-            $quality = $this->options['webp_quality'] ?? 80;
-            $image_editor->set_quality($quality);
-            
-            // Gerar caminho do WebP
-            $file_info = pathinfo($file_path);
-            $dirname = $file_info['dirname'];
-            $filename = $file_info['filename'];
-            $new_filename = wp_unique_filename($dirname, $filename . '.webp');
-            $new_file_path = $dirname . '/' . $new_filename;
-            
-            // Salvar como WebP
-            $saved_image = $image_editor->save($new_file_path, 'image/webp');
-            
-            if (!is_wp_error($saved_image) && file_exists($saved_image['path'])) {
-                // Atualizar dados do upload
-                $upload['file'] = $saved_image['path'];
-                $upload['url'] = str_replace(basename($upload['url']), basename($saved_image['path']), $upload['url']);
-                $upload['type'] = 'image/webp';
-                
-                // Deletar original se configurado
-                if (empty($this->options['webp_keep_original'])) {
-                    unlink($file_path);
-                }
-            }
-        } catch (Exception $e) {
-            // Em caso de erro, silencia e mantém a imagem original
-            // Opcional: error_log('WebP Conversion Error: ' . $e->getMessage());
-            return $upload;
-        } catch (Throwable $t) {
-            // Captura erros fatais no PHP 7+
-            return $upload;
-        }
-        
-        return $upload;
+    /** Atributos permitidos (localName em minúsculas), sem namespace ou xml:/xlink:.
+     *  data-* e aria-* também passam (ver is_allowed_svg_attribute). */
+    private static $svg_allowed_attributes = [
+        'id', 'class', 'style', 'lang', 'role', 'focusable', 'version', 'space', 'href', 'title', 'target',
+        'x', 'y', 'x1', 'x2', 'y1', 'y2', 'cx', 'cy', 'r', 'rx', 'ry', 'fx', 'fy', 'fr', 'z',
+        'width', 'height', 'd', 'points', 'transform', 'transform-origin', 'viewbox', 'preserveaspectratio',
+        'fill', 'fill-opacity', 'fill-rule', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin',
+        'stroke-miterlimit', 'stroke-dasharray', 'stroke-dashoffset', 'stroke-opacity', 'opacity',
+        'color', 'display', 'visibility', 'overflow', 'clip-path', 'clip-rule', 'clippathunits',
+        'mask', 'maskunits', 'maskcontentunits', 'filter', 'filterunits', 'primitiveunits',
+        'gradientunits', 'gradienttransform', 'spreadmethod', 'offset', 'stop-color', 'stop-opacity',
+        'patternunits', 'patterncontentunits', 'patterntransform', 'markerwidth', 'markerheight',
+        'markerunits', 'refx', 'refy', 'orient', 'marker-start', 'marker-mid', 'marker-end',
+        'font-family', 'font-size', 'font-weight', 'font-style', 'font-variant', 'font-stretch',
+        'text-anchor', 'dominant-baseline', 'alignment-baseline', 'baseline-shift', 'letter-spacing',
+        'word-spacing', 'text-decoration', 'writing-mode', 'dx', 'dy', 'rotate', 'textlength',
+        'lengthadjust', 'startoffset', 'method', 'spacing', 'side',
+        'enable-background', 'isolation', 'mix-blend-mode', 'shape-rendering', 'image-rendering',
+        'text-rendering', 'color-interpolation', 'color-interpolation-filters', 'vector-effect',
+        'paint-order', 'flood-color', 'flood-opacity', 'lighting-color',
+        'in', 'in2', 'result', 'stddeviation', 'mode', 'type', 'values', 'tablevalues', 'slope',
+        'intercept', 'amplitude', 'exponent', 'operator', 'k1', 'k2', 'k3', 'k4', 'scale',
+        'xchannelselector', 'ychannelselector', 'basefrequency', 'numoctaves', 'seed', 'stitchtiles',
+        'radius', 'edgemode', 'kernelmatrix', 'kernelunitlength', 'order', 'divisor', 'bias',
+        'targetx', 'targety', 'preservealpha', 'surfacescale', 'diffuseconstant', 'specularconstant',
+        'specularexponent', 'azimuth', 'elevation', 'pointsatx', 'pointsaty', 'pointsatz',
+        'limitingconeangle', 'systemlanguage',
+    ];
+
+    private function is_svg_namespace($ns) {
+        // Aceita SVG sem xmlns (namespace nulo): o navegador não o interpreta como SVG
+        // ativo quando servido como image/svg+xml, e os nomes continuam na allowlist.
+        return $ns === 'http://www.w3.org/2000/svg' || $ns === null || $ns === '';
     }
-    
+
+    /**
+     * Percorre a árvore removendo tudo que não está na allowlist.
+     * Comentários, PIs e referências de entidade também saem.
+     */
+    private function sanitize_svg_node(DOMNode $node) {
+        foreach (iterator_to_array($node->childNodes) as $child) {
+            switch ($child->nodeType) {
+                case XML_ELEMENT_NODE:
+                    $name = strtolower($child->localName);
+                    if (!$this->is_svg_namespace($child->namespaceURI)
+                        || !in_array($name, self::$svg_allowed_elements, true)) {
+                        $node->removeChild($child);
+                        break;
+                    }
+                    $this->sanitize_svg_attributes($child, $name);
+                    if ($name === 'style') {
+                        // <style>: mantém (exports do Illustrator dependem de classes .st0)
+                        // mas só com o CSS sanitizado, como texto puro.
+                        $css = $this->sanitize_svg_css($child->textContent);
+                        while ($child->firstChild) {
+                            $child->removeChild($child->firstChild);
+                        }
+                        $child->appendChild($child->ownerDocument->createTextNode($css));
+                        break;
+                    }
+                    $this->sanitize_svg_node($child);
+                    break;
+
+                case XML_TEXT_NODE:
+                case XML_CDATA_SECTION_NODE:
+                    break; // texto é inerte fora de <style>/<script> (script já não passa)
+
+                default:
+                    // Comentários, processing instructions, entity refs etc.
+                    $node->removeChild($child);
+            }
+        }
+    }
+
+    private function sanitize_svg_attributes(DOMElement $element, $element_name) {
+        $to_remove = [];
+
+        foreach (iterator_to_array($element->attributes) as $attr) {
+            $ns   = $attr->namespaceURI;
+            $name = strtolower($attr->localName);
+
+            // Namespaces aceitos: nenhum, xlink (href/title) e xml (space/lang).
+            $ns_ok = ($ns === null || $ns === '')
+                || ($ns === 'http://www.w3.org/1999/xlink' && in_array($name, ['href', 'title'], true))
+                || ($ns === 'http://www.w3.org/XML/1998/namespace' && in_array($name, ['space', 'lang'], true));
+
+            $name_ok = in_array($name, self::$svg_allowed_attributes, true)
+                || strpos($name, 'data-') === 0
+                || strpos($name, 'aria-') === 0;
+
+            if (!$ns_ok || !$name_ok) {
+                $to_remove[] = $attr;
+                continue;
+            }
+
+            if ($name === 'href' && !$this->is_safe_svg_href($element_name, $attr->value)) {
+                $to_remove[] = $attr;
+                continue;
+            }
+
+            if ($name === 'style') {
+                $attr->value = $this->sanitize_svg_css($attr->value);
+                continue;
+            }
+
+            // Cinto de segurança: qualquer valor com esquema executável sai, mesmo em
+            // atributo permitido (ex.: fill="url(javascript:...)").
+            $compact = strtolower(preg_replace('/[\x00-\x20\x7f]+/', '', $attr->value));
+            if (preg_match('/(javascript|vbscript|livescript|mhtml):/', $compact)) {
+                $to_remove[] = $attr;
+            }
+        }
+
+        // removeAttributeNode remove o nó real, inclusive atributos com namespace.
+        foreach ($to_remove as $attr) {
+            $element->removeAttributeNode($attr);
+        }
+    }
+
+    /**
+     * href/xlink:href: <a> aceita http(s), mailto, relativo e #âncora; <image> aceita
+     * #id ou data: de imagem raster; o resto (use, gradientes, pattern, textPath,
+     * filter) só referência local #id — evita carregar documentos externos.
+     */
+    private function is_safe_svg_href($element_name, $value) {
+        // O parser de URL do navegador ignora TAB/LF/CR e espaços nas pontas.
+        $v = preg_replace('/[\x00-\x20\x7f]+/', '', $value);
+
+        if ($v === '' || $v[0] === '#') {
+            return true;
+        }
+        if ($element_name === 'image') {
+            return (bool) preg_match('#^data:image/(png|jpe?g|gif|webp);base64,[a-z0-9+/=]+$#i', $v);
+        }
+        if ($element_name === 'a') {
+            if (preg_match('/^([a-z][a-z0-9+.\-]*):/i', $v, $m)) {
+                return in_array(strtolower($m[1]), ['http', 'https', 'mailto'], true);
+            }
+            return true; // relativo, sem esquema
+        }
+        return false;
+    }
+
+    /**
+     * CSS de style="" e <style>: remove @import, url() que não seja #referência
+     * local, construções executáveis legadas e "<" (impede fechar a tag se o SVG
+     * for embutido inline num HTML).
+     */
+    private function sanitize_svg_css($css) {
+        $css = str_replace('<', '', (string) $css);
+        $css = preg_replace('/@import[^;]*;?/i', '', $css);
+        $css = preg_replace_callback('/url\s*\(\s*([\'"]?)(.*?)\1\s*\)/is', function ($m) {
+            $target = preg_replace('/[\x00-\x20\x7f]+/', '', $m[2]);
+            return (strpos($target, '#') === 0) ? 'url(' . $target . ')' : 'none';
+        }, $css);
+        $compact = strtolower(preg_replace('/[\x00-\x20\x7f\\\\]+/', '', $css));
+        if (preg_match('/(expression\(|javascript:|vbscript:|-moz-binding|behavior:)/', $compact)) {
+            return '';
+        }
+        return $css;
+    }
+
     /**
      * Oculta admin notices baseado em user roles
      */

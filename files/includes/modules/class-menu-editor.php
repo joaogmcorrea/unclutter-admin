@@ -19,6 +19,13 @@ class WPAT_Menu_Editor {
     // items no lugar escolhido pelo usuário (o slug real difere do id).
     private $custom_item_slugs = [];
 
+    // Mapa inverso pela IDENTIDADE da entrada em $menu: id HTML ($menu[5],
+    // 'menu-custom-<id>') => id do custom item. O slug real não serve pra isso:
+    // um custom link que aponta pra uma página que já está no menu (ex.: edit.php)
+    // tem o MESMO slug do item nativo, e a reordenação por slug achava um no lugar
+    // do outro (o custom link sumia). Ver get_menu_item_ref().
+    private $custom_item_refs = [];
+
     // Estrutura predefinida do Smart Renaming
     private $smart_rename_structure = [
         'loja' => [
@@ -125,7 +132,14 @@ class WPAT_Menu_Editor {
 
         $captured = [];
 
-        foreach ($menu as $position => $item) {
+        // O WP só ordena $menu (uksort + strnatcasecmp) DEPOIS do hook admin_menu, e o
+        // core insere Posts/Páginas depois de Comentários. Sem ordenar aqui o editor
+        // mostrava Dashboard, Mídia, Comentários, Posts, Páginas — e o primeiro
+        // auto-save no modo flat gravava essa ordem errada no sidebar real.
+        $sorted_menu = $menu;
+        uksort($sorted_menu, 'strnatcasecmp');
+
+        foreach ($sorted_menu as $position => $item) {
             $classes = isset($item[4]) ? $item[4] : '';
             $is_separator = (
                 strpos($classes, 'wp-menu-separator') !== false
@@ -261,45 +275,126 @@ class WPAT_Menu_Editor {
     }
 
     /**
-     * Modo flat (Smart Renaming OFF): reordena $menu segundo a lista de slugs em $menu_order.
-     * Items não listados ficam ao final preservando ordem original. Separators nativos do WP
-     * são preservados se aparecerem na lista (são parte da ordem do usuário).
+     * Separator nativo do WP (separator1/2/last, separator-woocommerce...). Detecção
+     * pela classe em $menu[4]: o slug NÃO é vazio, então checar título/slug vazio não basta.
+     */
+    private function is_native_separator($menu_item) {
+        $classes = isset($menu_item[4]) ? (string) $menu_item[4] : '';
+        return strpos($classes, 'wp-menu-separator') !== false;
+    }
+
+    /**
+     * Referência de uma entrada de $menu no vocabulário das options do editor
+     * (menu_order / groups[].items): o id do custom item (custom_<ts>) quando a entrada
+     * foi criada por add_custom_items, ou o slug ($menu[2]) para todo o resto.
+     *
+     * Identificar custom items pelo id HTML ($menu[5]) e não pelo slug evita colisão:
+     * um custom link para "edit.php" tem o mesmo slug do item Posts nativo.
+     */
+    private function get_menu_item_ref($menu_item) {
+        $html_id = isset($menu_item[5]) ? (string) $menu_item[5] : '';
+        if ($html_id !== '' && isset($this->custom_item_refs[$html_id])) {
+            return $this->custom_item_refs[$html_id];
+        }
+        return isset($menu_item[2]) ? (string) $menu_item[2] : '';
+    }
+
+    /**
+     * Entrada que não representa item real: vazia (sem título e sem slug) ou slug phantom
+     * de captura antiga. Separators nativos são tratados à parte (is_native_separator).
+     */
+    private function is_discardable_menu_entry($menu_item) {
+        if (!isset($menu_item[2])) return true;
+        if (empty($menu_item[0]) && empty($menu_item[2])) return true;
+        return $this->is_phantom_separator_slug($menu_item[2]) && !$this->is_native_separator($menu_item);
+    }
+
+    /**
+     * Modo flat (Smart Renaming OFF): reordena $menu segundo a lista de refs em $menu_order.
+     * Itens não listados (ex.: plugin novo) vão pro fim, na ordem visual do WP.
+     *
+     * Separators nativos: o editor não os mostra nem os salva em menu_order, então eles são
+     * re-inseridos "ancorados" ao item que os precede na ordem visual do WP — depois de
+     * colocar o item X, se no menu original X era seguido por um separator, ele vai logo
+     * após X. Assim o separator acompanha o item quando o usuário o arrasta. Antes eles
+     * eram descartados e o menu flat ficava sem nenhum separator após o primeiro save.
      */
     private function apply_flat_order($menu_order) {
         global $menu;
 
+        if (empty($menu) || !is_array($menu)) {
+            return;
+        }
+
+        // $menu ainda NÃO está ordenado neste hook (o WP faz uksort + strnatcasecmp só
+        // depois do admin_menu, e o core insere Posts/Páginas depois de Comentários).
+        // "Ordem original" = cópia ordenada do mesmo jeito que o WP vai ordenar.
+        $sorted = $menu;
+        uksort($sorted, 'strnatcasecmp');
+
+        // 1. Índice ref => entrada (primeira ocorrência) e âncora de cada separator.
+        //    A âncora é o último item NÃO-separator visto antes dele. Como hide_menu_items
+        //    já removeu os itens ocultos de $menu, um separator que vinha depois de um item
+        //    oculto ancora no item visível anterior — e dois separators que ficaram
+        //    encostados (itens entre eles ocultos) disputam a mesma âncora: só o primeiro
+        //    fica, então não empilham. Separator sem item antes (início do menu) é descartado.
+        $by_ref = [];
+        $separator_after = []; // ref do item âncora => entrada do separator
+        $prev_ref = null;
+        foreach ($sorted as $menu_item) {
+            if ($this->is_native_separator($menu_item)) {
+                if ($prev_ref !== null && !isset($separator_after[$prev_ref])) {
+                    $separator_after[$prev_ref] = $menu_item;
+                }
+                continue;
+            }
+            if ($this->is_discardable_menu_entry($menu_item)) continue;
+
+            $ref = $this->get_menu_item_ref($menu_item);
+            // Slug duplicado (dois plugins com o mesmo slug): só a 1ª ocorrência entra
+            // (o editor também só consegue listar/salvar uma). A âncora vale pra ela.
+            if (!isset($by_ref[$ref])) {
+                $by_ref[$ref] = $menu_item;
+            }
+            $prev_ref = $ref;
+        }
+
+        // 2. Ordem final dos itens (sem separators): primeiro a ordem salva, depois o resto.
+        $ordered_refs = [];
+        $used = [];
+        foreach ((array) $menu_order as $ref) {
+            $ref = (string) $ref;
+            if ($this->is_phantom_separator_slug($ref)) continue;
+            if (!isset($by_ref[$ref]) || isset($used[$ref])) continue;
+            $ordered_refs[] = $ref;
+            $used[$ref] = true;
+        }
+        foreach ($by_ref as $ref => $menu_item) {
+            if (isset($used[$ref])) continue;
+            $ordered_refs[] = $ref;
+            $used[$ref] = true;
+        }
+
+        // 3. Monta o menu intercalando os separators ancorados. Por construção:
+        //    - separator só entra logo DEPOIS de um item → nunca no início, nunca dois seguidos;
+        //    - cada separator tem no máximo uma âncora e cada ref aparece uma vez → nunca duplica.
+        //    Só o fim precisa de poda. (O WP também limpa separators adjacentes depois do
+        //    hook, mas só os que ficam adjacentes após o filtro de capability — não
+        //    dependemos disso.)
         $new_menu = [];
         $position = 0;
-        $used = [];
-
-        foreach ($menu_order as $slug) {
-            if ($this->is_phantom_separator_slug($slug)) continue;
-            // Custom items entram em menu_order pelo id (ex.: custom_123); traduz
-            // pro slug real que add_custom_items gravou em $menu.
-            if (isset($this->custom_item_slugs[$slug])) {
-                $slug = $this->custom_item_slugs[$slug];
-            }
-            foreach ($menu as $menu_item) {
-                if (isset($menu_item[2]) && $menu_item[2] === $slug && !in_array($slug, $used, true)) {
-                    $new_menu[$position++] = $menu_item;
-                    $used[] = $slug;
-                    break;
-                }
+        foreach ($ordered_refs as $ref) {
+            $new_menu[$position++] = $by_ref[$ref];
+            if (isset($separator_after[$ref])) {
+                $new_menu[$position++] = $separator_after[$ref];
             }
         }
 
-        // Apêndice: itens em $menu que não estavam na ordem salva (ex: plugin novo). Preserva ordem original.
-        foreach ($menu as $menu_item) {
-            if (!isset($menu_item[2])) continue;
-            if (in_array($menu_item[2], $used, true)) continue;
-            if (empty($menu_item[0]) && empty($menu_item[2])) continue;
-            // Descarta separators nativos do WP (separator1/2/last): sanitize_menu_order
-            // os remove da ordem salva, então cairiam TODOS aqui empilhados no fim do
-            // sidebar. Detecção pela classe (o slug não é vazio).
-            $classes = isset($menu_item[4]) ? $menu_item[4] : '';
-            if (strpos($classes, 'wp-menu-separator') !== false) continue;
-            if ($this->is_phantom_separator_slug($menu_item[2])) continue;
-            $new_menu[$position++] = $menu_item;
+        // Nunca terminar com separator (ex.: o último item da ordem era âncora).
+        while (!empty($new_menu)) {
+            $last_key = array_key_last($new_menu);
+            if (!$this->is_native_separator($new_menu[$last_key])) break;
+            unset($new_menu[$last_key]);
         }
 
         $menu = $new_menu;
@@ -315,14 +410,17 @@ class WPAT_Menu_Editor {
             return;
         }
         
-        // Encontrar a maior posição usada
+        // Encontrar a maior posição usada. Cast pra int: plugins registram posições
+        // decimais ('26.1234'); somar 1 a uma string decimal gera float e usar float
+        // como chave de array emite deprecation no PHP 8.1+ ("loses precision").
         $max_position = 0;
         foreach ($menu as $position => $item) {
-            if ($position > $max_position) {
-                $max_position = $position;
+            $numeric_position = (int) floor((float) $position);
+            if ($numeric_position > $max_position) {
+                $max_position = $numeric_position;
             }
         }
-        
+
         $position = $max_position + 1;
         
         // Armazenar links externos para redirecionamento
@@ -370,6 +468,8 @@ class WPAT_Menu_Editor {
             // outra coisa (wpat-ext-... ou a URL). Sem o mapa, a reordenação nunca
             // encontrava o item e ele caía sempre no fim do menu.
             $this->custom_item_slugs[$item_id] = $menu_slug;
+            $html_id = 'menu-custom-' . sanitize_html_class($item_id);
+            $this->custom_item_refs[$html_id] = $item_id;
 
             // Capability 'read': custom items são links (frequentemente client-facing).
             // A EXIBIÇÃO já é escopada por apply_to_roles em should_apply_customizations
@@ -382,7 +482,7 @@ class WPAT_Menu_Editor {
                 $menu_slug,                                        // [2] Slug/URL
                 $item['title'],                                    // [3] Page title
                 'menu-top menu-custom-item',                       // [4] Classes
-                'menu-custom-' . sanitize_html_class($item_id),    // [5] ID
+                $html_id,                                          // [5] ID (vira o id do <li>; admin-menu-groups.js acha o item por ele)
                 $icon,                                             // [6] Ícone
             ];
 
@@ -527,55 +627,77 @@ class WPAT_Menu_Editor {
     private function apply_group_structure($groups) {
         global $menu;
 
+        if (empty($menu) || !is_array($menu)) {
+            return;
+        }
+
         $new_menu = [];
         $position = 0;
-        $used_items = [];
+        $used_items = []; // ref => true
 
-        // Custom items no modo grouped guardam o grupo em custom_items[].group.
-        // Monta group_id => [slugs reais] pra injetar cada um no seu grupo.
-        $custom_by_group = [];
-        foreach (($this->options['custom_items'] ?? []) as $ci) {
-            $ci_id = $ci['id'] ?? '';
-            $ci_group = $ci['group'] ?? '';
-            if ($ci_id !== '' && $ci_group !== '' && isset($this->custom_item_slugs[$ci_id])) {
-                $custom_by_group[$ci_group][] = $this->custom_item_slugs[$ci_id];
+        // Índice ref => entrada de $menu, na ordem visual do WP ($menu ainda não está
+        // ordenado neste hook). ref = id do custom item (custom_<ts>) ou slug — o mesmo
+        // vocabulário de groups[].items. Ver get_menu_item_ref().
+        $sorted = $menu;
+        uksort($sorted, 'strnatcasecmp');
+        $by_ref = [];
+        foreach ($sorted as $menu_item) {
+            if (!isset($menu_item[2])) continue;
+            $ref = $this->get_menu_item_ref($menu_item);
+            if (!isset($by_ref[$ref])) {
+                $by_ref[$ref] = $menu_item;
             }
+        }
+
+        // Custom items: a posição dentro do grupo vem do próprio id em groups[].items
+        // (gravado pelo editor na ordem do DOM). Dados antigos só têm custom_items[].group;
+        // pra esses mantemos o comportamento anterior: entram no FIM do grupo indicado.
+        $listed_refs = [];
+        foreach ($groups as $group) {
+            foreach ((array) ($group['items'] ?? []) as $ref) {
+                $listed_refs[(string) $ref] = true;
+            }
+        }
+        $legacy_custom_by_group = [];
+        foreach (($this->options['custom_items'] ?? []) as $ci) {
+            $ci_id = (string) ($ci['id'] ?? '');
+            $ci_group = (string) ($ci['group'] ?? '');
+            if ($ci_id === '' || $ci_group === '' || isset($listed_refs[$ci_id])) continue;
+            $legacy_custom_by_group[$ci_group][] = $ci_id;
         }
 
         foreach ($groups as $group) {
             // Hide group inteiro pra roles especificadas (espelha a lógica de hide_menu_items
             // por item). Quando o grupo é ocultado, seus itens NÃO entram no new_menu e
             // o separator final também é pulado — o grupo simplesmente não existe na sidebar.
-            $group_id = $group['id'] ?? '';
-            // Slugs deste grupo = items[] regulares + custom items atribuídos a ele.
-            $group_slugs = $group['items'];
-            if ($group_id !== '' && !empty($custom_by_group[$group_id])) {
-                $group_slugs = array_merge($group_slugs, $custom_by_group[$group_id]);
+            $group_id = (string) ($group['id'] ?? '');
+            // Refs deste grupo = items[] (slugs e ids de custom na posição salva) +
+            // custom items legados atribuídos a ele (no fim).
+            $group_refs = array_map('strval', (array) ($group['items'] ?? []));
+            if ($group_id !== '' && !empty($legacy_custom_by_group[$group_id])) {
+                $group_refs = array_merge($group_refs, $legacy_custom_by_group[$group_id]);
             }
 
             if ($this->should_hide_group($group)) {
                 // Marcar os items deste grupo como "consumidos" pra eles não caírem no
                 // bloco ungrouped no final do método (senão sumiriam do grupo mas ficariam
                 // soltos no fim do menu).
-                foreach ($group_slugs as $item_slug) {
-                    if (!$this->is_phantom_separator_slug($item_slug)) {
-                        $used_items[] = $item_slug;
+                foreach ($group_refs as $ref) {
+                    if (!$this->is_phantom_separator_slug($ref)) {
+                        $used_items[$ref] = true;
                     }
                 }
                 continue;
             }
 
-            // Resolver itens deste grupo (na ordem que estão em items[], custom no fim).
+            // Resolver itens deste grupo na ordem de items[] (custom legados no fim).
             $resolved = [];
-            foreach ($group_slugs as $item_slug) {
-                if ($this->is_phantom_separator_slug($item_slug)) continue;
-                foreach ($menu as $menu_item) {
-                    if (isset($menu_item[2]) && $menu_item[2] === $item_slug && !in_array($item_slug, $used_items, true)) {
-                        $resolved[] = ['slug' => $item_slug, 'item' => $menu_item];
-                        $used_items[] = $item_slug;
-                        break;
-                    }
-                }
+            foreach ($group_refs as $ref) {
+                if ($this->is_phantom_separator_slug($ref)) continue;
+                if (!isset($by_ref[$ref]) || isset($used_items[$ref])) continue;
+                if ($this->is_native_separator($by_ref[$ref])) continue;
+                $resolved[] = ['slug' => $ref, 'item' => $by_ref[$ref]];
+                $used_items[$ref] = true;
             }
 
             // sort_alpha por grupo: quando o usuário liga, ordena os itens deste grupo A-Z pelo título.
@@ -598,18 +720,20 @@ class WPAT_Menu_Editor {
             // admin-menu-groups.js no estado expandido (e nada no folded).
         }
 
-        // Itens não agrupados
-        foreach ($menu as $menu_item) {
+        // Itens não agrupados (fallback): tudo que existe em $menu e não está em nenhum grupo
+        // — plugin instalado depois, item removido de um grupo no editor, grupos preservados
+        // ao reativar o Smart Renaming — entra no fim, na ordem visual do WP. Nada some.
+        foreach ($sorted as $menu_item) {
             if (!isset($menu_item[2])) continue;
-            if (in_array($menu_item[2], $used_items)) continue;
             if (empty($menu_item[0]) && empty($menu_item[2])) continue;
 
-            // Separators nativos do WP ficam órfãos depois do reagrupamento — cada grupo já
-            // ganha seu próprio separator final, então descartar os nativos evita acúmulo.
-            $classes = isset($menu_item[4]) ? $menu_item[4] : '';
-            if (strpos($classes, 'wp-menu-separator') !== false) {
+            // Separators nativos do WP ficam órfãos depois do reagrupamento (decisão v0.5.0+:
+            // sem separators entre grupos), então são descartados aqui.
+            if ($this->is_native_separator($menu_item)) {
                 continue;
             }
+
+            if (isset($used_items[$this->get_menu_item_ref($menu_item)])) continue;
 
             $new_menu[$position] = $menu_item;
             $position++;
@@ -617,13 +741,32 @@ class WPAT_Menu_Editor {
 
         $menu = $new_menu;
     }
-    
+
+    /**
+     * Aplica a regra "Restringir Acesso ao Plugin" (Utilities) nos endpoints AJAX do
+     * Menu Editor. O nonce wpat_nonce vale 12–24h: um admin restringido que estava com
+     * a página aberta antes da restrição continuaria editando o menu com ele. Mesmo
+     * padrão de ajax_save_settings no core. Encerra o request (wp_send_json_error) se
+     * o usuário não tem acesso.
+     *
+     * Chamar SÓ em tempo de request: este módulo é instanciado dentro do construtor de
+     * WPAT_Core, então chamar WPAT_Core::user_can_access_plugin() no nosso construtor
+     * recriaria o singleton em loop.
+     */
+    private function deny_if_no_plugin_access() {
+        if (!WPAT_Core::user_can_access_plugin()) {
+            wp_send_json_error(['message' => __('Sem acesso ao plugin.', 'wp-admin-toolkit')], 403);
+        }
+    }
+
     public function ajax_get_menu_structure() {
         check_ajax_referer('wpat_nonce', 'nonce');
         
         if (!current_user_can('manage_options')) {
             wp_send_json_error(['message' => __('Permissão negada', 'wp-admin-toolkit')]);
         }
+
+        $this->deny_if_no_plugin_access();
         
         $original_menu = get_transient('wpat_original_menu');
         
@@ -699,15 +842,12 @@ class WPAT_Menu_Editor {
         if (!current_user_can('manage_options')) {
             wp_send_json_error(['message' => __('Permissão negada', 'wp-admin-toolkit')]);
         }
+
+        $this->deny_if_no_plugin_access();
         
         // CORREÇÃO: Decodificar JSON único enviado pelo JavaScript
         $raw_data = isset($_POST['menu_data']) ? stripslashes($_POST['menu_data']) : '';
-        
-        // Debug log
-        if (defined('WP_DEBUG') && WP_DEBUG) {
-            error_log('WPAT Menu Editor - Raw data received: ' . substr($raw_data, 0, 500));
-        }
-        
+
         if (empty($raw_data)) {
             wp_send_json_error(['message' => __('Dados não recebidos', 'wp-admin-toolkit')]);
         }
@@ -720,12 +860,7 @@ class WPAT_Menu_Editor {
                 'debug' => substr($raw_data, 0, 200)
             ]);
         }
-        
-        // Debug log
-        if (defined('WP_DEBUG') && WP_DEBUG) {
-            error_log('WPAT Menu Editor - Decoded data: ' . print_r($data, true));
-        }
-        
+
         // Extrair e sanitizar dados
         $enabled = isset($data['enabled']) ? intval($data['enabled']) : 1;
         $groups = isset($data['groups']) && is_array($data['groups']) ? $this->sanitize_groups($data['groups']) : [];
@@ -735,6 +870,10 @@ class WPAT_Menu_Editor {
         $apply_to_roles = isset($data['apply_to_roles']) && is_array($data['apply_to_roles']) ? array_map('sanitize_key', $data['apply_to_roles']) : [];
         $custom_items = isset($data['custom_items']) && is_array($data['custom_items']) ? $this->sanitize_custom_items($data['custom_items']) : [];
         $menu_order = isset($data['menu_order']) && is_array($data['menu_order']) ? $this->sanitize_menu_order($data['menu_order']) : [];
+
+        // groups[].items agora também carrega ids de custom items (custom_<ts>) na posição
+        // do DOM. Reconcilia com custom_items: o grupo que contém o id é a verdade.
+        $this->reconcile_custom_items_with_groups($groups, $custom_items, $menu_order);
 
         $options = [
             'enabled' => $enabled,
@@ -747,13 +886,7 @@ class WPAT_Menu_Editor {
             'menu_order' => $menu_order,
             'last_modified' => current_time('mysql'),
         ];
-        
-        // Debug log
-        if (defined('WP_DEBUG') && WP_DEBUG) {
-            error_log('WPAT Menu Editor - Options to save: ' . print_r($options, true));
-            error_log('WPAT Menu Editor - Smart mode: ' . ($this->is_smart_enabled ? 'true' : 'false'));
-        }
-        
+
         // Salvar na option correta baseado no modo atual
         $option_name = $this->is_smart_enabled ? 'wpat_menu_editor_smart' : 'wpat_menu_editor';
         $result = update_option($option_name, $options);
@@ -821,7 +954,12 @@ class WPAT_Menu_Editor {
         $seen_items = [];
 
         foreach ((array) $groups as $group) {
+            if (!is_array($group)) continue;
             $clean_items = [];
+            // items[] aceita slugs de $menu E ids de custom items (custom_<ts>), estes na
+            // posição em que o usuário os colocou no grupo. sanitize_text_field preserva
+            // ambos; a consistência com custom_items é feita depois, em
+            // reconcile_custom_items_with_groups().
             foreach ((array) ($group['items'] ?? []) as $raw_item) {
                 $item = sanitize_text_field($raw_item);
                 if ($item === '') continue;
@@ -845,13 +983,67 @@ class WPAT_Menu_Editor {
             // hidden_roles é OPCIONAL — só persistimos quando o usuário definiu.
             // A ausência do campo significa "grupo visível pra todos"; uma chave existindo
             // (mesmo com array vazio) significa "ocultar". Espelha o contrato do hidden_items.
+            // array_values: garante lista (JSON array). Chaves não sequenciais virariam
+            // objeto no JSON e o editor não reconheceria as roles marcadas.
             if (array_key_exists('hidden_roles', $group) && is_array($group['hidden_roles'])) {
-                $sanitized_group['hidden_roles'] = array_map('sanitize_key', $group['hidden_roles']);
+                $sanitized_group['hidden_roles'] = array_values(array_map('sanitize_key', $group['hidden_roles']));
             }
 
             $sanitized[] = $sanitized_group;
         }
         return $sanitized;
+    }
+
+    /**
+     * Id no formato que o editor gera para custom items: 'custom_' + Date.now() (JS) ou
+     * uniqid (fallback do sanitize_custom_items). Formato estrito de propósito: um slug
+     * real de plugin pode começar com "custom_" (ex.: custom_reports) e não pode ser
+     * confundido com um custom item removido.
+     */
+    private function looks_like_custom_item_id($ref) {
+        return is_string($ref) && preg_match('/^custom_(?:\d{10,}|[0-9a-f]{13})$/', $ref);
+    }
+
+    /**
+     * Mantém groups[].items / menu_order coerentes com custom_items no save:
+     * - o grupo cujo items[] contém o id do custom item vira o custom_items[].group dele
+     *   (a posição no DOM é a verdade; custom_items[].group fica só como compat/legado);
+     * - ids de custom item que não existem mais em custom_items (item removido) saem
+     *   de items[] e de menu_order — sem lixo no option.
+     */
+    private function reconcile_custom_items_with_groups(array &$groups, array &$custom_items, array &$menu_order = []) {
+        $custom_ids = [];
+        foreach ($custom_items as $ci) {
+            if (!empty($ci['id'])) {
+                $custom_ids[$ci['id']] = true;
+            }
+        }
+
+        $owner = [];
+        foreach ($groups as &$group) {
+            $items = [];
+            foreach ($group['items'] as $ref) {
+                if (isset($custom_ids[$ref])) {
+                    $owner[$ref] = $group['id'];
+                } elseif ($this->looks_like_custom_item_id($ref)) {
+                    continue; // custom item removido
+                }
+                $items[] = $ref;
+            }
+            $group['items'] = $items;
+        }
+        unset($group);
+
+        foreach ($custom_items as &$ci) {
+            if (isset($owner[$ci['id']])) {
+                $ci['group'] = $owner[$ci['id']];
+            }
+        }
+        unset($ci);
+
+        $menu_order = array_values(array_filter($menu_order, function ($ref) use ($custom_ids) {
+            return isset($custom_ids[$ref]) || !$this->looks_like_custom_item_id($ref);
+        }));
     }
 
     /**
@@ -871,11 +1063,17 @@ class WPAT_Menu_Editor {
         return $clean;
     }
 
+    /**
+     * hidden_items: mapa slug => roles[]. [] = oculto pra TODAS as roles (o editor grava []
+     * quando todas as roles estão marcadas no modal; o auto-hide do Utilities também);
+     * roles = oculto só pra elas; chave ausente = visível.
+     */
     private function sanitize_hidden_items($items) {
         $sanitized = [];
         foreach ((array) $items as $item_id => $roles) {
             $item_id = sanitize_text_field($item_id);
-            $sanitized[$item_id] = is_array($roles) ? array_map('sanitize_key', $roles) : [];
+            if ($item_id === '') continue;
+            $sanitized[$item_id] = is_array($roles) ? array_values(array_map('sanitize_key', $roles)) : [];
         }
         return $sanitized;
     }
@@ -885,6 +1083,8 @@ class WPAT_Menu_Editor {
         if (!current_user_can('manage_options')) {
             wp_send_json_error(['message' => __('Permissão negada', 'wp-admin-toolkit')]);
         }
+
+        $this->deny_if_no_plugin_access();
         
         // Desativar Smart Rename
         update_option('wpat_smart_rename_enabled', false);
@@ -897,18 +1097,148 @@ class WPAT_Menu_Editor {
         wp_send_json_success(['message' => __('Menu restaurado!', 'wp-admin-toolkit')]);
     }
     
+    /**
+     * Liga o Smart Renaming (chamado pelo toggle do editor).
+     *
+     * Se wpat_menu_editor_smart já tem estrutura de grupos, ela é REUSADA — só o flag muda.
+     * Antes este endpoint sempre regenerava a estrutura e o usuário perdia grupos, labels,
+     * ordem, sort_alpha, hidden_roles e renomes a cada desliga/religa do toggle. A estrutura
+     * padrão só é gerada quando não existe nenhuma (1ª ativação, ou depois do "Restaurar",
+     * que apaga as duas options — esse é o caminho explícito pra regenerar).
+     */
     public function ajax_apply_smart_rename() {
         check_ajax_referer('wpat_nonce', 'nonce');
         
         if (!current_user_can('manage_options')) {
             wp_send_json_error(['message' => __('Permissão negada', 'wp-admin-toolkit')]);
         }
-        
-        $original_menu = get_transient('wpat_original_menu');
-        if (empty($original_menu)) {
-            wp_send_json_error(['message' => __('Menu não capturado.', 'wp-admin-toolkit')]);
+
+        $this->deny_if_no_plugin_access();
+
+        $result = $this->enable_smart_mode();
+        if (is_wp_error($result)) {
+            wp_send_json_error(['message' => $result->get_error_message()]);
         }
+
+        wp_send_json_success([
+            'message' => $result['preserved']
+                ? __('Smart Renaming reativado com seus grupos.', 'wp-admin-toolkit')
+                : __('Smart Renaming aplicado!', 'wp-admin-toolkit'),
+            'preserved' => $result['preserved'],
+            'groups' => $result['groups'],
+        ]);
+    }
+    
+    /**
+     * Toggle Smart Rename on/off.
+     * O editor usa este endpoint só pra DESLIGAR (preserva as duas options). Ligar por aqui
+     * segue a mesma regra de ajax_apply_smart_rename (reusa a estrutura existente).
+     */
+    public function ajax_toggle_smart_rename() {
+        check_ajax_referer('wpat_nonce', 'nonce');
         
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(['message' => __('Permissão negada', 'wp-admin-toolkit')]);
+        }
+
+        $this->deny_if_no_plugin_access();
+        
+        $enabled = filter_var($_POST['enabled'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+        if ($enabled) {
+            $result = $this->enable_smart_mode();
+            if (is_wp_error($result)) {
+                wp_send_json_error(['message' => $result->get_error_message()]);
+            }
+        } else {
+            update_option('wpat_smart_rename_enabled', false);
+        }
+        $this->is_smart_enabled = $enabled;
+        
+        wp_send_json_success([
+            'message' => $enabled ? __('Smart Rename ativado!', 'wp-admin-toolkit') : __('Smart Rename desativado!', 'wp-admin-toolkit'),
+            'is_smart_enabled' => $enabled,
+        ]);
+    }
+
+    /**
+     * Liga o modo Smart reusando a estrutura salva quando existe; senão gera a padrão.
+     *
+     * @return array|WP_Error ['preserved' => bool, 'groups' => array]
+     */
+    private function enable_smart_mode() {
+        $existing = get_option('wpat_menu_editor_smart', []);
+        if (!is_array($existing)) {
+            $existing = [];
+        }
+
+        if ($this->has_smart_structure($existing)) {
+            // Garante enabled = 1: sem ele apply_customizations sai cedo e os grupos
+            // preservados não aparecem (ex.: option tocada por fora do editor).
+            if (empty($existing['enabled'])) {
+                $existing['enabled'] = 1;
+                update_option('wpat_menu_editor_smart', $existing);
+            }
+            update_option('wpat_smart_rename_enabled', true);
+            // Itens que existem hoje mas não estão em nenhum grupo (plugin instalado com o
+            // Smart desligado) não precisam de tratamento aqui: apply_group_structure os
+            // coloca no fim do sidebar e o editor os lista em "Itens Não Agrupados".
+            return ['preserved' => true, 'groups' => array_values((array) $existing['groups'])];
+        }
+
+        $original_menu = get_transient('wpat_original_menu');
+        if (empty($original_menu) || !is_array($original_menu)) {
+            return new WP_Error('wpat_menu_not_captured', __('Menu não capturado.', 'wp-admin-toolkit'));
+        }
+
+        $options = $this->build_smart_rename_options($original_menu, $existing);
+
+        // Option antes do flag: se algo falhar no meio, o modo continua flat (menu intacto)
+        // em vez de ficar Smart sem estrutura.
+        update_option('wpat_menu_editor_smart', $options);
+        update_option('wpat_smart_rename_enabled', true);
+
+        return ['preserved' => false, 'groups' => $options['groups']];
+    }
+
+    /**
+     * Existe estrutura de grupos que vale preservar? Pelo menos um grupo com itens (ou com
+     * custom item legado atribuído via custom_items[].group). Grupos todos vazios contam
+     * como "sem estrutura": é o que o antigo generate_initial_smart_structure gravava
+     * (casca com items []), e reusar a casca deixaria o usuário com grupos vazios e o menu
+     * inteiro em "Não Agrupados" até clicar em Restaurar.
+     */
+    private function has_smart_structure($options) {
+        $groups = $options['groups'] ?? [];
+        if (empty($groups) || !is_array($groups)) {
+            return false;
+        }
+
+        $groups_with_custom = [];
+        foreach ((array) ($options['custom_items'] ?? []) as $ci) {
+            if (is_array($ci) && !empty($ci['group'])) {
+                $groups_with_custom[(string) $ci['group']] = true;
+            }
+        }
+
+        foreach ($groups as $group) {
+            if (!is_array($group)) continue;
+            if (!empty($group['items'])) return true;
+            if (isset($groups_with_custom[(string) ($group['id'] ?? '')])) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Monta a estrutura padrão do Smart Renaming (grupos + renomes) a partir do snapshot
+     * do menu. Não grava nada.
+     *
+     * $existing: option smart atual SEM estrutura de grupos (ex.: o usuário removeu todos os
+     * grupos). O que não é estrutura — custom items, ícones, ocultos, renomes, "Aplicar
+     * Para" — é mantido; renomes/ocultos do usuário vencem os automáticos. Depois do
+     * "Restaurar" a option não existe e $existing vem vazio (regeneração limpa).
+     */
+    private function build_smart_rename_options($original_menu, $existing = []) {
         $groups = [];
         $renamed_items = [];
         $hidden_items = [];
@@ -1020,93 +1350,18 @@ class WPAT_Menu_Editor {
             }
         }
         
-        $options = [
+        // Operador + (não array_merge): preserva chaves numéricas e dá prioridade ao lado
+        // esquerdo (customizações do usuário).
+        return [
             'enabled' => 1,
             'groups' => $groups,
-            'hidden_items' => $hidden_items,
-            'renamed_items' => $renamed_items,
-            'icon_changes' => [],
-            'apply_to_roles' => [],
-            'custom_items' => [],
+            'hidden_items' => (array) ($existing['hidden_items'] ?? []) + $hidden_items,
+            'renamed_items' => (array) ($existing['renamed_items'] ?? []) + $renamed_items,
+            'icon_changes' => (array) ($existing['icon_changes'] ?? []),
+            'apply_to_roles' => (array) ($existing['apply_to_roles'] ?? []),
+            'custom_items' => (array) ($existing['custom_items'] ?? []),
             'last_modified' => current_time('mysql'),
         ];
-        
-        // Salvar na option do Smart Rename e habilitar o modo
-        update_option('wpat_menu_editor_smart', $options);
-        update_option('wpat_smart_rename_enabled', true);
-        
-        wp_send_json_success(['message' => __('Smart Renaming aplicado!', 'wp-admin-toolkit'), 'groups' => $groups]);
-    }
-    
-    /**
-     * Toggle Smart Rename on/off
-     */
-    public function ajax_toggle_smart_rename() {
-        check_ajax_referer('wpat_nonce', 'nonce');
-        
-        if (!current_user_can('manage_options')) {
-            wp_send_json_error(['message' => __('Permissão negada', 'wp-admin-toolkit')]);
-        }
-        
-        $enabled = filter_var($_POST['enabled'] ?? false, FILTER_VALIDATE_BOOLEAN);
-        
-        update_option('wpat_smart_rename_enabled', $enabled);
-        $this->is_smart_enabled = $enabled;
-        
-        // Se ativando Smart Rename pela primeira vez, gerar estrutura inicial
-        if ($enabled) {
-            $smart_options = get_option('wpat_menu_editor_smart', []);
-            if (empty($smart_options) || empty($smart_options['groups'])) {
-                // Chamar a geração de estrutura inteligente
-                $this->generate_initial_smart_structure();
-            }
-        }
-        
-        wp_send_json_success([
-            'message' => $enabled ? __('Smart Rename ativado!', 'wp-admin-toolkit') : __('Smart Rename desativado!', 'wp-admin-toolkit'),
-            'is_smart_enabled' => $enabled,
-        ]);
-    }
-    
-    /**
-     * Gera estrutura inicial do Smart Rename
-     */
-    private function generate_initial_smart_structure() {
-        $original_menu = get_transient('wpat_original_menu');
-        if (empty($original_menu)) {
-            return;
-        }
-        
-        $groups = [];
-        $woo_active = class_exists('WooCommerce');
-        
-        // Criar grupos básicos
-        foreach ($this->smart_rename_structure as $group_id => $config) {
-            if (!empty($config['requires']) && $config['requires'] === 'woocommerce' && !$woo_active) {
-                continue;
-            }
-            
-            $groups[] = [
-                'id' => $group_id,
-                'label' => $config['label'],
-                'icon' => $config['icon'],
-                'items' => [],
-                'collapsed' => false,
-            ];
-        }
-        
-        $options = [
-            'enabled' => 1,
-            'groups' => $groups,
-            'hidden_items' => [],
-            'renamed_items' => [],
-            'icon_changes' => [],
-            'apply_to_roles' => [],
-            'custom_items' => [],
-            'last_modified' => current_time('mysql'),
-        ];
-        
-        update_option('wpat_menu_editor_smart', $options);
     }
     
     public static function get_dashicons() {

@@ -12,6 +12,7 @@
     }
 
     var $search       = $('.wpat-snippets-search');
+    var $filterType   = $('.wpat-snippets-filter-type');
     var $filterScope  = $('.wpat-snippets-filter-scope');
     var $filterTag    = $('.wpat-snippets-filter-tag');
     var $selectAll    = $('.wpat-snippets-select-all');
@@ -25,24 +26,30 @@
     // ============================================================
     function applyFilters() {
         var q     = ($search.val() || '').toLowerCase().trim();
+        var type  = $filterType.val() || '';
         var scope = $filterScope.val() || '';
         var tag   = $filterTag.val() || '';
 
         $('.wpat-snippet-row').each(function () {
             var $r       = $(this);
             var title    = ($r.data('title') || '') + '';
+            // Linhas sem data-type (não deveria acontecer) contam como php — mesmo
+            // default da meta _wpat_type ausente no PHP.
+            var rowType  = ($r.data('type') || 'php') + '';
             var rowScope = ($r.data('scope') || '') + '';
             var rowTags  = (($r.data('tags') || '') + '').split(',');
 
             var matchQ     = !q || title.indexOf(q) !== -1;
+            var matchType  = !type || rowType === type;
             var matchScope = !scope || rowScope === scope;
             var matchTag   = !tag || $.inArray(tag, rowTags) !== -1;
 
-            $r.toggle(matchQ && matchScope && matchTag);
+            $r.toggle(matchQ && matchType && matchScope && matchTag);
         });
     }
 
     $search.on('input', applyFilters);
+    $filterType.on('change', applyFilters);
     $filterScope.on('change', applyFilters);
     $filterTag.on('change', applyFilters);
 

@@ -1,0 +1,689 @@
+/* ============================================
+   WP Admin Toolkit — Segurança (aba "Segurança")
+   Mesmo vocabulário visual de admin.css/logs.css (Branda, accent via
+   --wpat-accent herdado do .wpat-wrap). Tudo escopado em .wpat-security.
+   A coluna da direita tem ~300px numa tela de 1024px: nada aqui pode ter
+   largura fixa maior que isso fora de um wrapper com rolagem própria.
+   ============================================ */
+
+/* O atributo [hidden] é usado pelo JS para alternar blocos. Garante que nenhuma
+   regra de display (flex, widefat...) o sobrescreva. */
+.wpat-security [hidden] {
+    display: none !important;
+}
+
+.wpat-security code {
+    padding: 1px 5px;
+    background: #f0f0f1;
+    border-radius: 3px;
+    font-size: 12px;
+}
+
+.wpat-sec-intro {
+    margin: 0 0 30px;
+}
+
+/* Rótulos longos quebram linha na coluna estreita: o slider/marcador não pode
+   encolher junto (são itens flex do admin.css). */
+.wpat-security .wpat-toggle-slider,
+.wpat-security .wpat-checkbox-mark {
+    flex-shrink: 0;
+}
+
+.wpat-security .wpat-checkbox {
+    align-items: flex-start;
+    margin-right: 0;
+}
+
+.wpat-security .wpat-checkbox-label,
+.wpat-security .wpat-toggle-label {
+    min-width: 0;
+}
+
+/* ============================================
+   Grupos (Proteção do login, Exposição...)
+   ============================================ */
+.wpat-sec-group {
+    margin-bottom: 44px;
+}
+
+.wpat-sec-group:last-child {
+    margin-bottom: 0;
+}
+
+.wpat-sec-group-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 26px;
+    padding: 0 0 10px;
+    border-bottom: 2px solid #f0f0f1;
+    color: #1d2327;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.wpat-sec-group-title .dashicons {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+    color: var(--wpat-accent, #2271b1);
+}
+
+/* ============================================
+   Textos auxiliares
+   ============================================ */
+.wpat-sec-hint {
+    margin: 6px 0 0;
+    color: #888;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.wpat-sec-after-toggle {
+    margin-top: 10px;
+}
+
+.wpat-sec-muted {
+    color: #a7aaad;
+}
+
+.wpat-sec-block {
+    display: block;
+    margin: 2px 0 0;
+}
+
+.wpat-sec-nowrap {
+    white-space: nowrap;
+}
+
+.wpat-sec-break {
+    word-break: break-all;
+}
+
+/* ============================================
+   Sub-opções (esmaecem com o pai desligado, mas seguem editáveis)
+   ============================================ */
+.wpat-sec-sub {
+    margin-top: 18px;
+    padding-left: 14px;
+    border-left: 2px solid #f0f0f1;
+    transition: opacity 0.2s ease;
+}
+
+.wpat-sec-sub.is-disabled {
+    opacity: 0.45;
+}
+
+.wpat-sec-sub.is-nested {
+    margin: 10px 0 0 6px;
+}
+
+.wpat-sec-sub > .wpat-field-note {
+    margin-top: 14px;
+}
+
+.wpat-sec-field {
+    margin-top: 18px;
+}
+
+.wpat-sec-field .wpat-label {
+    margin-bottom: 6px;
+}
+
+/* ============================================
+   Campos
+   ============================================ */
+.wpat-sec-number-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 20px;
+}
+
+.wpat-sec-number {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.wpat-sec-number .wpat-label {
+    margin: 0;
+}
+
+.wpat-sec-number .wpat-sec-hint {
+    margin: 0;
+}
+
+.wpat-security input[type="number"],
+.wpat-security select,
+.wpat-sec-textarea {
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    background-color: #fff;
+    font-size: 13px;
+}
+
+.wpat-security input[type="number"] {
+    width: 120px;
+    max-width: 100%;
+    padding: 6px 10px;
+}
+
+.wpat-security select {
+    width: 100%;
+    max-width: 420px;
+    min-height: 34px;
+    padding: 4px 28px 4px 10px;
+}
+
+.wpat-sec-textarea {
+    display: block;
+    width: 100%;
+    max-width: 420px;
+    min-height: 84px;
+    padding: 8px 10px;
+    line-height: 1.5;
+    resize: vertical;
+    box-sizing: border-box;
+}
+
+.wpat-sec-textarea.is-code {
+    font-family: Consolas, Monaco, monospace;
+    font-size: 12px;
+}
+
+.wpat-security input[type="number"]:focus,
+.wpat-security select:focus,
+.wpat-sec-textarea:focus {
+    border-color: var(--wpat-accent, #2271b1);
+    box-shadow: 0 0 0 1px var(--wpat-accent, #2271b1);
+    outline: none;
+}
+
+.wpat-sec-select {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.wpat-sec-select .wpat-label {
+    margin: 0;
+}
+
+.wpat-sec-inline-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-top: 12px;
+}
+
+.wpat-sec-inline-actions .wpat-sec-hint {
+    margin: 0;
+}
+
+/* ============================================
+   Botões
+   ============================================ */
+.wpat-sec-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 4px 12px;
+    background: #fff;
+    border: 1px solid #dcdcde;
+    border-radius: 4px;
+    color: #333;
+    font-size: 13px;
+    line-height: 1.4;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.wpat-sec-btn:hover:not(:disabled) {
+    border-color: var(--wpat-accent, #2271b1);
+    color: var(--wpat-accent, #2271b1);
+}
+
+.wpat-sec-btn:focus-visible {
+    outline: 2px solid var(--wpat-accent, #2271b1);
+    outline-offset: 1px;
+}
+
+.wpat-sec-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.wpat-sec-btn.is-busy {
+    cursor: wait;
+}
+
+.wpat-sec-btn.is-busy .dashicons-update {
+    animation: wpat-sec-spin 1s linear infinite;
+}
+
+@keyframes wpat-sec-spin {
+    to { transform: rotate(360deg); }
+}
+
+.wpat-sec-btn .dashicons {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+}
+
+.wpat-sec-btn-primary {
+    background: var(--wpat-accent, #2271b1);
+    border-color: var(--wpat-accent, #2271b1);
+    color: #fff;
+}
+
+.wpat-sec-btn-primary:hover:not(:disabled) {
+    background: var(--wpat-accent-hover, #135e96);
+    border-color: var(--wpat-accent-hover, #135e96);
+    color: #fff;
+}
+
+.wpat-sec-btn-danger:hover:not(:disabled) {
+    border-color: #d63638;
+    color: #d63638;
+    background: #fef1f1;
+}
+
+.wpat-sec-btn-small {
+    min-height: 26px;
+    padding: 2px 10px;
+    font-size: 12px;
+}
+
+/* ============================================
+   Fonte do IP (cartões com rádio — cabem na coluna estreita)
+   ============================================ */
+.wpat-sec-sources {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 560px;
+}
+
+.wpat-sec-source {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid #e6e6e6;
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.wpat-sec-source:hover {
+    border-color: #c3c4c7;
+}
+
+.wpat-sec-source.is-selected {
+    border-color: var(--wpat-accent, #2271b1);
+    background: #fafaff;
+}
+
+.wpat-sec-source input[type="radio"] {
+    flex-shrink: 0;
+    margin: 2px 0 0;
+    accent-color: var(--wpat-accent, #2271b1);
+}
+
+.wpat-sec-source-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    font-size: 13px;
+    color: #333;
+}
+
+.wpat-sec-source-body .wpat-sec-hint {
+    margin: 0;
+}
+
+.wpat-sec-source-value {
+    margin-top: 4px;
+    font-size: 12px;
+    word-break: break-all;
+}
+
+.wpat-sec-sources + .wpat-field-note {
+    margin-top: 14px;
+}
+
+/* ============================================
+   Bloqueios ativos
+   ============================================ */
+.wpat-sec-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.wpat-sec-toolbar .wpat-sec-hint {
+    margin: 0;
+}
+
+/* Rolagem horizontal só dentro da tabela (a página nunca rola de lado). */
+.wpat-sec-table-wrap {
+    overflow-x: auto;
+    max-width: 100%;
+}
+
+.wpat-sec-table {
+    width: 100%;
+    margin: 0;
+    border: 1px solid #dcdcde;
+    border-radius: 6px;
+    border-collapse: separate;
+    border-spacing: 0;
+    overflow: hidden;
+}
+
+.wpat-sec-table thead th {
+    padding: 8px;
+    background: #f6f7f7;
+    border-bottom: 1px solid #dcdcde;
+    color: #1d2327;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.wpat-sec-table tbody td {
+    padding: 8px;
+    background: #fff;
+    border-bottom: 1px solid #f0f0f1;
+    color: #333;
+    font-size: 13px;
+    vertical-align: top;
+}
+
+.wpat-sec-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.wpat-sec-table tbody tr:hover td {
+    background: #fafafa;
+}
+
+.wpat-sec-table .col-ip {
+    width: 48%;
+    min-width: 0;
+}
+
+.wpat-sec-table .col-ip code {
+    display: inline-block;
+    max-width: 100%;
+}
+
+/* Usuário tentado vem do atacante: pode ser enorme e sem espaços. */
+.wpat-sec-user {
+    margin-top: 4px;
+    color: #50575e;
+    font-size: 12px;
+}
+
+.wpat-sec-table .col-reason {
+    min-width: 0;
+}
+
+.wpat-sec-table .col-reason .wpat-sec-hint {
+    margin-top: 2px;
+}
+
+.wpat-sec-table .col-actions {
+    width: 1%;
+    white-space: nowrap;
+    text-align: right;
+}
+
+.wpat-sec-empty {
+    padding: 22px 16px;
+    text-align: center;
+    background: #fafafa;
+    border: 1px dashed #dcdcde;
+    border-radius: 6px;
+}
+
+.wpat-sec-empty .dashicons {
+    width: 28px;
+    height: 28px;
+    font-size: 28px;
+    color: #a7aaad;
+}
+
+.wpat-sec-empty p {
+    margin: 6px 0 0;
+    color: #646970;
+    font-size: 13px;
+}
+
+/* ============================================
+   Status (.htaccess, e-mail de teste)
+   ============================================ */
+.wpat-sec-status {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 14px;
+    padding: 10px 12px;
+    border-radius: 4px;
+    background: #f6f7f7;
+    color: #3c434a;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.wpat-sec-status .dashicons {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+}
+
+.wpat-sec-status-text {
+    min-width: 0;
+    word-break: break-word;
+}
+
+.wpat-sec-status.is-ok    { background: #edf7ef; color: #1e4620; }
+.wpat-sec-status.is-ok .dashicons    { color: #00a32a; }
+.wpat-sec-status.is-warn  { background: #fcf6e5; color: #5c4400; }
+.wpat-sec-status.is-warn .dashicons  { color: #dba617; }
+.wpat-sec-status.is-error { background: #fcf0f1; color: #8a1f21; }
+.wpat-sec-status.is-error .dashicons { color: #d63638; }
+.wpat-sec-status.is-info .dashicons  { color: var(--wpat-accent, #2271b1); }
+
+/* Trecho de configuração (Nginx) */
+.wpat-sec-code {
+    max-width: 100%;
+    margin: 10px 0 0;
+    padding: 10px 12px;
+    overflow-x: auto;
+    background: #1d2327;
+    border-radius: 4px;
+    color: #f0f0f1;
+    font-family: Consolas, Monaco, monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre;
+}
+
+.wpat-sec-details {
+    margin-top: 12px;
+    font-size: 12px;
+}
+
+.wpat-sec-details summary {
+    color: #50575e;
+    cursor: pointer;
+}
+
+.wpat-sec-details summary:hover {
+    color: var(--wpat-accent, #2271b1);
+}
+
+/* ============================================
+   Integridade
+   ============================================ */
+.wpat-sec-integrity {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border: 1px solid #e6e6e6;
+    border-radius: 6px;
+    background: #fff;
+}
+
+.wpat-sec-integrity-result > p {
+    margin: 8px 0 0;
+}
+
+.wpat-sec-integrity-result > p:first-child {
+    margin-top: 0;
+}
+
+.wpat-sec-integrity-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+}
+
+.wpat-sec-integrity-meta {
+    color: #50575e;
+    font-size: 12px;
+}
+
+.wpat-sec-integrity-message {
+    font-size: 12px;
+    color: #5c4400;
+}
+
+.wpat-sec-integrity-message.is-error {
+    color: #8a1f21;
+}
+
+.wpat-sec-integrity-ok {
+    font-size: 12px;
+    color: #1e4620;
+}
+
+.wpat-sec-integrity .wpat-sec-inline-actions {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid #f0f0f1;
+}
+
+.wpat-sec-badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 10px;
+    background: #f0f0f1;
+    color: #3c434a;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.wpat-sec-badge.is-ok     { background: #e0f2e9; color: #155724; }
+.wpat-sec-badge.is-issues { background: #fde8e8; color: #8a1f21; }
+.wpat-sec-badge.is-error  { background: #fcf3cf; color: #6b5200; }
+
+.wpat-sec-filelist {
+    margin-top: 10px;
+}
+
+.wpat-sec-filelist summary {
+    font-weight: 600;
+    color: #1d2327;
+}
+
+.wpat-sec-filelist ul {
+    max-height: 220px;
+    margin: 8px 0 0;
+    padding: 8px 10px;
+    overflow: auto;
+    background: #f6f7f7;
+    border: 1px solid #e6e6e6;
+    border-radius: 4px;
+    list-style: none;
+}
+
+.wpat-sec-filelist li {
+    margin: 0 0 4px;
+    word-break: break-all;
+}
+
+.wpat-sec-filelist li code {
+    padding: 0;
+    background: none;
+}
+
+/* ============================================
+   Senhas
+   ============================================ */
+.wpat-sec-rules {
+    margin: 14px 0 0;
+    padding: 0 0 0 18px;
+    list-style: disc;
+    color: #50575e;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.wpat-sec-rules li {
+    margin: 0;
+}
+
+/* ============================================
+   Alertas
+   ============================================ */
+.wpat-sec-checks {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.wpat-sec-check .wpat-checkbox {
+    margin: 0;
+}
+
+.wpat-sec-check > .wpat-sec-hint {
+    margin-left: 26px;
+}
+
+/* Toast de erro (o #wpat-toast padrão vem do admin.css) */
+#wpat-toast.wpat-sec-toast-error {
+    background: #d63638;
+}
+
+/* ============================================
+   Responsivo
+   ============================================ */
+@media screen and (max-width: 782px) {
+    .wpat-sec-textarea,
+    .wpat-security select,
+    .wpat-sec-sources {
+        max-width: none;
+    }
+
+    .wpat-sec-toolbar {
+        justify-content: flex-start;
+    }
+}

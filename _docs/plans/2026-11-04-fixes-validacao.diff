@@ -1,0 +1,138 @@
+diff -ru /Users/joaocorrea/Dropbox/Vibecoding/WP Admin Toolkit/files/includes/class-core.php wpat-plugin/includes/class-core.php
+--- /Users/joaocorrea/Dropbox/Vibecoding/WP Admin Toolkit/files/includes/class-core.php	2026-07-02 11:47:25
++++ wpat-plugin/includes/class-core.php	2026-11-04 17:54:30
+@@ -229,7 +229,7 @@
+             if ($editor_settings !== false) {
+                 // Init script inline — transforma a textarea da nossa metabox em CodeMirror.
+                 $init_script = sprintf(
+-                    "jQuery(function($){ if(typeof wp!=='undefined'&&wp.codeEditor){ wp.codeEditor.initialize($('#wpat_snippet_code'), %s); } });",
++                    "jQuery(function($){ if(typeof wp!=='undefined'&&wp.codeEditor){ wp.codeEditor.initialize($('textarea#wpat_snippet_code'), %s); } });",
+                     wp_json_encode($editor_settings)
+                 );
+                 wp_add_inline_script('code-editor', $init_script);
+diff -ru /Users/joaocorrea/Dropbox/Vibecoding/WP Admin Toolkit/files/includes/modules/class-menu-editor.php wpat-plugin/includes/modules/class-menu-editor.php
+--- /Users/joaocorrea/Dropbox/Vibecoding/WP Admin Toolkit/files/includes/modules/class-menu-editor.php	2026-07-02 11:45:59
++++ wpat-plugin/includes/modules/class-menu-editor.php	2026-11-04 18:00:32
+@@ -125,7 +125,14 @@
+ 
+         $captured = [];
+ 
+-        foreach ($menu as $position => $item) {
++        // O WP só ordena $menu (uksort + strnatcasecmp) DEPOIS do hook admin_menu, e o
++        // core insere Posts/Páginas depois de Comentários. Sem ordenar aqui o editor
++        // mostrava Dashboard, Mídia, Comentários, Posts, Páginas — e o primeiro
++        // auto-save no modo flat gravava essa ordem errada no sidebar real.
++        $sorted_menu = $menu;
++        uksort($sorted_menu, 'strnatcasecmp');
++
++        foreach ($sorted_menu as $position => $item) {
+             $classes = isset($item[4]) ? $item[4] : '';
+             $is_separator = (
+                 strpos($classes, 'wp-menu-separator') !== false
+diff -ru /Users/joaocorrea/Dropbox/Vibecoding/WP Admin Toolkit/files/includes/modules/class-snippets.php wpat-plugin/includes/modules/class-snippets.php
+--- /Users/joaocorrea/Dropbox/Vibecoding/WP Admin Toolkit/files/includes/modules/class-snippets.php	2026-07-02 11:41:03
++++ wpat-plugin/includes/modules/class-snippets.php	2026-11-04 17:54:30
+@@ -91,12 +91,18 @@
+             // para manage_options — só admins podem criar/editar/publicar/deletar.
+             // Sem isto, um Author/Editor abriria post-new.php?post_type=wpat_snippet
+             // e publicaria código = takeover do site.
+-            'capability_type'     => 'post',
++            //
++            // ATENÇÃO: os meta caps (edit_post/read_post/delete_post) NÃO podem ser
++            // mapeados para um cap primitivo como manage_options. O WP registra cada
++            // meta cap custom em $post_type_meta_caps; mapear para manage_options faz
++            // TODO current_user_can('manage_options') do site virar delete_post sem
++            // post → do_not_allow (admin perde Configurações e a página do plugin).
++            // Por isso capability_type próprio: os meta caps viram edit_wpat_snippet /
++            // read_wpat_snippet / delete_wpat_snippet (nomes únicos) e o map_meta_cap
++            // os resolve para os caps primitivos abaixo, todos = manage_options.
++            'capability_type'     => [ 'wpat_snippet', 'wpat_snippets' ],
+             'map_meta_cap'        => true,
+             'capabilities'        => [
+-                'edit_post'              => 'manage_options',
+-                'read_post'              => 'manage_options',
+-                'delete_post'            => 'manage_options',
+                 'edit_posts'             => 'manage_options',
+                 'edit_others_posts'      => 'manage_options',
+                 'delete_posts'           => 'manage_options',
+@@ -390,8 +396,11 @@
+      * Hook: add_meta_boxes_wpat_snippet
+      */
+     public function register_metaboxes() {
++        // ID da metabox != ID do <textarea> (#wpat_snippet_code). Com IDs iguais,
++        // $('#wpat_snippet_code') pega a <div> da metabox, o CodeMirror quebra
++        // (TypeError) e esconde a caixa inteira — o código some da tela.
+         add_meta_box(
+-            'wpat_snippet_code',
++            'wpat_snippet_code_box',
+             __( 'Código PHP', 'wp-admin-toolkit' ),
+             [ $this, 'render_code_metabox' ],
+             self::CPT,
+diff -ru /Users/joaocorrea/Dropbox/Vibecoding/WP Admin Toolkit/files/includes/modules/class-utilities.php wpat-plugin/includes/modules/class-utilities.php
+--- /Users/joaocorrea/Dropbox/Vibecoding/WP Admin Toolkit/files/includes/modules/class-utilities.php	2026-07-02 11:42:17
++++ wpat-plugin/includes/modules/class-utilities.php	2026-11-04 17:59:18
+@@ -93,12 +93,25 @@
+         // casava no consumidor hide_menu_items() — a página Comentários jamais era
+         // ocultada e o próximo save do Menu Editor ainda transformava a entrada
+         // em lixo.
+-        if (array_key_exists('edit-comments.php', $menu_opts['hidden_items'])) {
+-            return; // já tá oculto
++        $changed = false;
++
++        // O Menu Editor só aplica customizações com enabled = 1. O save do editor
++        // grava 1, mas a ativação do plugin cria a option com enabled = false — num
++        // site onde o Menu Editor nunca foi salvo, o item oculto ficava gravado e
++        // a página Comentários continuava no menu.
++        if (empty($menu_opts['enabled'])) {
++            $menu_opts['enabled'] = 1;
++            $changed = true;
+         }
+ 
+-        $menu_opts['hidden_items']['edit-comments.php'] = [];
+-        update_option($option_key, $menu_opts);
++        if (!array_key_exists('edit-comments.php', $menu_opts['hidden_items'])) {
++            $menu_opts['hidden_items']['edit-comments.php'] = [];
++            $changed = true;
++        }
++
++        if ($changed) {
++            update_option($option_key, $menu_opts);
++        }
+     }
+     
+     /**
+@@ -167,7 +180,9 @@
+         }
+ 
+         // Tags perigosas para remover
+-        $dangerous_tags = ['script', 'iframe', 'object', 'embed', 'foreignObject', 'applet', 'meta', 'link', 'style'];
++        // Tudo em minúsculas: a comparação abaixo usa strtolower(localName).
++        // (Antes havia 'foreignObject' com O maiúsculo, que nunca casava.)
++        $dangerous_tags = ['script', 'iframe', 'object', 'embed', 'foreignobject', 'applet', 'meta', 'link', 'style'];
+         
+         // Converter NodeList para array ANTES de iterar (evita problemas com live collection)
+         $all_elements = iterator_to_array($dom->getElementsByTagName('*'));
+@@ -178,7 +193,10 @@
+                 continue;
+             }
+             
+-            if (in_array(strtolower($element->tagName), $dangerous_tags)) {
++            // localName, não tagName: com prefixo de namespace (<x:script> com
++            // xmlns:x = SVG) o tagName é "x:script" e escapava do filtro, mas o
++            // navegador executa como <script> normal.
++            if (in_array(strtolower($element->localName), $dangerous_tags, true)) {
+                 $element->parentNode->removeChild($element);
+                 continue;
+             }
+@@ -196,7 +214,10 @@
+                 foreach ($element->attributes as $attr) {
+                     // localName ignora o prefixo de namespace (href, não xlink:href).
+                     $attr_name  = strtolower($attr->localName);
+-                    $attr_value = strtolower(trim($attr->value));
++                    // Remove espaços e caracteres de controle (\x00-\x20): o parser de
++                    // URL do navegador ignora TAB/LF/CR no meio do esquema, então
++                    // "java&#9;script:" executa como "javascript:".
++                    $attr_value = strtolower(preg_replace('/[\x00-\x20\x7f]+/', '', $attr->value));
+ 
+                     // Remover event handlers (on*)
+                     if (strpos($attr_name, 'on') === 0) {

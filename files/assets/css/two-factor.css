@@ -1,0 +1,430 @@
+/**
+ * WP Admin Toolkit — Verificação em duas etapas (2FA)
+ *
+ * Quatro lugares, cada um com escopo próprio:
+ *  - Login (wp-login.php):      .wpat-2fa-login (por cima do visual do core)
+ *  - Perfil (profile/user-edit): .wpat-2fa-profile (padrão visual do WP — fora do .wpat-wrap)
+ *  - Lista de usuários:          .column-wpat_2fa / .wpat-2fa-badge
+ *  - Aba Segurança do plugin:    .wpat-2fa-settings (usa --wpat-accent do admin.css)
+ */
+
+/* ============================================
+   Selo de status (lista de usuários + perfil)
+   ============================================ */
+.wpat-2fa-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: #f0f0f1;
+    color: #50575e;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.6;
+    white-space: nowrap;
+}
+
+.wpat-2fa-badge.is-active {
+    background: #edfaef;
+    color: #00691a;
+}
+
+.wpat-2fa-badge.is-pending {
+    background: #fcf9e8;
+    color: #8a6100;
+}
+
+.users .column-wpat_2fa,
+.users th#wpat_2fa {
+    width: 9em;
+}
+
+/* ============================================
+   Peças compartilhadas (login + perfil)
+   ============================================ */
+.wpat-2fa-qr {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+}
+
+.wpat-2fa-qr svg {
+    display: block;
+    width: 100%;
+    max-width: 220px;
+    height: auto;
+    image-rendering: pixelated;
+}
+
+.wpat-2fa-qr-error {
+    margin: 0;
+    color: #b32d2e;
+    font-size: 13px;
+}
+
+.wpat-2fa-key-label {
+    margin: 12px 0 4px;
+    font-size: 12px;
+    color: #50575e;
+}
+
+.wpat-2fa-key {
+    margin: 0 0 12px;
+}
+
+.wpat-2fa-key code {
+    display: inline-block;
+    padding: 6px 8px;
+    background: #f6f7f7;
+    border: 1px solid #dcdcde;
+    border-radius: 3px;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    word-spacing: 0.15em;
+    line-height: 1.6;
+    user-select: all;
+    word-break: break-word;
+}
+
+.wpat-2fa-steps {
+    margin: 8px 0 12px 18px;
+    padding: 0;
+    font-size: 13px;
+    color: #50575e;
+}
+
+.wpat-2fa-steps li {
+    margin-bottom: 4px;
+}
+
+.wpat-2fa-codes-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 16px;
+    margin: 10px 0;
+    padding: 12px 12px 12px 34px;
+    background: #f6f7f7;
+    border: 1px dashed #c3c4c7;
+    border-radius: 4px;
+    list-style: decimal;
+}
+
+.wpat-2fa-codes-list li {
+    margin: 0;
+    font-size: 12px;
+    color: #50575e;
+}
+
+.wpat-2fa-codes-list code {
+    padding: 0;
+    background: transparent;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    color: #1d2327;
+}
+
+.wpat-2fa-codes-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+}
+
+.wpat-2fa-codes-feedback {
+    font-size: 12px;
+    color: #00691a;
+}
+
+.wpat-2fa-code-input {
+    font-family: Consolas, Monaco, monospace;
+    letter-spacing: 0.15em;
+}
+
+/* ============================================
+   Login
+   ============================================ */
+.login .wpat-2fa-login .wpat-2fa-intro {
+    margin: 0 0 16px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.login .wpat-2fa-login .wpat-2fa-hint {
+    margin: -8px 0 16px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #646970;
+}
+
+.login .wpat-2fa-login .wpat-2fa-toggle-recovery {
+    font-size: 12px;
+}
+
+.login .wpat-2fa-login input.wpat-2fa-code-input {
+    font-size: 22px;
+    text-align: center;
+}
+
+.login .wpat-2fa-login .wpat-2fa-qr {
+    margin: 4px 0 8px;
+    min-height: 120px;
+}
+
+.login .wpat-2fa-login .wpat-2fa-key {
+    text-align: center;
+}
+
+.login .wpat-2fa-login .wpat-2fa-key-label {
+    text-align: center;
+}
+
+/* #login tem 320px: duas colunas só cabem com fonte e respiro menores. */
+.login .wpat-2fa-login .wpat-2fa-codes-list {
+    padding-left: 28px;
+    gap: 6px 8px;
+}
+
+.login .wpat-2fa-login .wpat-2fa-codes-list code {
+    font-size: 13px;
+    letter-spacing: 0;
+}
+
+.login .wpat-2fa-login .forgetmenot {
+    float: none;
+    margin-bottom: 12px;
+}
+
+.login .wpat-2fa-login .submit {
+    clear: both;
+}
+
+.login .wpat-2fa-login .submit .button {
+    float: none;
+    width: 100%;
+    white-space: normal;
+}
+
+/* ============================================
+   Perfil
+   ============================================ */
+.wpat-2fa-profile {
+    scroll-margin-top: 50px;
+}
+
+.wpat-2fa-profile.is-highlighted {
+    padding: 4px 16px 8px;
+    border-left: 4px solid #dba617;
+    background: #fcf9e8;
+}
+
+.wpat-2fa-profile .wpat-2fa-muted {
+    color: #646970;
+}
+
+.wpat-2fa-profile .wpat-2fa-alert {
+    padding: 6px 10px;
+    border-left: 4px solid #dba617;
+    background: #fcf9e8;
+    max-width: 640px;
+}
+
+.wpat-2fa-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0 8px;
+}
+
+.wpat-2fa-actions[hidden],
+.wpat-2fa-panel[hidden] {
+    display: none;
+}
+
+.wpat-2fa-danger.button {
+    color: #b32d2e;
+    border-color: #b32d2e;
+}
+
+.wpat-2fa-danger.button:hover,
+.wpat-2fa-danger.button:focus {
+    color: #8a2424;
+    border-color: #8a2424;
+}
+
+.wpat-2fa-panel {
+    max-width: 680px;
+    margin: 12px 0;
+    padding: 14px 16px;
+    background: #fff;
+    border: 1px solid #dcdcde;
+    border-radius: 4px;
+}
+
+.wpat-2fa-panel .button-link {
+    margin-left: 8px;
+}
+
+.wpat-2fa-panel-text {
+    margin-top: 0;
+}
+
+.wpat-2fa-enroll-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    align-items: flex-start;
+}
+
+.wpat-2fa-enroll-grid .wpat-2fa-qr {
+    width: 200px;
+    min-height: 200px;
+    border: 1px solid #f0f0f1;
+}
+
+.wpat-2fa-enroll-side {
+    flex: 1;
+    min-width: 220px;
+}
+
+.wpat-2fa-enroll-side .wpat-2fa-key-label {
+    margin-top: 0;
+}
+
+.wpat-2fa-profile .wpat-2fa-codes-list {
+    max-width: 420px;
+}
+
+.wpat-2fa-feedback {
+    min-height: 1.5em;
+    margin: 6px 0 0;
+}
+
+.wpat-2fa-feedback.is-error {
+    color: #b32d2e;
+}
+
+.wpat-2fa-feedback.is-success {
+    color: #00691a;
+}
+
+/* ============================================
+   Aba Segurança (dentro do .wpat-wrap)
+   ============================================ */
+.wpat-2fa-settings {
+    margin-top: 30px;
+    padding-top: 30px;
+    border-top: 1px solid #e6e6e6;
+}
+
+.wpat-2fa-settings-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 16px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #333;
+}
+
+.wpat-2fa-settings-title .dashicons {
+    color: var(--wpat-accent, #2271b1);
+}
+
+.wpat-2fa-settings-note {
+    margin: 0 0 24px;
+}
+
+.wpat-2fa-settings-note strong.wpat-2fa-stats {
+    display: block;
+    margin-top: 4px;
+    color: #333;
+    font-weight: 600;
+}
+
+.wpat-2fa-settings .wpat-field-note code {
+    font-size: 11px;
+}
+
+.wpat-2fa-hint {
+    display: block;
+    margin: 6px 0 0;
+    color: #888;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.wpat-2fa-number-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+}
+
+.wpat-2fa-number {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-width: 320px;
+}
+
+.wpat-2fa-number .wpat-label {
+    margin: 0;
+}
+
+.wpat-2fa-number input[type="number"] {
+    width: 120px;
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
+.wpat-2fa-number input[type="number"]:focus {
+    border-color: var(--wpat-accent, #2271b1);
+    box-shadow: 0 0 0 1px var(--wpat-accent, #2271b1);
+    outline: none;
+}
+
+.wpat-2fa-number .wpat-2fa-hint {
+    margin: 0;
+}
+
+.wpat-2fa-radio {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    color: #333;
+    cursor: pointer;
+}
+
+.wpat-2fa-radio input[type="radio"] {
+    margin-top: 1px;
+}
+
+.wpat-2fa-radio input[type="radio"]:checked {
+    border-color: var(--wpat-accent, #2271b1);
+}
+
+.wpat-2fa-radio input[type="radio"]:checked::before {
+    background-color: var(--wpat-accent, #2271b1);
+}
+
+.wpat-2fa-roles .wpat-checkbox {
+    margin-right: 20px;
+}
+
+/* Toast de erro (o #wpat-toast padrão vem do admin.css) */
+#wpat-toast.wpat-2fa-toast-error {
+    background: #d63638;
+}
+
+@media screen and (max-width: 782px) {
+    .wpat-2fa-codes-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .wpat-2fa-enroll-grid .wpat-2fa-qr {
+        width: 100%;
+    }
+}

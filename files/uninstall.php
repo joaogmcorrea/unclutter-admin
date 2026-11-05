@@ -92,6 +92,19 @@ delete_option('wpat_logs');
 delete_option('wpat_logs_db_version');
 wp_clear_scheduled_hook('wpat_logs_purge');
 
+// Módulo Segurança: cron, bloco do uploads/.htaccess, options e user metas.
+// O arquivo da classe não executa nada no escopo global — seguro incluir aqui.
+if (!class_exists('WPAT_Security')) {
+    require_once __DIR__ . '/includes/modules/class-security.php';
+}
+WPAT_Security::uninstall_cleanup();
+
+// Módulo 2FA: option + user metas (segredos cifrados, códigos de recuperação,
+// dispositivos lembrados) + travas. ATENÇÃO multisite: usermeta é da rede inteira.
+delete_option('wpat_2fa');
+$wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE %s", $wpdb->esc_like('_wpat_2fa_') . '%'));
+$wpdb->query("DELETE FROM {$wpdb->options} WHERE option_name LIKE 'wpat\_2fa\_lock\_%'");
+
 // Remover transients conhecidos
 delete_transient('wpat_admin_bar_nodes');
 delete_transient('wpat_original_menu');

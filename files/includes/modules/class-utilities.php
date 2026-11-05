@@ -501,9 +501,25 @@ class WPAT_Utilities {
             $this->is_custom_login_request = true;
             global $pagenow;
             $pagenow = 'wp-login.php';
-            require_once ABSPATH . 'wp-login.php';
-            exit;
+            // O wp-login.php só é carregado no wp_loaded. Antes, ele era incluído aqui,
+            // no plugins_loaded — antes do init: constantes (AUTOSAVE_INTERVAL),
+            // traduções e scripts ainda não existiam, e qualquer tela de login que
+            // enfileirasse scripts (ex.: a etapa do 2FA) dava erro fatal. Além disso,
+            // módulos criados depois do Utilities nunca registravam seus hooks de login.
+            add_action('wp_loaded', [$this, 'load_custom_login_page'], PHP_INT_MAX);
         }
+    }
+
+    /**
+     * Serve a tela de login pelo slug customizado (wp_loaded, com o WP já inicializado).
+     */
+    public function load_custom_login_page() {
+        // O wp-login.php espera estas variáveis no escopo GLOBAL (login_header() faz
+        // "global $error, $interim_login, $action"). Incluído de dentro de um método,
+        // o código do topo do arquivo as criaria como locais sem isto.
+        global $error, $interim_login, $action, $user_login;
+        require_once ABSPATH . 'wp-login.php';
+        exit;
     }
 
     public function replace_login_in_url($url) {

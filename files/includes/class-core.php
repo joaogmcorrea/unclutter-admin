@@ -39,6 +39,12 @@ class WPAT_Core {
         // Logs primeiro: o handler de erros do PHP precisa entrar o mais cedo possível
         // para capturar avisos disparados pelos outros módulos.
         $this->modules['logs'] = new WPAT_System_Logs();
+        // Segurança e 2FA ANTES do Utilities: com a URL de login customizada, o
+        // construtor do Utilities inclui o wp-login.php e dá exit no plugins_loaded —
+        // módulos criados depois não registram hooks de login nessa requisição (o
+        // 2FA e o bloqueio de força bruta seriam pulados sem aviso).
+        $this->modules['security'] = new WPAT_Security();
+        $this->modules['two_factor'] = new WPAT_Two_Factor();
         $this->modules['admin_panel'] = new WPAT_Admin_Panel();
         $this->modules['menu_editor'] = new WPAT_Menu_Editor();
         $this->modules['utilities'] = new WPAT_Utilities();
@@ -339,6 +345,10 @@ class WPAT_Core {
             'utilities' => [
                 'title' => __('Utilities', 'wp-admin-toolkit'),
                 'icon' => 'dashicons-admin-tools',
+            ],
+            'security' => [
+                'title' => __('Segurança', 'wp-admin-toolkit'),
+                'icon' => 'dashicons-shield',
             ],
             'images' => [
                 'title' => __('Imagens', 'wp-admin-toolkit'),

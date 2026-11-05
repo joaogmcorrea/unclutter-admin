@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WP Admin Toolkit — Mockup Brutalist Dark v0.5.0</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+/* =====================================================
+   DESIGN SYSTEM TOKENS — escopados em .wpat-app
+   ===================================================== */
+.wpat-app {
+    --bg-body:        #000000;
+    --bg-surface:     #111111;
+    --bg-elevated:    #1a1a1a;
+    --bg-inset:       #222222;
+
+    --text-primary:   #ffffff;
+    --text-secondary: #afafaf;
+    --text-tertiary:  #666666;
+
+    --color-brand:        #4a0ff9;
+    --color-brand-bg:     rgba(74, 15, 249, 0.15);
+    --color-brand-edge:   rgba(74, 15, 249, 0.6);
+
+    --color-success:      #22c55e;
+    --color-success-bg:   rgba(34, 197, 94, 0.15);
+    --color-danger:       #ef4444;
+    --color-danger-bg:    rgba(239, 68, 68, 0.15);
+    --color-warning:      #eab308;
+    --color-warning-bg:   rgba(234, 179, 8, 0.15);
+
+    --border-color:   #333333;
+    --divider:        #333333;
+
+    --transition-base:   0.2s ease;
+    --transition-spring: cubic-bezier(0.16, 1, 0.3, 1);
+
+    /* TIPOGRAFIA: stack padrão do WordPress admin — sem custom font */
+    --font-primary: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+    --font-mono:    Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+/* =====================================================
+   RESET & PÁGINA DE PREVIEW (fora do escopo do plugin)
+   ===================================================== */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    background: #0a0a0a;
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    min-height: 100vh;
+    padding: 24px;
+    /* grid de fundo bem sutil — só na página de preview, não vai pro plugin */
+    background-image:
+        linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+    background-size: 40px 40px;
+}
+
+.preview-banner {
+    max-width: 1280px;
+    margin: 0 auto 16px;
+    padding: 12px 20px;
+    border: 1px solid var(--color-brand, #4a0ff9);
+    background: linear-gradient(90deg, rgba(74, 15, 249, 0.1), transparent);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    color: #afafaf;
+}
+
+.preview-banner i { color: #4a0ff9; font-size: 16px; }
+.preview-banner strong { color: #fff; letter-spacing: 0.5px; }
+
+/* =====================================================
+   APP — SHELL DO PLUGIN
+   ===================================================== */
+.wpat-app {
+    max-width: 1280px;
+    margin: 0 auto;
+    display: flex;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    font-family: var(--font-primary);
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 880px;
+}
+
+/* =====================================================
+   SIDEBAR
+   ===================================================== */
+.wpat-sidebar {
+    width: 240px;
+    flex-shrink: 0;
+    border-right: 1px solid var(--border-color);
+    background: var(--bg-body);
+}
+
+.wpat-sidebar-header {
+    padding: 24px 20px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.wpat-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-primary);
+}
+
+.wpat-brand i {
+    font-size: 18px;
+    color: var(--color-brand);
+}
+
+.wpat-version {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-tertiary);
+    margin-top: 6px;
+    letter-spacing: 0;
+}
+
+.wpat-nav { padding: 8px 0; }
+
+.wpat-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 20px;
+    color: var(--text-tertiary);
+    cursor: pointer;
+    transition: var(--transition-base);
+    border-left: 3px solid transparent;
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    user-select: none;
+}
+
+.wpat-nav-item:hover {
+    color: var(--text-primary);
+    background: var(--bg-elevated);
+}
+
+.wpat-nav-item.active {
+    color: var(--text-primary);
+    background: var(--bg-elevated);
+    border-left-color: var(--color-brand);
+    font-weight: 600;
+}
+
+.wpat-nav-item i { font-size: 16px; }
+
+.wpat-sidebar-footer {
+    margin-top: auto;
+    padding: 16px 20px;
+    border-top: 1px solid var(--border-color);
+    font-size: 11px;
+    color: var(--text-tertiary);
+    font-family: var(--font-mono);
+}
+
+/* =====================================================
+   CONTENT
+   ===================================================== */
+.wpat-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.wpat-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px 32px;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--bg-surface);
+}
+
+.wpat-header h2 {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text-primary);
+    letter-spacing: -0.3px;
+    line-height: 1;
+}
+
+.wpat-header .subtitle {
+    font-size: 11px;
+    color: var(--text-tertiary);
+    margin-top: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    font-weight: 600;
+}
+
+/* Status indicator (auto-save) */
+.wpat-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-color);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.wpat-status.is-saved {
+    background: var(--color-success-bg);
+    border-color: var(--color-success);
+    color: var(--color-success);
+}
+
+.wpat-status.is-error {
+    background: var(--color-danger-bg);
+    border-color: var(--color-danger);
+    color: var(--color-danger);
+}
+
+.wpat-status.is-saving { color: var(--text-secondary); }
+.wpat-status.is-pending { color: var(--text-tertiary); }
+.wpat-status i { font-size: 13px; }
+
+.wpat-spinner {
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--bg-inset);
+    border-top-color: var(--text-primary);
+    border-radius: 50%; /* exceção brutalist: o spinner é circular */
+    animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* =====================================================
+   BODY
+   ===================================================== */
+.wpat-body {
+    padding: 0;
+    flex: 1;
+}
+
+.wpat-section {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 40px;
+    padding: 28px 32px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.wpat-section:last-child { border-bottom: none; }
+
+.wpat-section-info h3 {
+    font-size: 13px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-primary);
+    margin-bottom: 10px;
+}
+
+.wpat-section-info p {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+
+.wpat-section-info .slug {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-tertiary);
+    margin-top: 10px;
+    padding: 3px 8px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-color);
+    display: inline-block;
+}
+
+/* Compare banner (estado ativo) */
+.compare-banner {
+    background: linear-gradient(90deg, var(--color-brand-bg), transparent 70%);
+    border-left: 3px solid var(--color-brand);
+    padding: 14px 20px;
+    margin: 24px 32px 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.compare-banner i {
+    color: var(--color-brand);
+    font-size: 20px;
+}
+
+.compare-banner-content {
+    flex: 1;
+}
+
+.compare-banner-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 800;
+    color: var(--color-brand);
+    margin-bottom: 2px;
+}
+
+.compare-banner-text {
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.compare-banner-text strong { color: var(--text-primary); }
+
+/* =====================================================
+   TOGGLE
+   ===================================================== */
+.wpat-toggle {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+}
+
+.wpat-toggle input { display: none; }
+
+.wpat-toggle-slider {
+    width: 44px;
+    height: 24px;
+    background: var(--bg-inset);
+    border: 1px solid var(--border-color);
+    position: relative;
+    transition: var(--transition-base);
+    flex-shrink: 0;
+}
+
+.wpat-toggle-slider::before {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    background: var(--text-tertiary);
+    transition: var(--transition-base);
+}
+
+.wpat-toggle input:checked + .wpat-toggle-slider {
+    background: var(--color-brand);
+    border-color: var(--color-brand);
+}
+
+.wpat-toggle input:checked + .wpat-toggle-slider::before {
+    transform: translateX(20px);
+    background: var(--text-primary);
+}
+
+.toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 0;
+}
+
+.toggle-row .toggle-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.toggle-row .toggle-helper {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    margin-top: 4px;
+}
+
+/* =====================================================
+   BOTÕES
+   ===================================================== */
+.btn-submit {
+    padding: 10px 18px;
+    background: var(--text-primary);
+    color: var(--bg-body);
+    border: 1px solid var(--text-primary);
+    font-weight: 800;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    cursor: pointer;
+    transition: var(--transition-base);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: inherit;
+}
+
+.btn-submit:hover {
+    background: transparent;
+    color: var(--text-primary);
+}
+
+.btn-outline {
+    padding: 9px 16px;
+    background: transparent;
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+    font-size: 11px;
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    cursor: pointer;
+    transition: var(--transition-base);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: inherit;
+}
+
+.btn-outline:hover {
+    border-color: var(--text-primary);
+    color: var(--text-primary);
+}
+
+.btn-danger {
+    padding: 9px 16px;
+    background: transparent;
+    color: var(--color-danger);
+    border: 1px solid var(--color-danger);
+    font-size: 11px;
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    cursor: pointer;
+    transition: var(--transition-base);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: inherit;
+}
+
+.btn-danger:hover {
+    background: var(--color-danger-bg);
+}
+
+.btn-icon-action {
+    background: none;
+    border: 1px solid transparent;
+    color: var(--text-tertiary);
+    cursor: pointer;
+    padding: 0;
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition-base);
+    font-size: 14px;
+}
+
+.btn-icon-action:hover {
+    color: var(--text-primary);
+    background: var(--bg-inset);
+    border-color: var(--border-color);
+}
+
+.btn-icon-action.is-active {
+    color: var(--color-brand);
+    background: var(--color-brand-bg);
+    border-color: var(--color-brand-edge);
+}
+
+.btn-icon-action.text-danger:hover {
+    color: var(--color-danger);
+    background: var(--color-danger-bg);
+    border-color: var(--color-danger);
+}
+
+/* =====================================================
+   FORM
+   ===================================================== */
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+
+.form-label {
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.form-input,
+.form-select {
+    background: var(--bg-body);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    padding: 10px 12px;
+    font-size: 13px;
+    font-family: var(--font-primary);
+    width: 100%;
+    outline: none;
+    transition: border-color var(--transition-base);
+}
+
+.form-input:focus,
+.form-select:focus {
+    border-color: var(--color-brand-edge);
+}
+
+/* =====================================================
+   MENU EDITOR
+   ===================================================== */
+.menu-editor-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+
+.menu-editor-toolbar .spacer { flex: 1; }
+
+.menu-group {
+    border: 1px solid var(--border-color);
+    background: var(--bg-surface);
+    margin-bottom: 12px;
+}
+
+.menu-group-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    background: var(--bg-elevated);
+    border-bottom: 1px solid var(--border-color);
+    cursor: grab;
+}
+
+.menu-group-header .drag {
+    color: var(--text-tertiary);
+    font-size: 14px;
+}
+
+.menu-group-header .group-icon {
+    color: var(--color-brand);
+    font-size: 16px;
+}
+
+.menu-group-header .group-label {
+    flex: 1;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--text-primary);
+}
+
+.menu-group-header .group-meta {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-tertiary);
+    padding: 0 4px;
+}
+
+.menu-group-header .actions {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+}
+
+/* A-Z pill */
+.btn-sort-alpha {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 9px;
+    background: transparent;
+    border: 1px solid var(--border-color);
+    color: var(--text-tertiary);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: var(--transition-base);
+    text-transform: uppercase;
+    font-family: inherit;
+}
+
+.btn-sort-alpha:hover {
+    border-color: var(--text-secondary);
+    color: var(--text-primary);
+}
+
+.btn-sort-alpha.is-active {
+    background: var(--color-brand);
+    border-color: var(--color-brand);
+    color: var(--text-primary);
+}
+
+.menu-group-items { padding: 6px; }
+
+.menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid transparent;
+    transition: var(--transition-base);
+    cursor: grab;
+}
+
+.menu-item:hover {
+    background: var(--bg-elevated);
+    border-color: var(--border-color);
+}
+
+.menu-item.is-hidden { opacity: 0.45; }
+.menu-item.is-dragging {
+    background: var(--bg-elevated);
+    border-color: var(--color-brand);
+    box-shadow: none;
+}
+
+.menu-item .drag {
+    color: var(--text-tertiary);
+    font-size: 14px;
+    cursor: grab;
+    flex-shrink: 0;
+}
+
+.menu-item .item-icon {
+    color: var(--text-secondary);
+    font-size: 15px;
+    width: 16px;
+    flex-shrink: 0;
+}
+
+.menu-item .item-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.menu-item .item-title {
+    font-size: 13px;
+    color: var(--text-primary);
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+.menu-item .item-slug {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-tertiary);
+    margin-top: 3px;
+    letter-spacing: 0;
+}
+
+.menu-item .renamed {
+    font-size: 10px;
+    color: var(--color-brand);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-left: 6px;
+}
+
+.menu-item .actions {
+    display: flex;
+    gap: 2px;
+    opacity: 0;
+    transition: var(--transition-base);
+}
+
+.menu-item:hover .actions,
+.menu-item.actions-always-visible .actions {
+    opacity: 1;
+}
+
+/* =====================================================
+   STATUS PILLS
+   ===================================================== */
+.status-pill {
+    font-size: 10px;
+    padding: 3px 8px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid currentColor;
+}
+
+.status-pill.success { background: var(--color-success-bg); color: var(--color-success); }
+.status-pill.warning { background: var(--color-warning-bg); color: var(--color-warning); }
+.status-pill.danger  { background: var(--color-danger-bg);  color: var(--color-danger); }
+.status-pill.brand   { background: var(--color-brand-bg);   color: var(--color-brand); }
+.status-pill i { font-size: 11px; }
+
+/* =====================================================
+   SEGMENTED
+   ===================================================== */
+.segmented {
+    display: inline-flex;
+    border: 1px solid var(--border-color);
+    background: var(--bg-body);
+}
+
+.segmented label {
+    padding: 9px 16px;
+    font-size: 11px;
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: var(--text-tertiary);
+    cursor: pointer;
+    transition: var(--transition-base);
+    border-right: 1px solid var(--border-color);
+}
+
+.segmented label:last-child { border-right: none; }
+.segmented label:hover { color: var(--text-secondary); }
+.segmented input { display: none; }
+
+.segmented input:checked + label {
+    background: var(--color-brand);
+    color: var(--text-primary);
+}
+
+/* =====================================================
+   SHOWCASE GRID
+   ===================================================== */
+.showcase-block {
+    margin-bottom: 22px;
+}
+
+.showcase-label {
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.showcase-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border-color);
+}
+
+.showcase-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+/* Helper text */
+.help-text {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    margin-top: 10px;
+    line-height: 1.5;
+}
+
+/* =====================================================
+   RESPONSIVO
+   ===================================================== */
+@media (max-width: 900px) {
+    .wpat-section { grid-template-columns: 1fr; gap: 16px; padding: 20px; }
+    .wpat-sidebar { width: 200px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Banner explicativo (apenas no mockup, não vai pro plugin) -->
+<div class="preview-banner">
+    <i class="ti ti-eye"></i>
+    <div>
+        <strong>MOCKUP</strong> · Como a settings page do plugin ficará após o restyle Brutalist Dark · Tipografia: stack padrão do WordPress (sem Vinila) · Ícones: Tabler via CDN
+    </div>
+</div>
+
+<!-- SHELL DO PLUGIN -->
+<div class="wpat-app">
+
+    <!-- ===== SIDEBAR ===== -->
+    <aside class="wpat-sidebar" style="display:flex; flex-direction:column;">
+        <div class="wpat-sidebar-header">
+            <div class="wpat-brand">
+                <i class="ti ti-tool"></i>
+                WP Admin Toolkit
+            </div>
+            <div class="wpat-version">v0.5.0 · brutalist</div>
+        </div>
+        <nav class="wpat-nav">
+            <a class="wpat-nav-item">
+                <i class="ti ti-layout-dashboard"></i>
+                Admin Panel
+            </a>
+            <a class="wpat-nav-item active">
+                <i class="ti ti-list-tree"></i>
+                Menu Editor
+            </a>
+            <a class="wpat-nav-item">
+                <i class="ti ti-tools"></i>
+                Utilities
+            </a>
+            <a class="wpat-nav-item">
+                <i class="ti ti-code"></i>
+                Snippets
+            </a>
+        </nav>
+        <div class="wpat-sidebar-footer">
+            wpat_smart_rename = true
+        </div>
+    </aside>
+
+    <!-- ===== CONTENT ===== -->
+    <main class="wpat-content">
+
+        <!-- HEADER -->
+        <header class="wpat-header">
+            <div>
+                <h2>Menu Editor</h2>
+                <div class="subtitle">Smart Rename &amp; Custom Order</div>
+            </div>
+            <div class="wpat-status is-saved">
+                <i class="ti ti-check"></i>
+                <span>Salvo</span>
+            </div>
+        </header>
+
+        <!-- Compare banner (estado ativo) -->
+        <div class="compare-banner">
+            <i class="ti ti-sparkles"></i>
+            <div class="compare-banner-content">
+                <div class="compare-banner-label">Modo Ativo · Smart Rename</div>
+                <div class="compare-banner-text">
+                    Itens estão organizados em <strong>5 grupos colapsáveis</strong> no sidebar do WordPress. Mudanças salvam automaticamente em 2s.
+                </div>
+            </div>
+        </div>
+
+        <!-- BODY -->
+        <div class="wpat-body">
+
+            <!-- SECTION: Toggle Smart Rename -->
+            <div class="wpat-section">
+                <div class="wpat-section-info">
+                    <h3>Smart Renaming</h3>
+                    <p>Agrupa automaticamente itens do menu em categorias predefinidas: LOJA, BLOG, SITE, PLUGINS, CONFIGURAÇÕES. Itens não classificados ficam em "Não Agrupados".</p>
+                    <span class="slug">wpat_smart_rename_enabled</span>
+                </div>
+                <div>
+                    <div class="toggle-row">
+                        <label class="wpat-toggle">
+                            <input type="checkbox" checked>
+                            <span class="wpat-toggle-slider"></span>
+                        </label>
+                        <div>
+                            <div class="toggle-label">Ativar agrupamento automático</div>
+                            <div class="toggle-helper">Desativar preserva os dados — você pode religar depois sem perder customizações.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION: Menu Editor -->
+            <div class="wpat-section">
+                <div class="wpat-section-info">
+                    <h3>Estrutura do Menu</h3>
+                    <p>Arraste para reordenar grupos e itens. Clique no <strong>A-Z</strong> para ordenação alfabética por grupo. Use o ícone <strong>olho</strong> para ocultar por user role.</p>
+                    <span class="slug">wpat_menu_editor_smart</span>
+                </div>
+                <div>
+                    <!-- Toolbar -->
+                    <div class="menu-editor-toolbar">
+                        <button class="btn-outline">
+                            <i class="ti ti-sparkles"></i>
+                            Aplicar Smart Rename
+                        </button>
+                        <button class="btn-outline">
+                            <i class="ti ti-plus"></i>
+                            Novo Grupo
+                        </button>
+                        <div class="spacer"></div>
+                        <button class="btn-danger">
+                            <i class="ti ti-refresh"></i>
+                            Resetar
+                        </button>
+                    </div>
+
+                    <!-- ===== GRUPO BLOG ===== -->
+                    <div class="menu-group">
+                        <div class="menu-group-header">
+                            <i class="ti ti-grip-vertical drag"></i>
+                            <i class="ti ti-article group-icon"></i>
+                            <span class="group-label">BLOG</span>
+                            <span class="group-meta">3 itens</span>
+                            <div class="actions">
+                                <button class="btn-sort-alpha is-active" title="Cancelar ordenação A-Z">
+                                    <i class="ti ti-sort-ascending"></i>
+                                    A-Z
+                                </button>
+                                <button class="btn-icon-action" title="Ocultar para roles"><i class="ti ti-eye"></i></button>
+                                <button class="btn-icon-action" title="Editar grupo"><i class="ti ti-pencil"></i></button>
+                            </div>
+                        </div>
+                        <div class="menu-group-items">
+                            <div class="menu-item">
+                                <i class="ti ti-grip-vertical drag"></i>
+                                <i class="ti ti-folder item-icon"></i>
+                                <div class="item-info">
+                                    <div class="item-title">Categorias</div>
+                                    <div class="item-slug">edit-tags.php?taxonomy=category</div>
+                                </div>
+                                <div class="actions">
+                                    <button class="btn-icon-action" title="Renomear"><i class="ti ti-pencil"></i></button>
+                                    <button class="btn-icon-action" title="Ocultar"><i class="ti ti-eye"></i></button>
+                                    <button class="btn-icon-action" title="Trocar ícone"><i class="ti ti-photo"></i></button>
+                                </div>
+                            </div>
+                            <div class="menu-item">
+                                <i class="ti ti-grip-vertical drag"></i>
+                                <i class="ti ti-message-circle item-icon"></i>
+                                <div class="item-info">
+                                    <div class="item-title">Comentários</div>
+                                    <div class="item-slug">edit-comments.php</div>
+                                </div>
+                                <div class="actions">
+                                    <button class="btn-icon-action"><i class="ti ti-pencil"></i></button>
+                                    <button class="btn-icon-action"><i class="ti ti-eye"></i></button>
+                                    <button class="btn-icon-action"><i class="ti ti-photo"></i></button>
+                                </div>
+                            </div>
+                            <div class="menu-item">
+                                <i class="ti ti-grip-vertical drag"></i>
+                                <i class="ti ti-pin item-icon"></i>
+                                <div class="item-info">
+                                    <div class="item-title">Posts <span class="renamed">renomeado</span></div>
+                                    <div class="item-slug">edit.php → "Publicações"</div>
+                                </div>
+                                <div class="actions">
+                                    <button class="btn-icon-action is-active" title="Renomeado"><i class="ti ti-pencil"></i></button>
+                                    <button class="btn-icon-action"><i class="ti ti-eye"></i></button>
+                                    <button class="btn-icon-action"><i class="ti ti-photo"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ===== GRUPO SITE ===== -->
+                    <div class="menu-group">
+                        <div class="menu-group-header">
+                            <i class="ti ti-grip-vertical drag"></i>
+                            <i class="ti ti-browser group-icon"></i>
+                            <span class="group-label">SITE</span>
+                            <span class="group-meta">3 itens</span>
+                            <div class="actions">
+                                <button class="btn-sort-alpha" title="Ordenar itens A-Z">
+                                    <i class="ti ti-sort-ascending"></i>
+                                    A-Z
+                                </button>
+                                <button class="btn-icon-action" title="Ocultar para roles"><i class="ti ti-eye"></i></button>
+                                <button class="btn-icon-action" title="Editar grupo"><i class="ti ti-pencil"></i></button>
+                            </div>
+                        </div>
+                        <div class="menu-group-items">
+                            <div class="menu-item">
+                                <i class="ti ti-grip-vertical drag"></i>
+                                <i class="ti ti-file item-icon"></i>
+                                <div class="item-info">
+                                    <div class="item-title">Páginas</div>
+                                    <div class="item-slug">edit.php?post_type=page</div>
+                                </div>
+                                <div class="actions">
+                                    <button class="btn-icon-action"><i class="ti ti-pencil"></i></button>
+                                    <button class="btn-icon-action"><i class="ti ti-eye"></i></button>
+                                    <button class="btn-icon-action"><i class="ti ti-photo"></i></button>
+                                </div>
+                            </div>
+                            <div class="menu-item is-hidden actions-always-visible">
+                                <i class="ti ti-grip-vertical drag"></i>
+                                <i class="ti ti-photo item-icon"></i>
+                                <div class="item-info">
+                                    <div class="item-title">Mídia</div>
+                                    <div class="item-slug">upload.php · oculto para editor</div>
+                                </div>
+                                <div class="actions">
+                                    <button class="btn-icon-action"><i class="ti ti-pencil"></i></button>
+                                    <button class="btn-icon-action is-active"><i class="ti ti-eye-off"></i></button>
+                                    <button class="btn-icon-action"><i class="ti ti-photo"></i></button>
+                                </div>
+                            </div>
+                            <div class="menu-item">
+                                <i class="ti ti-grip-vertical drag"></i>
+                                <i class="ti ti-palette item-icon"></i>
+                                <div class="item-info">
+                                    <div class="item-title">Aparência</div>
+                                    <div class="item-slug">themes.php</div>
+                                </div>
+                                <div class="actions">
+                                    <button class="btn-icon-action"><i class="ti ti-pencil"></i></button>
+                                    <button class="btn-icon-action"><i class="ti ti-eye"></i></button>
+                                    <button class="btn-icon-action"><i class="ti ti-photo"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ===== GRUPO CONFIGURAÇÕES (colapsado + ocultação por role) ===== -->
+                    <div class="menu-group" style="opacity: 0.85;">
+                        <div class="menu-group-header" style="border-bottom: none;">
+                            <i class="ti ti-grip-vertical drag"></i>
+                            <i class="ti ti-settings group-icon" style="color: var(--color-warning);"></i>
+                            <span class="group-label">CONFIGURAÇÕES</span>
+                            <span class="status-pill warning"><i class="ti ti-eye-off"></i> Oculto para Editor</span>
+                            <div class="actions">
+                                <button class="btn-sort-alpha"><i class="ti ti-sort-ascending"></i> A-Z</button>
+                                <button class="btn-icon-action is-active" title="Grupo oculto"><i class="ti ti-eye-off"></i></button>
+                                <button class="btn-icon-action" title="Editar grupo"><i class="ti ti-pencil"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION: Showcase -->
+            <div class="wpat-section">
+                <div class="wpat-section-info">
+                    <h3>Showcase de Componentes</h3>
+                    <p>Estados visuais que aparecem em todas as tabs do plugin. Mesmo vocabulário em Admin Panel, Utilities e Snippets.</p>
+                    <span class="slug">files/assets/css/admin.css</span>
+                </div>
+                <div>
+
+                    <!-- Status (4 estados) -->
+                    <div class="showcase-block">
+                        <div class="showcase-label"><i class="ti ti-activity"></i> Status do Auto-Save · 4 estados</div>
+                        <div class="showcase-row">
+                            <div class="wpat-status is-pending"><i class="ti ti-circle"></i> Aguardando</div>
+                            <div class="wpat-status is-saving"><span class="wpat-spinner"></span> Salvando</div>
+                            <div class="wpat-status is-saved"><i class="ti ti-check"></i> Salvo</div>
+                            <div class="wpat-status is-error"><i class="ti ti-alert-triangle"></i> Erro</div>
+                        </div>
+                    </div>
+
+                    <!-- Botões -->
+                    <div class="showcase-block">
+                        <div class="showcase-label"><i class="ti ti-click"></i> Botões</div>
+                        <div class="showcase-row">
+                            <button class="btn-submit"><i class="ti ti-check"></i> Salvar</button>
+                            <button class="btn-outline"><i class="ti ti-x"></i> Cancelar</button>
+                            <button class="btn-outline"><i class="ti ti-upload"></i> Upload</button>
+                            <button class="btn-danger"><i class="ti ti-trash"></i> Excluir</button>
+                        </div>
+                    </div>
+
+                    <!-- Pills -->
+                    <div class="showcase-block">
+                        <div class="showcase-label"><i class="ti ti-tag"></i> Status Pills</div>
+                        <div class="showcase-row">
+                            <span class="status-pill success"><i class="ti ti-check"></i> Ativo</span>
+                            <span class="status-pill warning"><i class="ti ti-clock"></i> Pendente</span>
+                            <span class="status-pill danger"><i class="ti ti-alert-circle"></i> Erro</span>
+                            <span class="status-pill brand"><i class="ti ti-sparkles"></i> Smart</span>
+                        </div>
+                    </div>
+
+                    <!-- Form -->
+                    <div class="showcase-block">
+                        <div class="showcase-label"><i class="ti ti-forms"></i> Form Inputs</div>
+                        <div class="form-group" style="max-width: 360px;">
+                            <label class="form-label">Nome do Grupo</label>
+                            <input type="text" class="form-input" value="BLOG">
+                        </div>
+                        <div class="form-group" style="max-width: 360px;">
+                            <label class="form-label">Qualidade WebP</label>
+                            <input type="text" class="form-input" value="80">
+                        </div>
+                    </div>
+
+                    <!-- Segmented -->
+                    <div class="showcase-block">
+                        <div class="showcase-label"><i class="ti ti-toggle-right"></i> Segmented Control</div>
+                        <div class="segmented">
+                            <input type="radio" name="mode" id="m1" checked><label for="m1">Smart</label>
+                            <input type="radio" name="mode" id="m2"><label for="m2">Custom</label>
+                            <input type="radio" name="mode" id="m3"><label for="m3">Flat</label>
+                        </div>
+                    </div>
+
+                    <!-- Paleta -->
+                    <div class="showcase-block">
+                        <div class="showcase-label"><i class="ti ti-palette"></i> Paleta · Tokens</div>
+                        <div class="showcase-row" style="gap: 4px;">
+                            <div style="display:flex; flex-direction:column; align-items:center; min-width: 64px;">
+                                <div style="width: 64px; height: 48px; background: var(--bg-body); border: 1px solid var(--border-color);"></div>
+                                <span style="font-family: var(--font-mono); font-size: 9px; color: var(--text-tertiary); margin-top: 4px;">--bg-body</span>
+                            </div>
+                            <div style="display:flex; flex-direction:column; align-items:center; min-width: 64px;">
+                                <div style="width: 64px; height: 48px; background: var(--bg-surface); border: 1px solid var(--border-color);"></div>
+                                <span style="font-family: var(--font-mono); font-size: 9px; color: var(--text-tertiary); margin-top: 4px;">--bg-surface</span>
+                            </div>
+                            <div style="display:flex; flex-direction:column; align-items:center; min-width: 64px;">
+                                <div style="width: 64px; height: 48px; background: var(--bg-elevated); border: 1px solid var(--border-color);"></div>
+                                <span style="font-family: var(--font-mono); font-size: 9px; color: var(--text-tertiary); margin-top: 4px;">--bg-elevated</span>
+                            </div>
+                            <div style="display:flex; flex-direction:column; align-items:center; min-width: 64px;">
+                                <div style="width: 64px; height: 48px; background: var(--color-brand); border: 1px solid var(--color-brand);"></div>
+                                <span style="font-family: var(--font-mono); font-size: 9px; color: var(--text-tertiary); margin-top: 4px;">--brand</span>
+                            </div>
+                            <div style="display:flex; flex-direction:column; align-items:center; min-width: 64px;">
+                                <div style="width: 64px; height: 48px; background: var(--color-success); border: 1px solid var(--color-success);"></div>
+                                <span style="font-family: var(--font-mono); font-size: 9px; color: var(--text-tertiary); margin-top: 4px;">--success</span>
+                            </div>
+                            <div style="display:flex; flex-direction:column; align-items:center; min-width: 64px;">
+                                <div style="width: 64px; height: 48px; background: var(--color-warning); border: 1px solid var(--color-warning);"></div>
+                                <span style="font-family: var(--font-mono); font-size: 9px; color: var(--text-tertiary); margin-top: 4px;">--warning</span>
+                            </div>
+                            <div style="display:flex; flex-direction:column; align-items:center; min-width: 64px;">
+                                <div style="width: 64px; height: 48px; background: var(--color-danger); border: 1px solid var(--color-danger);"></div>
+                                <span style="font-family: var(--font-mono); font-size: 9px; color: var(--text-tertiary); margin-top: 4px;">--danger</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>
+
+</body>
+</html>

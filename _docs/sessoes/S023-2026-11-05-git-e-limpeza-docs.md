@@ -1,5 +1,10 @@
 # Sessão 23 — 05/11/2026 — Versionamento em git, zip por versão e limpeza dos docs
 
+> **Resumo:** O versionamento virou git: snapshots de `versions/` importados como commits datados com tags `v0.4.0`–`v0.8.0`; `v0.9.0` é o primeiro commit completo. Release = commit + tag + zip.
+> O zip (`bash _docs/empacotar.sh X.Y.Z` → `dist/wp-admin-toolkit-X.Y.Z.zip`) sai da TAG e tem sempre a pasta interna `wp-admin-toolkit/` — sem ela o WordPress instala cada versão como plugin novo (o "Comprimir" do Finder caía nisso).
+> Docs no formato do Gerador de Letterings: sessões em arquivos (MEMORIA = índice), STATUS reescrito, SCRIPTS-LOGIC como mapa + contratos, fiscal `docs-check.py`, skill `fechar-sessao`.
+> Decisões do owner pendentes no STATUS: apagar `versions/`, git dentro do Dropbox, destilar guias, `.agent/`.
+
 ## Objetivo
 O owner pediu: transformar o versionamento em git; limpar os docs adaptando a metodologia do projeto Gerador de Letterings (uma sessão por arquivo, STATUS reescrito, SCRIPTS-LOGIC como mapa, fiscal, skill `fechar-sessao`); no meio do trabalho, que a skill de versionamento **sempre** gere o zip `wp-admin-toolkit-X.Y.Z.zip`.
 
@@ -17,12 +22,15 @@ O owner pediu: transformar o versionamento em git; limpar os docs adaptando a me
 ## Descobertas
 - Os zips feitos à mão (`versions/0.8.0/Archive.zip`) eram o "Comprimir" do Finder: arquivos soltos na raiz + `__MACOSX` + `.DS_Store`. Sem uma pasta raiz no zip, o WordPress usa o nome do arquivo como pasta do plugin — com a versão no nome, cada versão viraria um plugin duplicado. Por isso a pasta interna é sempre `wp-admin-toolkit/`.
 - `git --work-tree=<pasta temporária> add -A && commit` importa snapshots como commits sem tocar no `files/` real.
+- O SCRIPTS-LOGIC antigo divergia do código em vários pontos (corrigidos no mapa): `hidden_items` é mapa `slug => roles[]`; o CPT usa `capability_type` próprio; o transient `wpat_executing_snippet` não é mais gravado (só constante e limpeza); os nonces de Logs, Segurança e 2FA são próprios (`wpat_logs`, `wpat_security`, `wpat_2fa`), não `wpat_nonce`; a conversão WebP saiu do Utilities para Imagens.
+- Comentários de cabeçalho em `class-core.php`, `class-security.php` e `class-two-factor.php` ainda descrevem o `wp-login.php` carregado no `plugins_loaded` — anotado no STATUS.
 - O `/usr/bin/python3` da máquina é 3.9 (o do Homebrew é bem mais novo); o fiscal é só stdlib e roda nos dois.
 
 ## Verificado
 - Divisão da MEMORIA conferida por contagem de palavras (12.956 = 12.956) antes e depois de escrever os resumos.
 - `dist/wp-admin-toolkit-0.9.0.zip` enviado pela tela "Enviar plugin" do WordPress no Playground: desempacotou em `wp-content/plugins/wp-admin-toolkit/` e o WP o reconheceu como atualização do plugin instalado (oferece "Substituir o atual pelo enviado").
 - `empacotar.sh` recusa tag inexistente; avisa quando `files/` mudou depois da tag.
+- Fiscal verde depois da reorganização (0 ❌); o mapa ficou com 96 KB do orçamento de 100 KB.
 
 ## Dicas para próximas sessões
 - `bash _docs/empacotar.sh` sem argumento empacota a versão do `define('WPAT_VERSION')`.

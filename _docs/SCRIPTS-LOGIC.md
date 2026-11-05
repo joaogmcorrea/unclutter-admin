@@ -97,7 +97,7 @@
 | `_dev/playground/testimg/gen.php` | Gera com GD as imagens-base de teste (foto 3000×2000, PNG, logo, JPG de 1 KB, GIF). · `start.sh`, saída em `~/Library/Caches/wpat-playground/testimg`, servida em `/wp-content/wpat-testimg/`. |
 | `_dev/playground/testimg/mk.py` | Injeta EXIF/GPS/XMP/comentário e Orientation 6 nos JPEGs e monta um GIF animado de 2 quadros. · `start.sh`, depois do `gen.php`. |
 | `_dev/playground/README.md` | Como subir o ambiente, requisitos (Node em `~/.local/node`, PHP com GD, Python 3) e lista de ações do helper. |
-| `_docs/docs-check.py` | Fiscal dos docs (em escrita). Neste arquivo, fora de blocos de código, reprova linha com mais de 400 caracteres, data no formato dia/mês/ano, o padrão "até" seguido de número e as palavras de história em maiúsculas. · Rodar antes de fechar a sessão. |
+| `_docs/docs-check.py` | Fiscal dos docs (só stdlib, Python 3.9+): orçamentos em bytes, linha > 400 caracteres e história neste mapa, entrada do CHANGELOG, rascunhos, sessões, ponteiros, versão × CHANGELOG × tag × zip; `--regenerar` reescreve o índice do MEMORIA.md. · `/fechar-sessao`, `versionamento`. · ⚠️ só propõe: vermelho não fecha sessão nem versiona sem o owner aceitar. |
 | `_docs/empacotar.sh` | Gera `dist/wp-admin-toolkit-X.Y.Z.zip` com `git archive` da tag `vX.Y.Z:files`, tudo sob a pasta `wp-admin-toolkit/`. · Release. · ⚠️ recusa se a tag não existe ou se `Version`/`WPAT_VERSION` dentro dela divergem; mudanças em `files/` depois da tag não entram no zip. |
 
 ---

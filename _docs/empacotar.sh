@@ -2,11 +2,15 @@
 # ==============================================================================
 # empacotar.sh — gera o zip instalável do plugin a partir da TAG da versão.
 #
-#   bash _docs/empacotar.sh 0.9.0     → dist/wp-admin-toolkit-0.9.0.zip
+#   bash _docs/empacotar.sh 0.9.0     → files/wp-admin-toolkit-0.9.0.zip
 #   bash _docs/empacotar.sh           → usa a versão do define('WPAT_VERSION') em files/
 #
+# - Fica sempre UM zip só, em files/ (à mão para pegar): o zip anterior
+#   (files/wp-admin-toolkit-*.zip) é apagado antes. Não é histórico — versões
+#   antigas se refazem a partir da tag. O zip é ignorado pelo git (.gitignore).
 # - O conteúdo vem de `git archive vX.Y.Z:files` → o zip é exatamente o que foi
-#   commitado na release (nada de .DS_Store, __MACOSX ou arquivo fora do git).
+#   commitado na release (nada de .DS_Store, __MACOSX, arquivo fora do git nem o
+#   próprio zip anterior).
 # - Dentro do zip tudo fica sob a pasta `wp-admin-toolkit/`. Isso é obrigatório:
 #   sem a pasta, o WordPress usa o nome do zip como pasta do plugin
 #   (wp-admin-toolkit-0.9.0/) e cada versão viraria um plugin duplicado.
@@ -48,9 +52,8 @@ if ! git diff --quiet "$TAG" -- files; then
     echo "Aviso: files/ tem mudanças depois da $TAG — elas NÃO entram no zip (ele sai da tag)."
 fi
 
-mkdir -p dist
-OUT="dist/$SLUG-$V.zip"
-rm -f "$OUT"
+OUT="files/$SLUG-$V.zip"
+rm -f files/"$SLUG"-*.zip
 git archive --format=zip -9 --prefix="$SLUG/" -o "$OUT" "$TAG:files"
 
 TOTAL=$(unzip -l "$OUT" | tail -1 | awk '{print $2}')

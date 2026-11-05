@@ -18,7 +18,7 @@ O que confere:
   7. ponteiros de caminho: `_docs/plans/…` que não existe nem consta da tabela do
      plans/README.md, `_docs/arquivo/…` inexistente;
   8. versão: header `Version:` × define WPAT_VERSION × entrada mais recente do CHANGELOG ×
-     tag git vX.Y.Z × zip em dist/;
+     tag git vX.Y.Z × zip em files/;
   9. telemetria: quanto o /contexto lê.
 
   --regenerar  reescreve o índice de sessões no MEMORIA.md (entre <!-- indice:inicio --> e
@@ -63,7 +63,7 @@ PADROES_HISTORIA = [
 ]
 
 EXT_TEXTO = {".md", ".js", ".html", ".css", ".py", ".sh", ".json", ".txt", ".php"}
-PASTAS_FORA = {"versions", "dist", ".git", "node_modules", "__pycache__", "_design-system"}
+PASTAS_FORA = {"versions", ".git", "node_modules", "__pycache__", "_design-system"}
 
 RX_SESSAO_ARQ = re.compile(r"^S(\d{3})-(\d{4}-\d{2}-\d{2})-(.+)\.md$")
 RX_REF_SESSAO = re.compile(r"Sess(?:ão|ões)\s+(\d+)(?:\s*(?:e|–|-|a|,)\s*(\d+))?")
@@ -406,7 +406,7 @@ def check_versao():
             diga(INFO, f"files/ mudou depois da tag v{hdr} — trabalho para a próxima versão")
         else:
             diga(OK, f"tag v{hdr} existe e files/ bate com ela")
-        z = ROOT / "dist" / f"wp-admin-toolkit-{hdr}.zip"
+        z = ROOT / "files" / f"wp-admin-toolkit-{hdr}.zip"
         if z.exists():
             diga(OK, f"zip: {rel(z)} ({kb(z.stat().st_size)})")
         else:

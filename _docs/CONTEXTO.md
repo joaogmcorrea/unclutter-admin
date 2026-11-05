@@ -38,7 +38,7 @@ Plugin WordPress que consolida, numa única ferramenta, as customizações de UX
 
 ### Versionamento e Distribuição
 - **Git** (branch `main`): cada release é um commit `release: vX.Y.Z — título` com tag anotada `vX.Y.Z` (skill `versionamento`).
-- **Pacote:** `bash _docs/empacotar.sh X.Y.Z` gera `dist/wp-admin-toolkit-X.Y.Z.zip` a partir da tag. Dentro do zip tudo fica na pasta `wp-admin-toolkit/` — sem ela o WordPress usaria o nome do zip como pasta e cada versão viraria um plugin duplicado.
+- **Pacote:** `bash _docs/empacotar.sh X.Y.Z` gera `files/wp-admin-toolkit-X.Y.Z.zip` a partir da tag e apaga o anterior — um zip só, para pegar fácil (fora do git e do Playground). Dentro do zip tudo fica na pasta `wp-admin-toolkit/` — sem ela o WordPress usaria o nome do zip como pasta e cada versão viraria um plugin duplicado.
 - Cache-busting dos assets por `filemtime()` (`asset_version`).
 
 ### Design / UI
@@ -80,6 +80,7 @@ Nomes abaixo; esquema, padrões e quem lê/escreve no `SCRIPTS-LOGIC.md` ("Contr
 ```text
 WP Admin Toolkit/
 ├── files/                    # ← CÓDIGO DO PLUGIN (mapa arquivo a arquivo no SCRIPTS-LOGIC.md)
+│   ├── wp-admin-toolkit-X.Y.Z.zip  # zip da última release (gerado; fora do git)
 │   ├── wp-admin-toolkit.php  # arquivo principal (header, constantes, autoloader)
 │   ├── uninstall.php
 │   ├── includes/             # class-core.php + modules/ (um arquivo por módulo)
@@ -92,7 +93,6 @@ WP Admin Toolkit/
 ├── _dev/playground/          # WordPress de teste local (ver README; fora do pacote)
 ├── .claude/skills/           # contexto, versionamento, fechar-sessao
 ├── .agent/                   # workflows antigos do Antigravity (não usados pelo Claude Code)
-├── dist/                     # zips gerados (fora do git)
 ├── versions/                 # snapshots legados, antes do git (fora do git)
 └── _design-system            # symlink local para o design system JC Apps (fora do git)
 ```

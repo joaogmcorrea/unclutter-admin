@@ -5,8 +5,8 @@ __MACOSX/
 # Snapshots antigos (legado, antes do git) — o histórico deles foi importado como commits/tags
 /versions/
 
-# Zips gerados por _docs/empacotar.sh (reproduzíveis a partir das tags)
-/dist/
+# Zip do plugin gerado por _docs/empacotar.sh (um só, sobrescrito a cada release; reproduzível a partir da tag)
+/files/*.zip
 
 # Symlink local para o design system compartilhado (caminho absoluto, muda por máquina)
 /_design-system

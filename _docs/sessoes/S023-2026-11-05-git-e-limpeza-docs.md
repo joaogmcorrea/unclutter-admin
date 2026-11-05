@@ -1,7 +1,7 @@
 # Sessão 23 — 05/11/2026 — Versionamento em git, zip por versão e limpeza dos docs
 
 > **Resumo:** O versionamento virou git: snapshots de `versions/` importados como commits datados com tags `v0.4.0`–`v0.8.0`; `v0.9.0` é o primeiro commit completo. Release = commit + tag + zip.
-> O zip (`bash _docs/empacotar.sh X.Y.Z` → `dist/wp-admin-toolkit-X.Y.Z.zip`) sai da TAG e tem sempre a pasta interna `wp-admin-toolkit/` — sem ela o WordPress instala cada versão como plugin novo (o "Comprimir" do Finder caía nisso).
+> O zip (`bash _docs/empacotar.sh X.Y.Z` → `files/wp-admin-toolkit-X.Y.Z.zip`, um só, sobrescrito a cada release) sai da TAG e tem sempre a pasta interna `wp-admin-toolkit/` — sem ela o WordPress instala cada versão como plugin novo (o "Comprimir" do Finder caía nisso).
 > Docs no formato do Gerador de Letterings: sessões em arquivos (MEMORIA = índice), STATUS reescrito, SCRIPTS-LOGIC como mapa + contratos, fiscal `docs-check.py`, skill `fechar-sessao`.
 > Decisões do owner pendentes no STATUS: apagar `versions/`, git dentro do Dropbox, destilar guias, `.agent/`.
 
@@ -17,6 +17,7 @@ O owner pediu: transformar o versionamento em git; limpar os docs adaptando a me
 - **CHANGELOG:** só a entrada da v0.9.0 foi condensada (a integral está no arquivo); as antigas não se reescrevem.
 - **ROADMAP** absorvido pelo STATUS (só o que está pendente); "Fora de escopo" foi para o CONTEXTO como regra vigente.
 - **Fiscal** adaptado: orçamentos no tamanho deste projeto (CONTEXTO 16 KB, MEMORIA 16 KB, REGRAS 10 KB) e uma seção nova — versão do plugin × topo do CHANGELOG × tag × zip.
+- **Zip em `files/`, um só** (pedido do owner depois do fechamento): `empacotar.sh` grava `files/wp-admin-toolkit-X.Y.Z.zip` e apaga o anterior — é só para pegar o arquivo fácil, não um segundo histórico (o histórico são as tags). `files/*.zip` no `.gitignore` e excluído do rsync do Playground; `dist/` deixou de existir.
 - **Guias** ficaram só com o README: destilar as regras gerais das sessões depende do aval do owner (anotado no STATUS).
 
 ## Descobertas

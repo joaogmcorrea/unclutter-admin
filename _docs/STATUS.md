@@ -8,7 +8,7 @@
 
 | | versão | como se sabe |
 |---|---|---|
-| **Última release** | **v0.9.0** — Segurança + 2FA | tag `v0.9.0` no git; zip em `dist/wp-admin-toolkit-0.9.0.zip` (`bash _docs/empacotar.sh 0.9.0`) |
+| **Última release** | **v0.9.0** — Segurança + 2FA | tag `v0.9.0` no git; zip em `files/wp-admin-toolkit-0.9.0.zip` (`bash _docs/empacotar.sh 0.9.0`) |
 | **Em desenvolvimento** | nada em `[Unreleased]` | `_docs/CHANGELOG.md` |
 
 Histórico no git: tags `v0.4.0`–`v0.8.0` importadas dos snapshots de `versions/` (só o código); `v0.9.0` em diante com o projeto completo. Não há snapshot de 0.1.0–0.3.1, 0.5.0 e 0.7.0.

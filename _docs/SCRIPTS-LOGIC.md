@@ -91,14 +91,14 @@
 
 | arquivo | o que faz hoje · quem consome · ⚠️ principal |
 |---|---|
-| `_dev/playground/start.sh` | Sobe o WordPress Playground (CLI fixo 3.1.59, PHP 8.3, SQLite) em `127.0.0.1:9400` com o plugin montado de uma CÓPIA de `files/` em `~/Library/Caches/wpat-playground/plugin`; gera as imagens de teste uma vez. · `.claude/launch.json` → `wpat-playground`. · ⚠️ nunca montar `files/` direto: "Excluir plugin" no WP de teste apagaria o código-fonte. |
+| `_dev/playground/start.sh` | Sobe o WordPress Playground (CLI 3.1.59, PHP 8.3, SQLite) em `127.0.0.1:9400` com o plugin montado de uma CÓPIA de `files/` em `~/Library/Caches/wpat-playground/plugin` (sem `.DS_Store` nem `*.zip`); gera as imagens de teste. · `.claude/launch.json` → `wpat-playground`. · ⚠️ nunca montar `files/` direto: "Excluir plugin" no WP de teste apagaria o código-fonte. |
 | `_dev/playground/blueprint.json` | Passos do Playground: `WP_DEBUG`/`WP_DEBUG_LOG`, ativa o plugin, cria `author1`/`editor1`, abre na página do plugin. · `start.sh`. · Site efêmero: cada start é um WordPress zerado. |
 | `_dev/playground/mu/wpat-test-helper.php` | MU-plugin de teste: `?wpat_test_as=<login>` troca de usuário sem senha; `?wpat_test_dump=<ação>` inspeciona e prepara estado (options, posts, snippets, logs, anexos, cron, mail, usuários `tfa_*`). · `start.sh` monta em `mu-plugins`. · ⚠️ só responde em `127.0.0.1:9400`/`localhost:9400` e nunca entra no pacote. |
 | `_dev/playground/testimg/gen.php` | Gera com GD as imagens-base de teste (foto 3000×2000, PNG, logo, JPG de 1 KB, GIF). · `start.sh`, saída em `~/Library/Caches/wpat-playground/testimg`, servida em `/wp-content/wpat-testimg/`. |
 | `_dev/playground/testimg/mk.py` | Injeta EXIF/GPS/XMP/comentário e Orientation 6 nos JPEGs e monta um GIF animado de 2 quadros. · `start.sh`, depois do `gen.php`. |
 | `_dev/playground/README.md` | Como subir o ambiente, requisitos (Node em `~/.local/node`, PHP com GD, Python 3) e lista de ações do helper. |
 | `_docs/docs-check.py` | Fiscal dos docs (só stdlib, Python 3.9+): orçamentos em bytes, linha > 400 caracteres e história neste mapa, entrada do CHANGELOG, rascunhos, sessões, ponteiros, versão × CHANGELOG × tag × zip; `--regenerar` reescreve o índice do MEMORIA.md. · `/fechar-sessao`, `versionamento`. · ⚠️ só propõe: vermelho não fecha sessão nem versiona sem o owner aceitar. |
-| `_docs/empacotar.sh` | Gera `dist/wp-admin-toolkit-X.Y.Z.zip` com `git archive` da tag `vX.Y.Z:files`, tudo sob a pasta `wp-admin-toolkit/`. · Release. · ⚠️ recusa se a tag não existe ou se `Version`/`WPAT_VERSION` dentro dela divergem; mudanças em `files/` depois da tag não entram no zip. |
+| `_docs/empacotar.sh` | Gera `files/wp-admin-toolkit-X.Y.Z.zip` com `git archive` da tag `vX.Y.Z:files`, tudo sob a pasta `wp-admin-toolkit/`, e apaga o zip anterior (fica um só; `files/*.zip` está no `.gitignore`). · Release. · ⚠️ recusa se a tag não existe ou se `Version`/`WPAT_VERSION` dentro dela divergem; mudanças depois da tag não entram. |
 
 ---
 

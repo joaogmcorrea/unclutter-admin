@@ -11,7 +11,7 @@ Estas regras devem ser seguidas estritamente durante o desenvolvimento.
 - Se algum item pedido não foi concluído, liste-o numa seção "O que não foi feito". Sem pendências, **não** exiba essa seção.
 
 ## 3. Versionamento
-- **Tarefa completa:** se todos os pontos pedidos foram feitos, pergunte se pode versionar com a skill `versionamento` (commit de release + tag `vX.Y.Z` + zip `dist/wp-admin-toolkit-X.Y.Z.zip`).
+- **Tarefa completa:** se todos os pontos pedidos foram feitos, pergunte se pode versionar com a skill `versionamento` (commit de release + tag `vX.Y.Z` + zip `files/wp-admin-toolkit-X.Y.Z.zip`).
 - **Tarefa incompleta:** não versione.
 - **Só documentação** (docs, skills, workflows): não versione — faça um commit comum (`docs: …`).
 
@@ -19,7 +19,7 @@ Estas regras devem ser seguidas estritamente durante o desenvolvimento.
 - Commits locais fazem parte do trabalho; **push** só quando o owner pedir.
 - Mensagens: `release: vX.Y.Z — título` nas releases; `docs:`, `fix:`, `feat:`, `chore:` nas demais.
 - Nunca mover nem reescrever uma tag de release publicada; correção vira nova versão.
-- `dist/` e `versions/` ficam fora do git: o zip se reproduz a partir da tag (`bash _docs/empacotar.sh X.Y.Z`).
+- Ficam fora do git o zip (`files/*.zip`, um só, sobrescrito a cada release) e `versions/` (legado); o zip se reproduz a partir da tag (`bash _docs/empacotar.sh X.Y.Z`).
 
 ## 5. Guias Normativos e Ambiente de Teste
 - Antes de codar num tema que tenha guia em `_docs/guias/`, leia o guia. Os guias separam **invariantes ⚠️** (não negociáveis, com o porquê) de **prática recomendada** (adapte com julgamento). Conflito entre pedido e invariante → perguntar ao owner. Aprendizado geral novo entra no guia do tema, além da sessão.
@@ -43,7 +43,7 @@ Estas regras devem ser seguidas estritamente durante o desenvolvimento.
 | O que aconteceu, o que foi medido, o que o owner decidiu, o que deu errado | `_docs/sessoes/` | ponteiro `Sessão N` |
 | Regra geral que todo trabalho novo respeita | `_docs/guias/` | ponteiro `§N` |
 | O que mudou na versão, para quem usa | `_docs/CHANGELOG.md` (~1 KB por versão) | ponteiro `vX.Y.Z` |
-| Código de cada versão | tag git `vX.Y.Z` (zip em `dist/`) | — |
+| Código de cada versão | tag git `vX.Y.Z` (zip da última em `files/`) | — |
 | Como rodar o ambiente de teste | `_dev/playground/README.md` | 1 linha no mapa |
 | Plano de execução de uma frente | `_docs/plans/` → `_docs/arquivo/<era>/plans/` ao concluir | — |
 

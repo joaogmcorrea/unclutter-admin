@@ -13,7 +13,7 @@ CACHE="$HOME/Library/Caches/wpat-playground"
 export PATH="$HOME/.local/node/bin:$PATH"
 
 mkdir -p "$CACHE/plugin" "$CACHE/testimg"
-rsync -a --delete --exclude '.DS_Store' "$PROJECT/files/" "$CACHE/plugin/"
+rsync -a --delete --exclude '.DS_Store' --exclude '*.zip' "$PROJECT/files/" "$CACHE/plugin/"
 
 # Imagens de teste (foto com GPS, rotação EXIF 6, PNG, GIF animado...) — geradas uma vez.
 if [ ! -f "$CACHE/testimg/photo-gps.jpg" ]; then

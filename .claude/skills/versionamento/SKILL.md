@@ -1,6 +1,6 @@
 ---
 name: versionamento
-description: Use when releasing a new version of the plugin - bumps the version, closes the CHANGELOG entry, commits and tags the release in git and always generates the installable zip dist/wp-admin-toolkit-X.Y.Z.zip
+description: Use when releasing a new version of the plugin - bumps the version, closes the CHANGELOG entry, commits and tags the release in git and always generates the installable zip files/wp-admin-toolkit-X.Y.Z.zip (one zip only, overwritten each release)
 ---
 
 # Versionamento — release do plugin
@@ -50,14 +50,14 @@ Versão atual: `define('WPAT_VERSION', …)` em `files/wp-admin-toolkit.php` (ou
    ```bash
    bash _docs/empacotar.sh X.Y.Z
    ```
-   Gera `dist/wp-admin-toolkit-X.Y.Z.zip` a partir da tag (só o que está em `files/`, dentro da pasta `wp-admin-toolkit/`). ⚠️ O nome do zip leva a versão, mas a pasta interna não: sem a pasta `wp-admin-toolkit/` o WordPress instalaria cada versão como um plugin novo. O script recusa se a tag não existir ou se a versão dentro dela não bater. Depois, `python3 _docs/docs-check.py` de novo: a seção 8 fica toda ✅.
+   Gera `files/wp-admin-toolkit-X.Y.Z.zip` a partir da tag (só o que está commitado em `files/`, dentro da pasta `wp-admin-toolkit/`) e apaga o zip da versão anterior: fica sempre **um** zip em `files/`, à mão para o owner pegar — não é histórico. ⚠️ O nome do zip leva a versão, mas a pasta interna não: sem a pasta `wp-admin-toolkit/` o WordPress instalaria cada versão como um plugin novo. O script recusa se a tag não existir ou se a versão dentro dela não bater. Depois, `python3 _docs/docs-check.py` de novo: a seção 8 fica toda ✅.
 
 6. **Relatório:** versão, commit, tag, caminho e tamanho do zip.
 
 ## Regras
 
 - ⚠️ Nunca mover nem recriar uma tag de release: correção depois do commit vira nova versão (patch).
-- `dist/` está no `.gitignore`: qualquer zip antigo se refaz com `bash _docs/empacotar.sh <versão>`.
+- O zip (`files/*.zip`) está no `.gitignore` e fica fora do Playground; zip de versão antiga se refaz com `bash _docs/empacotar.sh <versão>` (substitui o atual).
 - `versions/` é legado (snapshots de antes do git) — não criar mais.
 
 ## Major version (X.0.0)

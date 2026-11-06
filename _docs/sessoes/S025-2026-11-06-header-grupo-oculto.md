@@ -1,6 +1,9 @@
 # Sessão 25 — 06/11/2026 — Bug: grupo BLOG oculto ainda aparecia no sidebar com itens de outro grupo
 
-> ⚠️ RASCUNHO — revisar ao final da sessão ou no início da próxima
+> **Resumo:** Com o Smart Renaming ligado e o grupo BLOG oculto, o sidebar mostrava o header BLOG com Páginas e Aparência (que o editor punha em SITE). Corrigido na v0.9.2.
+> Causa: o `admin-menu-groups.js` recebia todos os grupos, inclusive os ocultos, e achava os itens pelo href; `edit.php` (Posts, fora do sidebar) casava com Páginas pelo arquivo base e o header ia parar no meio do SITE.
+> Decisão: o PHP marca cada item agrupado com a classe `wpat-group-<id>` em `$menu[4]` e o JS só usa essa classe — nada de casar pelo href. De quebra, quem está fora do "Aplicar Para" não vê mais headers sobre o menu nativo.
+> Fora do escopo, no STATUS: o WooCommerce reordena Produtos para logo depois de WooCommerce (filtro `menu_order`), o que pode pôr Produtos no grupo errado.
 
 ## Objetivo
 Com o Smart Renaming ligado e o grupo BLOG oculto, o sidebar mostrava o header BLOG com Páginas e Aparência embaixo, enquanto o editor os mostrava em SITE.
@@ -21,3 +24,6 @@ Com o Smart Renaming ligado e o grupo BLOG oculto, o sidebar mostrava o header B
 
 ## Observado, fora do escopo
 - No print do owner, o LOJA do sidebar mostra WooCommerce antes de Produtos, ao contrário do editor: o WooCommerce reordena o menu pelo filtro `menu_order` (põe Produtos logo depois de WooCommerce), que roda depois do nosso `admin_menu`. Se os dois estiverem em grupos diferentes, Produtos fica no meio do grupo errado.
+
+## Dicas para próximas sessões
+- Montar um cenário do Menu Editor sem clicar: na aba Menu Editor, `fetch` no `wpatAdmin.ajaxUrl` com `wpatAdmin.nonce` — `wpat_toggle_smart_rename` (`enabled=true`) e `wpat_save_menu` (`menu_data` = JSON com `groups`, `hidden_items`, `custom_items`, `apply_to_roles`). Conferir o sidebar listando `#adminmenu > li` com `data-group` e `.menu-group-header`.

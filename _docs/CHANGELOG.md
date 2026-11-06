@@ -12,6 +12,10 @@
 
 ## [Unreleased] - Em desenvolvimento
 
+---
+
+## [0.9.2] - 06/11/2026
+
 ### Corrigido
 - Smart Renaming: com um grupo oculto (ex.: BLOG), o header dele continuava no menu lateral e "puxava" itens de outro grupo (Páginas e Aparência apareciam sob BLOG, embora o editor os mostrasse em SITE). O mesmo valia para um item oculto individualmente. Agora o menu lateral segue exatamente os grupos do editor.
 - Para quem está fora do "Aplicar Para", o menu lateral não ganha mais headers de grupo soltos sobre o menu original.

@@ -47,21 +47,22 @@
             
             if (!$adminMenu.length) return;
             
+            var $menuItems = $adminMenu.children('li');
+
             // Processar cada grupo
             $.each(this.groups, function(index, group) {
-                if (!group.items || group.items.length === 0) return;
+                // Itens do grupo = os <li> que o PHP marcou com a classe do grupo
+                // (apply_group_structure). Nada de adivinhar pelo href: um item fora do
+                // sidebar (grupo oculto, item oculto por role) casava com outro de mesmo
+                // arquivo base — "edit.php" (Posts) pegava Páginas — e o header ia parar
+                // no meio de outro grupo. Grupo oculto ou sem itens visíveis → sem header.
+                var groupClass = self.groupClass(group.id);
+                if (!groupClass) return;
 
-                // Resolve todos os itens do grupo que existem no sidebar. O header vai antes
-                // do PRIMEIRO EM ORDEM DO DOM ($.add mantém ordem do documento), não antes de
-                // items[0]: items[0] pode estar oculto (hide por role), ser um custom item
-                // ou não ser o primeiro visual (sort_alpha) — antes, nesses casos o grupo
-                // ficava sem header ou com o header no meio.
-                var $groupItems = $();
-                $.each(group.items, function(i, slug) {
-                    var $item = self.findMenuItemBySlug(slug);
-                    if ($item && $item.length) {
-                        $groupItems = $groupItems.add($item);
-                    }
+                // O header vai antes do PRIMEIRO EM ORDEM DO DOM (o filter mantém a ordem
+                // do documento): com sort_alpha ou custom items, items[0] não é o primeiro.
+                var $groupItems = $menuItems.filter(function() {
+                    return $(this).hasClass(groupClass);
                 });
 
                 if (!$groupItems.length) return;
@@ -86,68 +87,13 @@
             });
         },
         
-        findMenuItemBySlug: function(slug) {
-            var $found = null;
-            slug = String(slug);
-
-            // Custom item do Menu Editor: groups[].items guarda o id (custom_<ts>), não a URL.
-            // O PHP grava $menu[5] = 'menu-custom-<id>', que o WP usa como id do <li>.
-            // getElementById dispensa escapar o seletor.
-            var customLi = document.getElementById('menu-custom-' + slug);
-            if (customLi && $(customLi).is('#adminmenu > li.menu-top')) {
-                return $(customLi).hasClass('menu-group-item') ? null : $(customLi);
-            }
-
-            $('#adminmenu > li.menu-top').each(function() {
-                var $item = $(this);
-                // Custom items só são achados pelo id (acima). Um custom link pra uma página
-                // que já está no menu (ex.: edit.php) tem o mesmo href do item nativo e
-                // "roubaria" o lugar dele no grupo.
-                if ($item.hasClass('menu-custom-item')) return;
-                // Já pertence a um grupo processado antes: não reivindicar de novo (espelha o
-                // dedup do PHP, onde o 1º grupo vence). Também impede o match por arquivo
-                // base (regra 4) de "roubar" Páginas (edit.php?post_type=page) quando o
-                // grupo de Posts (edit.php) vem depois no sidebar.
-                if ($item.hasClass('menu-group-item')) return;
-                var $link = $item.find('a.menu-top').first();
-                if (!$link.length) return;
-
-                var href = $link.attr('href') || '';
-
-                // 1. Match exato (slugs nativos como edit.php, plugins.php)
-                if (href === slug) {
-                    $found = $item;
-                    return false;
-                }
-
-                // 2. Match por parâmetro page= no href quando slug é só o identificador
-                //    (ex: WP guarda `$menu[X][2] = 'elementor-home'` mas o href fica
-                //    `admin.php?page=elementor-home`). Sem esta checagem o admin-menu-groups
-                //    falhava em achar o item, NÃO injetava o header acima dele, e o grupo
-                //    sumia visualmente do sidebar — virava lista de itens avulsos.
-                var hrefPage = href.match(/[?&]page=([^&]+)/);
-                if (hrefPage && hrefPage[1] === slug) {
-                    $found = $item;
-                    return false;
-                }
-
-                // 3. Match por parâmetro page= em ambos os lados (slug já vem com ?page=X)
-                var slugPage = slug.match(/[?&]page=([^&]+)/);
-                if (hrefPage && slugPage && hrefPage[1] === slugPage[1]) {
-                    $found = $item;
-                    return false;
-                }
-
-                // 4. Match por arquivo base (slugs builtin sem query)
-                var hrefBase = href.split('?')[0].split('/').pop();
-                var slugBase = slug.split('?')[0].split('/').pop();
-                if (hrefBase && slugBase && hrefBase === slugBase && !slug.includes('?')) {
-                    $found = $item;
-                    return false;
-                }
-            });
-
-            return $found;
+        // Mesmo nome que WPAT_Menu_Editor::group_css_class() grava no $menu[4]
+        // (sanitize_html_class: tira %XX e tudo fora de A-Za-z0-9_-).
+        groupClass: function(groupId) {
+            var id = String(groupId == null ? '' : groupId)
+                .replace(/%[a-fA-F0-9][a-fA-F0-9]/g, '')
+                .replace(/[^A-Za-z0-9_-]/g, '');
+            return id ? 'wpat-group-' + id : '';
         },
         
         bindEvents: function() {

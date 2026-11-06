@@ -545,6 +545,15 @@ class WPAT_Menu_Editor {
         return !empty(array_intersect($user->roles, $roles));
     }
     
+    /**
+     * Classe CSS que marca, no <li> do sidebar, os itens de um grupo do Smart Renaming.
+     * O admin-menu-groups.js monta o mesmo nome a partir de groups[].id (ver groupClass()).
+     */
+    private function group_css_class($group_id) {
+        $group_id = sanitize_html_class((string) $group_id);
+        return $group_id === '' ? '' : 'wpat-group-' . $group_id;
+    }
+
     private function should_apply_customizations() {
         $apply_to_roles = $this->options['apply_to_roles'] ?? [];
         if (empty($apply_to_roles)) return true;
@@ -711,8 +720,18 @@ class WPAT_Menu_Editor {
                 });
             }
 
+            // Cada item ganha a classe do grupo ($menu[4] vira o class do <li>): o
+            // admin-menu-groups.js põe o header e o recolher exatamente nos itens que este
+            // método colocou no grupo. Antes o JS adivinhava pelo href e errava quando o item
+            // não estava no sidebar: com o BLOG oculto, "edit.php" (Posts) casava com Páginas
+            // (edit.php?post_type=page) e o header BLOG aparecia no meio do SITE (Sessão 25).
+            $group_class = $this->group_css_class($group_id);
             foreach ($resolved as $entry) {
-                $new_menu[$position++] = $entry['item'];
+                $item = $entry['item'];
+                if ($group_class !== '') {
+                    $item[4] = trim((isset($item[4]) ? (string) $item[4] : '') . ' ' . $group_class);
+                }
+                $new_menu[$position++] = $item;
             }
 
             // Sem separator após grupo — decisão de v0.5.0+ a pedido do user. O sidebar fica

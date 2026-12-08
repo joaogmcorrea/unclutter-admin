@@ -8,14 +8,14 @@
 
 | | versão | como se sabe |
 |---|---|---|
-| **Última release** | **v1.0.0** — primeira estável, mesmo código da 0.9.6 (edição WordPress.org, Plugin Check limpo, `Plugin URI` no GitHub) | tag `v1.0.0` no git e Release no GitHub; zip `files/wp-admin-toolkit-1.0.0.zip` (`empacotar.sh`). A edição do diretório segue a 0.9.6 em revisão (`files/site-admin-toolkit-0.9.6.zip`) |
+| **Última release** | **v1.0.0** — primeira estável, mesmo código da 0.9.6 (edição WordPress.org, Plugin Check limpo, `Plugin URI` no GitHub) | tag `v1.0.0` no git e Release no GitHub; zips `files/wp-admin-toolkit-1.0.0.zip` (`empacotar.sh`) e `files/site-admin-toolkit-1.0.0.zip` (`empacotar-wporg.sh`, edição do diretório, também na Release). No diretório, a submissão em revisão é a 0.9.6 |
 | **Em desenvolvimento** | nada em `[Unreleased]` | `_docs/CHANGELOG.md` |
 
 Histórico no git: tags `v0.4.0`–`v0.8.0` importadas dos snapshots de `versions/` (só o código); `v0.9.0` em diante com o projeto completo. Não há snapshot de 0.1.0–0.3.1, 0.5.0 e 0.7.0.
 
 ## Frentes em andamento
 
-- **Diretório do WordPress.org** — "Site Admin Toolkit" (slug `site-admin-toolkit`, conta `joaogcorrea`) submetido em 08/12/2026 com a 0.9.6 (varredura automática: Pass; 85 plugins na fila). A revisão manual leva de 1 a 10 dias e responde por e-mail para contato@hodesign.com.br — não reenviar; correções vão respondendo o e-mail. Resposta da revisão volta para cá. Depois de aprovado, atualizações vão por SVN; a primeira atualização leva a edição para a 1.0.x (`bash _docs/empacotar-wporg.sh <versão>`).
+- **Diretório do WordPress.org** — "Site Admin Toolkit" (slug `site-admin-toolkit`, conta `joaogcorrea`) submetido em 08/12/2026 com a 0.9.6 (varredura automática: Pass; 85 plugins na fila). A revisão manual leva de 1 a 10 dias e responde por e-mail para contato@hodesign.com.br — não reenviar; correções vão respondendo o e-mail. Resposta da revisão volta para cá. O zip da 1.0.0 está pronto: durante a revisão, mandá-lo respondendo o e-mail da equipe (não pelo formulário, que não aceita um segundo envio); depois de aprovado, atualizações vão por SVN.
 
 - **Menu Editor no Contei (produção)** — a 0.9.3 está no ar e passou no reteste; a sessão do projeto Contei sobe a versão nova (hoje a 1.0.0) e retesta. Bugs novos voltam para cá até não sobrar nenhum.
 - **Atualizar os demais sites de clientes para a 1.0.0** — os instalados por zip do Finder ganham uma segunda cópia na primeira atualização: seguir a ordem segura do CONTEXTO (desativar a antiga → ativar a nova → excluir a antiga).

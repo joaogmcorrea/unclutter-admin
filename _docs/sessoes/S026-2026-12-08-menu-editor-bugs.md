@@ -5,7 +5,7 @@
 > - ⚠️ Com o WooCommerce, o core reordena `$menu` **depois** do `admin_menu` (`custom_menu_order` + `menu_order` + `sort_menu`, por slug). A ordem só fica travada devolvendo a ordem final nesses dois filtros, com prioridade máxima. Por isso nenhum item do `$menu` pode ter o slug de outro.
 > - ⚠️ Badge do core e do WooCommerce é `<span>` aninhado, às vezes com texto de leitor de tela. O fim dele só se acha contando `<span>`/`</span>`.
 > - ⚠️ No Playground, entrar por `127.0.0.1:9400` (não `localhost`), senão o AJAX do plugin dá 403.
-> - Sem release: falta o OK do owner para versionar. Nada foi subido nem alterado em produção.
+> - Lançada como v0.9.3 a pedido do owner (repassado pela sessão do Contei, que faz o deploy e reteste). Nada foi subido nem alterado em produção por esta sessão.
 
 ## Objetivo
 

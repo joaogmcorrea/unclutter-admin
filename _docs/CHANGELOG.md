@@ -12,6 +12,10 @@
 
 ## [Unreleased] - Em desenvolvimento
 
+---
+
+## [0.9.3] - 08/12/2026
+
 ### Corrigido
 - Menu Editor: escolher, cancelar ou fechar o seletor de ícone não fecha mais o modal "Novo Link", "Novo Grupo" ou "Editar Item"; Esc fecha só o modal de cima.
 - Menu Editor: renomear um item mantém o contador (pedidos, comentários, atualizações) no menu lateral, inclusive no formato do WooCommerce.

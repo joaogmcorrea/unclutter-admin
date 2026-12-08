@@ -7,6 +7,7 @@
  * Author: João Correa
  * Author URI: https://joaocorrea.design
  * License: GPL v2 or later
+ * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: wp-admin-toolkit
  * Domain Path: /languages
  * Requires at least: 5.8

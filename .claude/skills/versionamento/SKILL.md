@@ -1,6 +1,6 @@
 ---
 name: versionamento
-description: Use when releasing a new version of the plugin - bumps the version, closes the CHANGELOG entry, commits and tags the release in git and always generates the installable zip files/wp-admin-toolkit-X.Y.Z.zip (one zip only, overwritten each release)
+description: Use when releasing a new version of the plugin - bumps the version, closes the CHANGELOG entry, commits and tags the release in git, always generates the installable zip files/wp-admin-toolkit-X.Y.Z.zip (one zip only, overwritten each release) and publishes it to GitHub (push + GitHub Release with the zip) at github.com/joaogmcorrea/wpadmintoolkit
 ---
 
 # Versionamento — release do plugin
@@ -15,6 +15,8 @@ description: Use when releasing a new version of the plugin - bumps the version,
 - ⚠️ Não existe `X.10.0`: depois de `X.9.9` vem `(X+1).0.0`.
 
 Versão atual: `define('WPAT_VERSION', …)` em `files/wp-admin-toolkit.php` (ou `git describe --tags --abbrev=0`).
+
+Repositório: **https://github.com/joaogmcorrea/wpadmintoolkit.git** (remoto `origin`, branch `main`, **público**). Se `git remote -v` não mostrar o `origin`: `git remote add origin https://github.com/joaogmcorrea/wpadmintoolkit.git`.
 
 ## Processo
 
@@ -37,7 +39,7 @@ Versão atual: `define('WPAT_VERSION', …)` em `files/wp-admin-toolkit.php` (ou
    ```
    O grep não pode achar nada; no STATUS, a linha "Última release" diz a versão nova (outras menções à antiga, como história de uma decisão, podem ficar). No fiscal, a seção 8 deve mostrar header = define = topo do CHANGELOG; "tag ausente" é esperado neste ponto. Qualquer ❌ → corrigir ou o owner aceitar explicitamente.
 
-4. **Commit e tag** (git local; push só se o owner pedir):
+4. **Commit e tag:**
    ```bash
    git status --short            # confira que só entra o que é da release
    git add -A
@@ -52,11 +54,19 @@ Versão atual: `define('WPAT_VERSION', …)` em `files/wp-admin-toolkit.php` (ou
    ```
    Gera `files/wp-admin-toolkit-X.Y.Z.zip` a partir da tag (só o que está commitado em `files/`, dentro da pasta `wp-admin-toolkit/`) e apaga o zip da versão anterior: fica sempre **um** zip em `files/`, à mão para o owner pegar — não é histórico. ⚠️ O nome do zip leva a versão, mas a pasta interna não: sem a pasta `wp-admin-toolkit/` o WordPress instalaria cada versão como um plugin novo. O script recusa se a tag não existir ou se a versão dentro dela não bater. Depois, `python3 _docs/docs-check.py` de novo: a seção 8 fica toda ✅.
 
-6. **Relatório:** versão, commit, tag, caminho e tamanho do zip.
+6. **Publicar no GitHub** — o ok do owner para versionar inclui este passo; se ele disser "sem push", pare no 5:
+   ```bash
+   git push origin main
+   git push origin vX.Y.Z
+   gh release create vX.Y.Z files/wp-admin-toolkit-X.Y.Z.zip --title "vX.Y.Z — <título curto>" --notes "<entrada da versão no CHANGELOG>"
+   ```
+   ⚠️ O repositório é **público**: tudo o que está commitado vai junto (`_docs/`, `_dev/`), não só o plugin. Antes do push, confira que nada da release tem dado de cliente, senha real ou endereço de site de produção que não deva aparecer. Push recusado (o remoto andou) → `git pull --rebase origin main` e de novo; nunca `--force` na `main` nem em tag.
+
+7. **Relatório:** versão, commit, tag, caminho e tamanho do zip, link da Release no GitHub.
 
 ## Regras
 
-- ⚠️ Nunca mover nem recriar uma tag de release: correção depois do commit vira nova versão (patch).
+- ⚠️ Nunca mover nem recriar uma tag de release: correção depois do commit vira nova versão (patch). Depois do push isso vale em dobro: quem baixou a Release teria outro código com o mesmo número.
 - O zip (`files/*.zip`) está no `.gitignore` e fica fora do Playground; zip de versão antiga se refaz com `bash _docs/empacotar.sh <versão>` (substitui o atual).
 - `versions/` é legado (snapshots de antes do git) — não criar mais.
 

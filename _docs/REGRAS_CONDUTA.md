@@ -11,12 +11,12 @@ Estas regras devem ser seguidas estritamente durante o desenvolvimento.
 - Se algum item pedido não foi concluído, liste-o numa seção "O que não foi feito". Sem pendências, **não** exiba essa seção.
 
 ## 3. Versionamento
-- **Tarefa completa:** se todos os pontos pedidos foram feitos, pergunte se pode versionar com a skill `versionamento` (commit de release + tag `vX.Y.Z` + zip `files/wp-admin-toolkit-X.Y.Z.zip`).
+- **Tarefa completa:** se todos os pontos pedidos foram feitos, pergunte se pode versionar com a skill `versionamento` (commit de release + tag `vX.Y.Z` + zip `files/wp-admin-toolkit-X.Y.Z.zip` + push e Release no GitHub).
 - **Tarefa incompleta:** não versione.
 - **Só documentação** (docs, skills, workflows): não versione — faça um commit comum (`docs: …`).
 
 ## 4. Git
-- Commits locais fazem parte do trabalho; **push** só quando o owner pedir.
+- Commits locais fazem parte do trabalho; **push** só quando o owner pedir. O ok para versionar (§3) inclui o push da release e a Release no GitHub (`origin` = https://github.com/joaogmcorrea/wpadmintoolkit.git, **público**).
 - Mensagens: `release: vX.Y.Z — título` nas releases; `docs:`, `fix:`, `feat:`, `chore:` nas demais.
 - Nunca mover nem reescrever uma tag de release publicada; correção vira nova versão.
 - Ficam fora do git o zip (`files/*.zip`, um só, sobrescrito a cada release) e `versions/` (legado); o zip se reproduz a partir da tag (`bash _docs/empacotar.sh X.Y.Z`).

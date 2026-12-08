@@ -26,7 +26,7 @@ Histórico no git: tags `v0.4.0`–`v0.8.0` importadas dos snapshots de `version
 - **Manter os dados ao excluir o plugin** — hoje o `uninstall.php` apaga tudo (exceto com outra cópia instalada); muitos plugins só apagam com uma opção marcada ("Apagar todos os dados ao excluir").
 - **Site em que os ajustes se perderam** — só voltam por backup do banco na hospedagem (Sessão 24).
 - **`versions/`** — os snapshots já viraram commits e tags; a pasta pode ser apagada (está no `.gitignore`). Os `Archive.zip` dentro de `0.8.0/` e `0.9.0/` são os pacotes feitos à mão.
-- **Git dentro do Dropbox** — o `.git` sincroniza junto; editar o projeto em duas máquinas ao mesmo tempo pode corromper o repositório. Alternativas: usar só uma máquina, ou tirar o `.git` da sincronização e ter um remoto (GitHub privado).
+- **Git dentro do Dropbox** — o `.git` sincroniza junto; editar o projeto em duas máquinas ao mesmo tempo pode corromper o repositório. Agora há remoto (`origin` no GitHub, público): dá para tirar o `.git` da sincronização e trabalhar por clone.
 - **Guias normativos** — destilar das sessões as regras gerais (armadilhas de WP/PHP, teste no Playground, segurança) em `_docs/guias/`.
 - **`.agent/`** — workflows antigos do Antigravity, ainda falam em `versionar.sh` e `MEMORIA` como diário: manter, atualizar ou arquivar.
 - **Snippets "em todo lugar" agora rodam na tela de login com URL customizada** (efeito da correção da v0.9.0) — conferir se algum snippet de cliente assumia o contrário.

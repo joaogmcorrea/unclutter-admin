@@ -4,13 +4,16 @@
 
 ## Diretrizes
 
-1. **SemVer** `MAJOR.MINOR.PATCH`, sem `X.10.0` (depois de `X.9.9` vem `(X+1).0.0`). Processo completo na skill `versionamento` (commit + tag git + zip).
+1. **SemVer** `MAJOR.MINOR.PATCH`, sem `X.10.0` (depois de `X.9.9` vem `(X+1).0.0`). Processo completo na skill `versionamento` (commit + tag git + zip + Release no GitHub).
 2. **Entrada curta (~1 KB por versão):** o que mudou para quem usa. Porquês, medições e armadilhas vão para a sessão (`_docs/sessoes/`); hooks e contratos, para o `SCRIPTS-LOGIC.md`. O fiscal (`python3 _docs/docs-check.py`) acusa a entrada mais recente acima de 1,5 KB.
 3. **Particípio passado** nas seções: Adicionado, Alterado, Corrigido, Removido.
 
 ---
 
 ## [Unreleased] - Em desenvolvimento
+
+### Alterado
+- Cabeçalho do plugin ganha `License URI` (GPL v2); o repositório passa a ter o arquivo `LICENSE`.
 
 ---
 

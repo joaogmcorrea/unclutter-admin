@@ -14,6 +14,15 @@
 
 ---
 
+## [0.9.4] - 08/12/2026
+
+### Corrigido
+- Menu Editor: "Novo Link" e "Novo Grupo" sempre abrem limpos. Antes, depois de Cancelar ou fechar, o rascunho (título, ícone, destino) voltava ao reabrir.
+- Menu Editor: ícones SVG de plugins (ex.: WP Mail Logging) aparecem no editor, em cinza, mesmo quando o SVG original é branco.
+- Menu Editor: um grupo vazio mostra a área "Arraste itens para cá", fácil de acertar. O nome do grupo não quebra mais em duas linhas por causa dos botões.
+
+---
+
 ## [0.9.3] - 08/12/2026
 
 ### Corrigido

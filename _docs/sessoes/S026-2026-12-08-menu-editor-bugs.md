@@ -41,3 +41,11 @@ Corrigir os bugs do relatório, na ordem sugerida nele. O relatório veio de um 
 - **Heurística da LOJA:** vale só para a estrutura gerada do zero. Grupos já salvos (como os de produção) não são reclassificados; o item novo cai em OUTROS.
 - **Flat × Smart:** os modos continuam com options separadas. Na primeira ativação do Smart (a option Smart nunca existiu), ele herda do modo plano os renomes, ocultos, ícones, links e "Aplicar Para". A tela agora diz que cada modo guarda as suas personalizações.
 - **`icon_changes` limpo:** editar o título sem trocar o ícone não grava mais o ícone atual. Voltar ao nome ou ao ícone original remove a chave.
+
+## Reteste da v0.9.3 (sessão do Contei) → v0.9.4
+
+A 0.9.3 subiu para produção no Contei e os B1–B9 passaram no reteste: os modais em produção, e o que salva numa cópia local. Vieram três acabamentos, todos verificados no Playground `--woo`:
+
+- **N1, modal com rascunho:** "Novo Link" e "Novo Grupo" são limpos **ao abrir** (`resetNewItemForm`/`resetNewGroupForm`), e não ao fechar. Assim um só ponto cobre Cancelar, ×, overlay e Esc. "Editar Item" e "Ocultar" já se preenchem a partir do item.
+- **N2, ícone SVG invisível:** `data:image/svg+xml` virou máscara CSS (`mask-image` + `background-color`) em vez de `<img>`. A forma do SVG aparece na cor dos dashicons, qualquer que seja o fill (o WP Mail Logging usa branco). A URL entra por `.css()`, não interpolada no HTML. O helper ganhou o menu "SVG Teste" com fill branco.
+- **N3, grupo vazio:** `.menu-group-items:empty` ganhou min-height de 40 px e o texto "Arraste itens para cá" por `::before`. O destaque some sozinho quando o placeholder do sortable entra. Os botões do header do grupo saíram do fluxo (`position: absolute`, visíveis no hover): mesmo invisíveis, tiravam espaço da label, que quebrava em duas linhas em 1024 px.

@@ -2,21 +2,21 @@
 
 > **Para Agentes de IA:** este é o ESTADO do projeto — a última release, o que está em andamento, o que depende do owner, o que só se valida fora do ambiente de teste e a dívida técnica. É **reescrito** a cada fechamento de sessão: item resolvido **sai** daqui (a sessão registra a resolução; aqui nada se acumula). Orçamento: 12 KB (`python3 _docs/docs-check.py`). História em `_docs/sessoes/`; regras vigentes no `CONTEXTO.md`; o que cada arquivo faz, no `SCRIPTS-LOGIC.md`.
 
-**Atualizado em:** 08/12/2026 — Sessão 26 (bugs do Menu Editor achados em uso real, B1–B9; v0.9.3).
+**Atualizado em:** 08/12/2026 — Sessão 26 (Menu Editor: B1–B9 na v0.9.3, reteste N1–N3 na v0.9.4).
 
 ## Versões
 
 | | versão | como se sabe |
 |---|---|---|
-| **Última release** | **v0.9.3** — correções do Menu Editor achadas em uso real (modais, auto-save sem reload, badges, custom links, WooCommerce, OUTROS) | tag `v0.9.3` no git; zip em `files/wp-admin-toolkit-0.9.3.zip` (`bash _docs/empacotar.sh 0.9.3`) |
+| **Última release** | **v0.9.4** — acabamentos do Menu Editor do reteste da 0.9.3 (modais limpos, ícone SVG, grupo vazio) | tag `v0.9.4` no git; zip em `files/wp-admin-toolkit-0.9.4.zip` (`bash _docs/empacotar.sh 0.9.4`) |
 | **Em desenvolvimento** | nada em `[Unreleased]` | `_docs/CHANGELOG.md` |
 
 Histórico no git: tags `v0.4.0`–`v0.8.0` importadas dos snapshots de `versions/` (só o código); `v0.9.0` em diante com o projeto completo. Não há snapshot de 0.1.0–0.3.1, 0.5.0 e 0.7.0.
 
 ## Frentes em andamento
 
-- **Menu Editor no Contei (produção)** — a sessão do projeto Contei sobe a 0.9.3 e reteste; bugs novos voltam para cá até não sobrar nenhum.
-- **Atualizar os demais sites de clientes para a 0.9.3** — os instalados por zip do Finder ganham uma segunda cópia na primeira atualização: seguir a ordem segura do CONTEXTO (desativar a antiga → ativar a nova → excluir a antiga).
+- **Menu Editor no Contei (produção)** — a 0.9.3 está no ar e passou no reteste; a sessão do projeto Contei sobe a 0.9.4 e retesta. Bugs novos voltam para cá até não sobrar nenhum.
+- **Atualizar os demais sites de clientes para a 0.9.4** — os instalados por zip do Finder ganham uma segunda cópia na primeira atualização: seguir a ordem segura do CONTEXTO (desativar a antiga → ativar a nova → excluir a antiga).
 
 
 ## Decisões do owner em aberto

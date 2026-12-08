@@ -62,7 +62,9 @@ Repositório: **https://github.com/joaogmcorrea/wpadmintoolkit.git** (remoto `or
    ```
    ⚠️ O repositório é **público**: tudo o que está commitado vai junto (`_docs/`, `_dev/`), não só o plugin. Antes do push, confira que nada da release tem dado de cliente, senha real ou endereço de site de produção que não deva aparecer. Push recusado (o remoto andou) → `git pull --rebase origin main` e de novo; nunca `--force` na `main` nem em tag.
 
-7. **Relatório:** versão, commit, tag, caminho e tamanho do zip, link da Release no GitHub.
+7. **Edição WordPress.org** (quando o plugin estiver no diretório ou for submetido): `bash _docs/empacotar-wporg.sh X.Y.Z` gera `files/site-admin-toolkit-X.Y.Z.zip` — "Site Admin Toolkit", sem Snippets, com `readme.txt` (`_docs/wporg/readme.txt`: atualize `Tested up to` e o changelog). Antes, Plugin Check sem erro: `start.sh --wporg` (launch `wpat-playground-wporg`). Depois de aprovado, o diretório se atualiza por SVN, não por upload.
+
+8. **Relatório:** versão, commit, tag, caminho e tamanho do zip, link da Release no GitHub (e o zip da edição WordPress.org, se gerado).
 
 ## Regras
 

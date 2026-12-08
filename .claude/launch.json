@@ -17,6 +17,15 @@
         "--woo"
       ],
       "port": 9400
+    },
+    {
+      "name": "wpat-playground-wporg",
+      "runtimeExecutable": "/bin/bash",
+      "runtimeArgs": [
+        "/Users/joaocorrea/Dropbox/Vibecoding/WP Admin Toolkit/_dev/playground/start.sh",
+        "--wporg"
+      ],
+      "port": 9400
     }
   ]
 }

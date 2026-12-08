@@ -22,9 +22,9 @@
 
 | arquivo | o que faz hoje · quem consome · ⚠️ principal |
 |---|---|
-| `class-core.php` | Singleton `WPAT_Core`: instancia os módulos em ordem fixa, menu `wp-admin-toolkit`, página com 7 abas, assets da settings page e do edit screen de snippet, AJAX `wpat_save_settings`/`wpat_get_admin_bar_items`, regra "Restringir Acesso". · Todos os módulos e templates. · ⚠️ ver "Ordem de carregamento e Core". |
+| `class-core.php` | Singleton `WPAT_Core`: instancia os módulos em ordem fixa, menu `wp-admin-toolkit`, página com 7 abas, assets da settings page e do edit screen de snippet, AJAX `wpat_save_settings`/`wpat_get_admin_bar_items`, regra "Restringir Acesso". · Todos os módulos e templates. · ⚠️ ver "Ordem de carregamento e Core". · `has_snippets()`: Snippets é opcional. |
 | ↳ ⚠️ | `WPAT_Core::user_can_access_plugin()` só em tempo de request, nunca em construtor de módulo, porque os módulos nascem dentro do construtor do Core e `get_instance()` recriaria o singleton em loop · `wpat_save_settings` aceita só `admin_panel`, `utilities`, `images`, porque módulo desconhecido gravaria `[]` por cima de uma option. |
-| `class-duplicate-guard.php` | `WPAT_Duplicate_Guard`: acha outras cópias do plugin (arquivo `wp-admin-toolkit.php` + nome no header, qualquer pasta), protege a exclusão delas (`pre_uninstall_plugin` apaga o `uninstall.php` da outra cópia antes de o WP incluí-lo) e avisa na tela de Plugins. · `wp-admin-toolkit.php` (admin), `uninstall.php`. · Sessão 24. |
+| `class-duplicate-guard.php` | `WPAT_Duplicate_Guard`: acha outras cópias do plugin (arquivo `wp-admin-toolkit.php` + nome em `NAMES`, as duas edições, qualquer pasta), protege a exclusão delas (`pre_uninstall_plugin` apaga o `uninstall.php` da outra cópia antes de o WP incluí-lo) e avisa na tela de Plugins. · `wp-admin-toolkit.php` (admin), `uninstall.php`. · Sessão 24. |
 | ↳ ⚠️ | options/snippets/logs são os mesmos para todas as cópias: o `uninstall.php` de qualquer uma apagaria os da que fica · sem conseguir apagar o arquivo, interrompe a exclusão (fail closed) · aviso no `pre_current_active_plugins`, não no `admin_notices` (o "Ocultar Admin Notices" o esvazia) |
 
 ### `includes/modules/`
@@ -96,12 +96,14 @@
 | `_dev/playground/start.sh` | Sobe o WordPress Playground (CLI 3.1.59, PHP 8.3, SQLite) em `127.0.0.1:9400` com o plugin montado de uma CÓPIA de `files/` em `~/Library/Caches/wpat-playground/plugin` (sem `.DS_Store` nem `*.zip`); gera as imagens de teste. · `.claude/launch.json` → `wpat-playground`. · ⚠️ nunca montar `files/` direto: "Excluir plugin" no WP de teste apagaria o código-fonte. |
 | `_dev/playground/blueprint.json` | Passos do Playground: `WP_DEBUG`/`WP_DEBUG_LOG`, ativa o plugin, cria `author1`/`editor1`, abre na página do plugin. · `start.sh`. · Site efêmero: cada start é um WordPress zerado. |
 | `_dev/playground/blueprint-woo.json` + `mu/wpat-test-badges.php` | Modo `start.sh --woo` (launch `wpat-playground-woo`): instala o WooCommerce e cria menus com badge aninhado e ícone SVG branco, para testar o Menu Editor. |
+| `_dev/playground/blueprint-wporg.json` | Modo `start.sh --wporg` (launch `wpat-playground-wporg`): monta a edição WordPress.org (`empacotar-wporg.sh --dev`) e ativa o Plugin Check (Ferramentas → Plugin Check). |
 | `_dev/playground/mu/wpat-test-helper.php` | MU-plugin de teste: `?wpat_test_as=<login>` troca de usuário sem senha; `?wpat_test_dump=<ação>` inspeciona e prepara estado (options, posts, snippets, logs, anexos, cron, mail, usuários `tfa_*`). · `start.sh` monta em `mu-plugins`. · ⚠️ só responde em `127.0.0.1:9400`/`localhost:9400` e nunca entra no pacote. |
 | `_dev/playground/testimg/gen.php` | Gera com GD as imagens-base de teste (foto 3000×2000, PNG, logo, JPG de 1 KB, GIF). · `start.sh`, saída em `~/Library/Caches/wpat-playground/testimg`, servida em `/wp-content/wpat-testimg/`. |
 | `_dev/playground/testimg/mk.py` | Injeta EXIF/GPS/XMP/comentário e Orientation 6 nos JPEGs e monta um GIF animado de 2 quadros. · `start.sh`, depois do `gen.php`. |
 | `_dev/playground/README.md` | Como subir o ambiente, requisitos (Node em `~/.local/node`, PHP com GD, Python 3) e lista de ações do helper. |
 | `_docs/docs-check.py` | Fiscal dos docs (só stdlib, Python 3.9+): orçamentos em bytes, linha > 400 caracteres e história neste mapa, entrada do CHANGELOG, rascunhos, sessões, ponteiros, versão × CHANGELOG × tag × zip; `--regenerar` reescreve o índice do MEMORIA.md. · `/fechar-sessao`, `versionamento`. · ⚠️ só propõe: vermelho não fecha sessão nem versiona sem o owner aceitar. |
 | `_docs/empacotar.sh` | Gera `files/wp-admin-toolkit-X.Y.Z.zip` com `git archive` da tag `vX.Y.Z:files`, tudo sob a pasta `wp-admin-toolkit/`, e apaga o zip anterior (fica um só; `files/*.zip` está no `.gitignore`). · Release. · ⚠️ recusa se a tag não existe ou se `Version`/`WPAT_VERSION` dentro dela divergem; mudanças depois da tag não entram. |
+| `_docs/empacotar-wporg.sh` + `_docs/wporg/readme.txt` | Edição WordPress.org: `files/site-admin-toolkit-X.Y.Z.zip` (tag) ou `--dev` (`files/`). Sem Snippets, nome "Site Admin Toolkit", text domain `site-admin-toolkit` só no gettext, `readme.txt`. · ⚠️ arquivo principal e slug da página não mudam; o guard fica fora da troca de nome. |
 
 ---
 

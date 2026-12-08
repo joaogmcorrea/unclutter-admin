@@ -297,6 +297,7 @@ class WPAT_System_Logs {
         // Confere com um SELECT em vez de SHOW TABLES LIKE: o esc_like gera
         // "wp\_wpat\_logs" e um tradutor que não respeite o escape (SQLite) daria
         // "não existe" — e o backoff desligaria o módulo por 1h a cada tentativa.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- confere se a tabela própria de logs existe logo após o dbDelta; o nome vem de $wpdb->prefix + constante.
         $exists = $wpdb->query("SELECT 1 FROM {$table} LIMIT 1") !== false;
         $wpdb->suppress_errors($suppress);
 
@@ -343,6 +344,7 @@ class WPAT_System_Logs {
             $state = self::db_state_save();
             // Erros usam a última ocorrência: um erro que ainda acontece não pode sumir
             // só porque apareceu pela primeira vez há muito tempo.
+            // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- expurgo da tabela própria de logs do plugin, sem API do WP; o nome da tabela vem de $wpdb->prefix + constante (o placeholder %i exige WP 6.2+).
             $wpdb->query($wpdb->prepare(
                 "DELETE FROM {$t} WHERE (type <> 'error' AND created_at < %s) OR (type = 'error' AND COALESCE(last_seen, created_at) < %s)",
                 $cutoff,
@@ -355,6 +357,7 @@ class WPAT_System_Logs {
             if ($threshold > 0) {
                 $wpdb->query($wpdb->prepare("DELETE FROM {$t} WHERE id <= %d", $threshold));
             }
+            // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             self::db_state_restore($state);
         } catch (\Throwable $e) {
             // Expurgo é best-effort.
@@ -366,6 +369,7 @@ class WPAT_System_Logs {
      */
     public static function uninstall_cleanup() {
         global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.NotPrepared -- limpeza no uninstall: remove a tabela própria de logs; o nome vem de $wpdb->prefix + constante.
         $wpdb->query('DROP TABLE IF EXISTS ' . $wpdb->prefix . self::TABLE);
         delete_option(self::OPTION);
         delete_option(self::DB_VERSION_OPTION);
@@ -466,6 +470,7 @@ class WPAT_System_Logs {
             $formats[] = in_array($key, ['object_id', 'user_id', 'count'], true) ? '%d' : '%s';
         }
         $state = self::db_state_save();
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- insert na tabela própria de logs do plugin, sem API do WP.
         $ok    = $wpdb->insert(self::table_name(), $row, $formats);
         $id    = $ok ? (int) $wpdb->insert_id : 0;
         self::db_state_restore($state);
@@ -483,6 +488,7 @@ class WPAT_System_Logs {
             $formats[] = in_array($key, ['object_id', 'user_id', 'count'], true) ? '%d' : '%s';
         }
         $state = self::db_state_save();
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- tabela própria de logs do plugin, sem API do WP; o nome da tabela vem de $wpdb->prefix + constante (o placeholder %i exige WP 6.2+).
         $wpdb->update(self::table_name(), $data, ['id' => $id], $formats, ['%d']);
         self::db_state_restore($state);
     }
@@ -562,7 +568,7 @@ class WPAT_System_Logs {
      * pode forjar — num log de auditoria, um IP falso é pior que nenhum.
      */
     private static function current_ip() {
-        $ip = isset($_SERVER['REMOTE_ADDR']) ? trim((string) $_SERVER['REMOTE_ADDR']) : '';
+        $ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : '';
         if ($ip === '' || filter_var($ip, FILTER_VALIDATE_IP) === false) {
             return '';
         }
@@ -700,6 +706,7 @@ class WPAT_System_Logs {
         self::$error_handlers_installed = true;
         // Encadeia o handler anterior (Query Monitor, outro logger...). Ele continua
         // recebendo tudo, e o retorno dele decide se o tratamento padrão do PHP roda.
+        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- o módulo Logs registra erros PHP por definição (opcional, ligado pelo admin); encadeia e devolve ao handler anterior.
         self::$previous_error_handler = set_error_handler([__CLASS__, 'handle_php_error']);
         register_shutdown_function([__CLASS__, 'on_shutdown']);
         // O handler de fatal do WP também é um shutdown function, registrado ANTES
@@ -735,6 +742,7 @@ class WPAT_System_Logs {
         }
         // Respeita error_reporting(): pula o que foi silenciado com @ (no PHP 8 o @
         // não zera o nível, só tira os não-fatais — a máscara cobre os dois casos).
+        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.prevent_path_disclosure_error_reporting -- só LÊ a máscara atual para respeitar erros silenciados com @; não altera error_reporting.
         if (!$is_fatal && !(error_reporting() & $errno)) {
             return;
         }
@@ -843,6 +851,7 @@ class WPAT_System_Logs {
                 }
                 $id = (int) $err['id'];
                 if (!$id) {
+                    // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabela própria de logs do plugin, sem API do WP; o nome da tabela vem de $wpdb->prefix + constante (o placeholder %i exige WP 6.2+).
                     $id = (int) $wpdb->get_var($wpdb->prepare(
                         "SELECT id FROM {$t} WHERE hash = %s AND type = 'error' AND COALESCE(last_seen, created_at) >= %s ORDER BY id DESC LIMIT 1",
                         $hash,
@@ -865,6 +874,7 @@ class WPAT_System_Logs {
                             $id
                         ));
                     }
+                    // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
                 } else {
                     $component = self::component_from_path($err['file']);
                     $context   = [
@@ -873,7 +883,7 @@ class WPAT_System_Logs {
                         'line'      => (int) $err['line'],
                         'component' => $component,
                         'url'       => self::request_path(),
-                        'method'    => isset($_SERVER['REQUEST_METHOD']) ? self::cut(preg_replace('/[^A-Z]/', '', strtoupper((string) $_SERVER['REQUEST_METHOD'])), 10) : '',
+                        'method'    => isset($_SERVER['REQUEST_METHOD']) ? self::cut(preg_replace('/[^A-Z]/', '', strtoupper(sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD'])))), 10) : '',
                         'via'       => self::request_context(),
                         'php'       => PHP_VERSION,
                     ];
@@ -1065,7 +1075,8 @@ class WPAT_System_Logs {
         if (empty($_SERVER['REQUEST_URI'])) {
             return '';
         }
-        $uri = (string) $_SERVER['REQUEST_URI'];
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- limpo por clean_text() no retorno; sanitize_text_field removeria os %xx do caminho.
+        $uri = (string) wp_unslash($_SERVER['REQUEST_URI']);
         $pos = strpos($uri, '?');
         if ($pos !== false) {
             $uri = substr($uri, 0, $pos);
@@ -2294,6 +2305,7 @@ class WPAT_System_Logs {
         if ($hook !== 'toplevel_page_wp-admin-toolkit') {
             return;
         }
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- leitura da aba atual só para decidir se carrega os assets; não altera estado.
         $tab = isset($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : '';
         if ($tab !== 'logs') {
             return;
@@ -2443,12 +2455,15 @@ class WPAT_System_Logs {
                 'loading'        => __('Carregando...', 'wp-admin-toolkit'),
                 'empty'          => __('Nenhum registro encontrado para os filtros atuais.', 'wp-admin-toolkit'),
                 'loadError'      => __('Erro ao carregar os registros.', 'wp-admin-toolkit'),
+                /* translators: %s: quantidade de registros */
                 'records'        => __('%s registro(s)', 'wp-admin-toolkit'),
+                /* translators: 1: página atual, 2: total de páginas */
                 'pageOf'         => __('Página %1$s de %2$s', 'wp-admin-toolkit'),
                 'first'          => __('Primeira página', 'wp-admin-toolkit'),
                 'prev'           => __('Página anterior', 'wp-admin-toolkit'),
                 'next'           => __('Próxima página', 'wp-admin-toolkit'),
                 'last'           => __('Última página', 'wp-admin-toolkit'),
+                /* translators: %s: nome do tipo de log (ex.: Atividades, E-mails, Erros) */
                 'confirmClear'   => __('Apagar TODOS os registros de "%s"? Esta ação não pode ser desfeita.', 'wp-admin-toolkit'),
                 'cleared'        => __('Registros apagados.', 'wp-admin-toolkit'),
                 'exportStarted'  => __('Exportação iniciada — o download começa em instantes.', 'wp-admin-toolkit'),
@@ -2484,7 +2499,9 @@ class WPAT_System_Logs {
                 'bodyTruncated'  => __('Corpo truncado: só os primeiros 100 KB foram guardados.', 'wp-admin-toolkit'),
                 'remoteBlocked'  => __('Imagens e recursos externos estão bloqueados nesta visualização.', 'wp-admin-toolkit'),
                 'remoteShow'     => __('Carregar imagens externas', 'wp-admin-toolkit'),
+                /* translators: 1: quantidade de atividades, 2: quantidade de e-mails, 3: quantidade de erros, 4: total de ocorrências dos erros */
                 'statsLine'      => __('Atividades: %1$s · E-mails: %2$s · Erros: %3$s (%4$s ocorrências)', 'wp-admin-toolkit'),
+                /* translators: %s: data do registro mais antigo */
                 'statsOldest'    => __('Registro mais antigo: %s', 'wp-admin-toolkit'),
                 'statsEmpty'     => __('Nenhum registro ainda.', 'wp-admin-toolkit'),
             ],
@@ -2824,6 +2841,7 @@ class WPAT_System_Logs {
         global $wpdb;
         $t        = self::table_name();
         $suppress = $wpdb->suppress_errors(true);
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- consulta sem valores variáveis; tabela própria de logs do plugin, sem API do WP; o nome da tabela vem de $wpdb->prefix + constante (o placeholder %i exige WP 6.2+).
         $rows     = $wpdb->get_results("SELECT type, COUNT(*) AS qty, SUM(`count`) AS occurrences, MIN(created_at) AS oldest FROM {$t} GROUP BY type");
         $wpdb->suppress_errors($suppress);
         $oldest = '';
@@ -2850,6 +2868,7 @@ class WPAT_System_Logs {
 
     public function ajax_query() {
         $this->verify_ajax();
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verificado em verify_ajax() na linha anterior; os campos são sanitizados em request_type()/parse_filters().
         $src  = wp_unslash($_POST);
         $type = self::request_type($src);
         if ($type === '') {
@@ -2868,6 +2887,7 @@ class WPAT_System_Logs {
             $order = self::build_order($type, $f);
 
             $suppress = $wpdb->suppress_errors(true);
+            // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- {$where} vem de build_where() (colunas fixas + placeholders, valores em $params) e {$order} de build_order() (whitelist); tabela própria de logs do plugin, sem API do WP; o nome da tabela vem de $wpdb->prefix + constante (o placeholder %i exige WP 6.2+).
             $total    = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$t} WHERE {$where}", $params));
             $pages    = max(1, (int) ceil($total / self::PER_PAGE));
             $page     = min($f['page'], $pages);
@@ -2876,6 +2896,7 @@ class WPAT_System_Logs {
                 "SELECT * FROM {$t} WHERE {$where} ORDER BY {$order} LIMIT %d OFFSET %d",
                 array_merge($params, [self::PER_PAGE, $offset])
             ));
+            // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
             $rows = is_array($rows) ? $rows : [];
             self::prime_caches($rows);
 
@@ -2894,6 +2915,7 @@ class WPAT_System_Logs {
 
             // Opções dos selects (usuários e ações vistos no log) só quando pedidas.
             if (!empty($src['with_filters'])) {
+                // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabela própria de logs do plugin, sem API do WP; o nome da tabela vem de $wpdb->prefix + constante (o placeholder %i exige WP 6.2+).
                 $users = $wpdb->get_results($wpdb->prepare(
                     "SELECT user_id, MAX(user_login) AS user_login FROM {$t} WHERE type = %s GROUP BY user_id ORDER BY user_login ASC LIMIT 300",
                     $type
@@ -2902,6 +2924,7 @@ class WPAT_System_Logs {
                     "SELECT DISTINCT action FROM {$t} WHERE type = %s ORDER BY action ASC LIMIT 300",
                     $type
                 ));
+                // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
                 $user_opts = [];
                 foreach ((array) $users as $u) {
                     $user_opts[] = [
@@ -2928,13 +2951,16 @@ class WPAT_System_Logs {
 
     public function ajax_get_entry() {
         $this->verify_ajax();
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verificado em verify_ajax() na linha anterior.
         $id = isset($_POST['id']) ? absint($_POST['id']) : 0;
         if (!$id || !self::table_ready()) {
             wp_send_json_error(['message' => __('Registro não encontrado.', 'wp-admin-toolkit')], 404);
         }
         global $wpdb;
         $suppress = $wpdb->suppress_errors(true);
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- tabela própria de logs do plugin, sem API do WP; o nome da tabela vem de $wpdb->prefix + constante (o placeholder %i exige WP 6.2+).
         $row      = $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . self::table_name() . ' WHERE id = %d', $id));
+        // phpcs:enable
         $wpdb->suppress_errors($suppress);
         if (!$row) {
             wp_send_json_error(['message' => __('Registro não encontrado.', 'wp-admin-toolkit')], 404);
@@ -3030,6 +3056,7 @@ class WPAT_System_Logs {
      */
     public function ajax_export() {
         $this->verify_ajax(false);
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verificado em verify_ajax(false) na linha anterior; os campos são sanitizados em request_type()/parse_filters().
         $src  = wp_unslash($_POST);
         $type = self::request_type($src);
         if ($type === '' || !self::table_ready()) {
@@ -3051,6 +3078,7 @@ class WPAT_System_Logs {
         }
 
         $out = fopen('php://output', 'w');
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- grava o BOM no stream php://output do download CSV; WP_Filesystem não se aplica.
         fwrite($out, "\xEF\xBB\xBF");
         fputcsv($out, self::csv_columns($type), ';', '"', '');
 
@@ -3061,10 +3089,12 @@ class WPAT_System_Logs {
             $limit = min(self::EXPORT_CHUNK, self::EXPORT_CAP - $exported);
             $chunk_where  = $where . ($last_id ? ' AND id < %d' : '');
             $chunk_params = $last_id ? array_merge($params, [$last_id]) : $params;
+            // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- {$chunk_where} é montado por build_where() só com colunas fixas e placeholders, valores no array do prepare(); tabela própria de logs do plugin, sem API do WP; o nome da tabela vem de $wpdb->prefix + constante (o placeholder %i exige WP 6.2+).
             $rows = $wpdb->get_results($wpdb->prepare(
                 "SELECT * FROM {$t} WHERE {$chunk_where} ORDER BY id DESC LIMIT %d",
                 array_merge($chunk_params, [$limit])
             ));
+            // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             if (!$rows) {
                 break;
             }
@@ -3083,12 +3113,14 @@ class WPAT_System_Logs {
             }
         }
         $wpdb->suppress_errors($suppress);
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- stream php://output do download CSV; WP_Filesystem não se aplica.
         fclose($out);
         exit;
     }
 
     public function ajax_clear() {
         $this->verify_ajax();
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verificado em verify_ajax() na linha anterior; request_type() aceita só tipos da whitelist.
         $type = self::request_type(wp_unslash($_POST));
         if ($type === '') {
             wp_send_json_error(['message' => __('Tipo de log inválido.', 'wp-admin-toolkit')], 400);
@@ -3098,7 +3130,9 @@ class WPAT_System_Logs {
         }
         global $wpdb;
         $suppress = $wpdb->suppress_errors(true);
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- tabela própria de logs do plugin, sem API do WP; o nome da tabela vem de $wpdb->prefix + constante (o placeholder %i exige WP 6.2+).
         $deleted  = $wpdb->query($wpdb->prepare('DELETE FROM ' . self::table_name() . ' WHERE type = %s', $type));
+        // phpcs:enable
         $wpdb->suppress_errors($suppress);
         if ($deleted === false) {
             wp_send_json_error(['message' => __('Falha ao apagar os registros.', 'wp-admin-toolkit')], 500);
@@ -3114,6 +3148,7 @@ class WPAT_System_Logs {
 
     public function ajax_save_settings() {
         $this->verify_ajax();
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verificado em verify_ajax() na linha anterior; o array passa por sanitize_settings() campo a campo.
         $input    = (isset($_POST['settings']) && is_array($_POST['settings'])) ? wp_unslash($_POST['settings']) : [];
         $settings = self::sanitize_settings($input, self::get_settings());
         update_option(self::OPTION, $settings, true);

@@ -49,10 +49,21 @@ class WPAT_Core {
         $this->modules['admin_panel'] = new WPAT_Admin_Panel();
         $this->modules['menu_editor'] = new WPAT_Menu_Editor();
         $this->modules['utilities'] = new WPAT_Utilities();
-        $this->modules['snippets'] = new WPAT_Snippets();
+        // Snippets é opcional: a edição do diretório do WordPress.org (_docs/empacotar-wporg.sh)
+        // sai sem ele, porque o diretório não aceita plugins que executam código arbitrário.
+        if (self::has_snippets()) {
+            $this->modules['snippets'] = new WPAT_Snippets();
+        }
         $this->modules['images'] = new WPAT_Image_Optimizer();
     }
     
+    /**
+     * O módulo Snippets está no pacote? (falso na edição do WordPress.org)
+     */
+    public static function has_snippets() {
+        return file_exists(WPAT_PATH . 'includes/modules/class-snippets.php');
+    }
+
     private function init_hooks() {
         add_action('admin_menu', [$this, 'add_admin_menu']);
         add_action('admin_enqueue_scripts', [$this, 'enqueue_admin_assets']);
@@ -174,19 +185,21 @@ class WPAT_Core {
     
     public function enqueue_admin_assets($hook) {
         $is_settings_page = ($hook === 'toplevel_page_wp-admin-toolkit');
-        $is_snippet_edit  = $this->is_snippet_edit_screen($hook);
+        $is_snippet_edit  = self::has_snippets() && $this->is_snippet_edit_screen($hook);
 
         if (!$is_settings_page && !$is_snippet_edit) {
             return;
         }
 
         // CSS específico do módulo Snippets — carrega na settings page e no edit screen nativo.
-        wp_enqueue_style(
-            'wpat-snippets',
-            WPAT_URL . 'assets/css/snippets.css',
-            [],
-            $this->asset_version('assets/css/snippets.css')
-        );
+        if (self::has_snippets()) {
+            wp_enqueue_style(
+                'wpat-snippets',
+                WPAT_URL . 'assets/css/snippets.css',
+                [],
+                $this->asset_version('assets/css/snippets.css')
+            );
+        }
 
         // Na settings page principal, carrega assets gerais do plugin.
         if ($is_settings_page) {
@@ -239,8 +252,9 @@ class WPAT_Core {
             ]);
 
             // JS da lista de snippets — só carrega no tab snippets.
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- leitura da aba atual só para decidir qual script carregar; não altera estado.
             $current_tab = isset($_GET['tab']) ? sanitize_key($_GET['tab']) : 'admin-panel';
-            if ($current_tab === 'snippets') {
+            if ($current_tab === 'snippets' && self::has_snippets()) {
                 wp_enqueue_script(
                     'wpat-snippets-list',
                     WPAT_URL . 'assets/js/snippets-list.js',
@@ -320,10 +334,12 @@ class WPAT_Core {
         }
 
         if ($hook === 'post-new.php') {
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- só identifica a tela atual (comparação com valor fixo); não altera estado.
             return isset($_GET['post_type']) && $_GET['post_type'] === 'wpat_snippet';
         }
 
         // post.php — precisa do ID do post pra checar tipo.
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- só identifica a tela atual (ID convertido para int); não altera estado.
         $post_id = isset($_GET['post']) ? (int) $_GET['post'] : 0;
         if (!$post_id) {
             return false;
@@ -339,6 +355,7 @@ class WPAT_Core {
             wp_die(esc_html__('Você não tem permissão para acessar esta página.', 'wp-admin-toolkit'), 403);
         }
 
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- leitura da aba a exibir (navegação); não altera estado.
         $current_tab = isset($_GET['tab']) ? sanitize_key($_GET['tab']) : 'admin-panel';
         
         $tabs = [
@@ -372,6 +389,13 @@ class WPAT_Core {
             ],
         ];
         
+        if (!self::has_snippets()) {
+            unset($tabs['snippets']);
+            if ($current_tab === 'snippets') {
+                $current_tab = 'admin-panel';
+            }
+        }
+
         // Menu Editor respeita a convenção do projeto: option depende do flag
         // wpat_smart_rename_enabled (smart vs flat).
         $is_smart = get_option('wpat_smart_rename_enabled', false);
@@ -405,6 +429,7 @@ class WPAT_Core {
         $module = isset($_POST['module']) ? sanitize_key($_POST['module']) : '';
         // wp_unslash: o WP injeta magic-quotes em $_POST; sem isto, aspas em campos
         // de texto ficariam gravadas com barra invertida.
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- array de configurações sanitizado campo a campo em sanitize_settings() antes de gravar.
         $settings = isset($_POST['settings']) ? wp_unslash($_POST['settings']) : [];
 
         if (empty($module)) {

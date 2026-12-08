@@ -60,7 +60,8 @@ class WPAT_Admin_Panel {
      */
     public function inject_custom_interface_css() {
         $css = $this->get_custom_interface_css();
-        echo '<style id="wpat-custom-interface">' . $css . '</style>';
+        // CSS estático gerado pelo próprio plugin; wp_strip_all_tags garante que nada feche a tag <style>.
+        echo '<style id="wpat-custom-interface">' . wp_strip_all_tags($css) . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSS fixo do plugin (sem entrada do usuário); esc_html quebraria seletores com ">".
     }
 
     /**

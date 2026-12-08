@@ -7,6 +7,8 @@
 # - Uso: bash _dev/playground/start.sh   (ou pelo launch.json "wpat-playground")
 # - --woo: instala o WooCommerce e monta menus de teste com badge aninhado
 #   (mu/wpat-test-badges.php) — para o Menu Editor (launch.json "wpat-playground-woo").
+# - --wporg: monta a edição do diretório (Site Admin Toolkit, sem Snippets, gerada por
+#   _docs/empacotar-wporg.sh --dev) com o Plugin Check ativo (launch.json "wpat-playground-wporg").
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -23,6 +25,15 @@ fi
 
 mkdir -p "$CACHE/plugin" "$CACHE/testimg"
 rsync -a --delete --exclude '.DS_Store' --exclude '*.zip' "$PROJECT/files/" "$CACHE/plugin/"
+PLUGIN_MOUNT="$CACHE/plugin:/wordpress/wp-content/plugins/wp-admin-toolkit"
+
+if [ "${1:-}" = "--wporg" ]; then
+    BLUEPRINT="$HERE/blueprint-wporg.json"
+    rm -rf "$CACHE/wporg" && mkdir -p "$CACHE/wporg"
+    bash "$PROJECT/_docs/empacotar-wporg.sh" --dev "$CACHE/wporg.zip" >/dev/null
+    unzip -q "$CACHE/wporg.zip" -d "$CACHE/wporg"
+    PLUGIN_MOUNT="$CACHE/wporg/site-admin-toolkit:/wordpress/wp-content/plugins/site-admin-toolkit"
+fi
 
 # Imagens de teste (foto com GPS, rotação EXIF 6, PNG, GIF animado...) — geradas uma vez.
 if [ ! -f "$CACHE/testimg/photo-gps.jpg" ]; then
@@ -37,7 +48,7 @@ exec node "$HOME/.local/node/lib/node_modules/npm/bin/npx-cli.js" -y @wp-playgro
     --php=8.3 \
     --login \
     --blueprint="$BLUEPRINT" \
-    --mount="$CACHE/plugin:/wordpress/wp-content/plugins/wp-admin-toolkit" \
+    --mount="$PLUGIN_MOUNT" \
     --mount="$HERE/mu/wpat-test-helper.php:/wordpress/wp-content/mu-plugins/wpat-test-helper.php" \
     --mount="$CACHE/testimg:/wordpress/wp-content/wpat-testimg" \
     ${EXTRA_MOUNTS[@]+"${EXTRA_MOUNTS[@]}"}

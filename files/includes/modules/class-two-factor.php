@@ -714,7 +714,7 @@ class WPAT_Two_Factor {
                 // cai no REMOTE_ADDR
             }
         }
-        $ip = isset($_SERVER['REMOTE_ADDR']) ? trim((string) $_SERVER['REMOTE_ADDR']) : '';
+        $ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : '';
         return filter_var($ip, FILTER_VALIDATE_IP) !== false ? $ip : '';
     }
 
@@ -865,6 +865,7 @@ class WPAT_Two_Factor {
     /** Dados do formulário de login que precisam sobreviver à etapa do código. */
     private static function capture_login_context() {
         $redirect = '';
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended, WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- roda durante a autenticação do formulário de login do core (que não usa nonce); redirect_to só é seguido via wp_safe_redirect() ao concluir o login.
         if (isset($_REQUEST['redirect_to']) && is_string($_REQUEST['redirect_to'])) {
             $redirect = wp_unslash($_REQUEST['redirect_to']);
         } elseif (isset($_REQUEST['redirect']) && is_string($_REQUEST['redirect'])) {
@@ -876,6 +877,7 @@ class WPAT_Two_Factor {
             'remember'    => !empty($_POST['rememberme']),
             'interim'     => isset($_REQUEST['interim-login']),
         ];
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended, WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
     }
 
     /**
@@ -928,6 +930,7 @@ class WPAT_Two_Factor {
         global $wpdb;
         $name = self::LOCK_PREFIX . substr(hash('sha256', (string) $key), 0, 32);
         for ($attempt = 0; $attempt < 15; $attempt++) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- trava atômica via INSERT IGNORE (mesmo padrão do WP_Upgrader::create_lock); não há API do WP equivalente.
             $inserted = $wpdb->query($wpdb->prepare(
                 "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')",
                 $name,
@@ -936,12 +939,15 @@ class WPAT_Two_Factor {
             if ($inserted) {
                 register_shutdown_function(function () use ($name) {
                     global $wpdb;
+                    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- libera a trava atômica; precisa ir direto ao banco.
                     $wpdb->delete($wpdb->options, ['option_name' => $name]);
                 });
                 return true;
             }
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- lê a trava direto no banco de propósito: o cache de options devolveria valor velho.
             $locked_at = $wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s LIMIT 1", $name));
             if ($locked_at !== null && (time() - (int) $locked_at) >= self::LOCK_TTL) {
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- remove trava órfã; precisa ir direto ao banco (cache de options atrapalharia a trava).
                 $wpdb->delete($wpdb->options, ['option_name' => $name]); // órfã (fatal no meio)
                 continue;
             }
@@ -956,14 +962,16 @@ class WPAT_Two_Factor {
 
     public function handle_login_step() {
         nocache_headers();
-        $method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper((string) $_SERVER['REQUEST_METHOD']) : 'GET';
+        $method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper(sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD']))) : 'GET';
         if ($method !== 'POST' || !self::is_enforcing()) {
             wp_safe_redirect(wp_login_url());
             exit;
         }
 
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- este token É a proteção da etapa (256 bits, hash no transient, preso ao usuário e ao IP); formato validado pela regex ^[a-f0-9]{64}$ logo abaixo.
         $token = isset($_POST[self::FIELD_TOKEN]) ? strtolower((string) wp_unslash($_POST[self::FIELD_TOKEN])) : '';
         $valid_format = preg_match('/^[a-f0-9]{64}$/', $token) === 1;
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- só detecta o modo interim-login do core (booleano); o token de uso único é a proteção desta etapa.
         $empty_context = ['redirect_to' => '', 'remember' => false, 'interim' => isset($_REQUEST['interim-login'])];
         if ($valid_format && !self::acquire_lock('lt|' . $token)) {
             self::render_message_page(new WP_Error('wpat_2fa_busy', __('Outra verificação desta sessão está em andamento. Aguarde alguns segundos e faça login novamente.', 'wp-admin-toolkit')), $empty_context, 429);
@@ -1031,6 +1039,7 @@ class WPAT_Two_Factor {
             self::render_message_page(new WP_Error('wpat_2fa_expired', __('A verificação expirou. Faça login novamente.', 'wp-admin-toolkit')), $context);
         }
 
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nesta etapa o token de uso único do campo oculto (256 bits, preso ao usuário e ao IP, validado em handle_login_step) faz o papel de nonce; o código (TOTP ou de recuperação) é validado por classify_code() e comparado em tempo constante.
         $input = isset($_POST[self::FIELD_CODE]) ? trim((string) wp_unslash($_POST[self::FIELD_CODE])) : '';
         if ($input === '') {
             self::render_verify_page($user, $token, $context, new WP_Error('wpat_2fa_empty', __('Informe o código do app autenticador.', 'wp-admin-toolkit')));
@@ -1066,6 +1075,7 @@ class WPAT_Two_Factor {
             self::log('2fa_recovery_used', sprintf('Código de recuperação usado no login de %s (restam %d)', $user->user_login, $left), ['remaining' => $left, 'ip' => $ip], 'notice', $user->ID);
         }
         $settings = self::get_settings();
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nesta etapa o token de uso único do campo oculto (256 bits, preso ao usuário e ao IP, validado em handle_login_step) faz o papel de nonce; só lê se a caixa "lembrar dispositivo" foi marcada.
         $remember_device = !empty($_POST[self::FIELD_REMEMBER]) && (int) $settings['remember_device_days'] > 0;
         $this->complete_login($user, $context, $remember_device);
     }
@@ -1077,6 +1087,7 @@ class WPAT_Two_Factor {
             self::render_message_page(new WP_Error('wpat_2fa_expired', __('A configuração expirou. Faça login novamente.', 'wp-admin-toolkit')), $context);
         }
 
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nesta etapa o token de uso único do campo oculto (256 bits, preso ao usuário e ao IP, validado em handle_login_step) faz o papel de nonce; o código é normalizado por compact_code() e validado por classify_code().
         $code = isset($_POST[self::FIELD_CODE]) ? self::compact_code(wp_unslash($_POST[self::FIELD_CODE])) : '';
         $step = self::classify_code($code) === 'totp' ? self::verify_totp($secret, $code, 0) : false;
         if ($step === false) {
@@ -1113,7 +1124,7 @@ class WPAT_Two_Factor {
         // login agora que ele aconteceu. A guarda impede este módulo de pedir código de novo.
         self::$completing = true;
         try {
-            do_action('wp_login', $user->user_login, $user);
+            do_action('wp_login', $user->user_login, $user); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- ação do núcleo: o login termina aqui depois da segunda etapa, como no wp_signon().
         } finally {
             self::$completing = false;
         }
@@ -1129,7 +1140,7 @@ class WPAT_Two_Factor {
     /** Mesma regra do wp-login.php (inclui o filtro login_redirect). */
     private static function resolve_redirect(WP_User $user, $requested) {
         $redirect_to = $requested !== '' ? $requested : admin_url();
-        $redirect_to = apply_filters('login_redirect', $redirect_to, $requested, $user);
+        $redirect_to = apply_filters('login_redirect', $redirect_to, $requested, $user); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- filtro do núcleo, aplicado como no wp-login.php.
         if (empty($redirect_to) || $redirect_to === 'wp-admin/' || $redirect_to === admin_url()) {
             if (is_multisite() && !get_active_blog_for_user($user->ID) && !is_super_admin($user->ID)) {
                 $redirect_to = user_admin_url();
@@ -1209,7 +1220,7 @@ class WPAT_Two_Factor {
         $signature = hash_hmac('sha256', $user->ID . '|' . $selector . '|' . $validator . '|' . $expires, $key);
 
         $devices = self::get_devices($user->ID, true);
-        $ua = isset($_SERVER['HTTP_USER_AGENT']) ? (string) $_SERVER['HTTP_USER_AGENT'] : '';
+        $ua = isset($_SERVER['HTTP_USER_AGENT']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT'])) : '';
         $devices[] = [
             'id'      => $selector,
             'hash'    => hash_hmac('sha256', $validator, $key),
@@ -1263,6 +1274,7 @@ class WPAT_Two_Factor {
             return false; // desligar a opção invalida todos os dispositivos já lembrados
         }
         $name = self::device_cookie_name($user->ID);
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- cookie validado pela regex estrita logo abaixo (hex/dígitos) e depois pela assinatura HMAC.
         $raw = isset($_COOKIE[$name]) ? (string) wp_unslash($_COOKIE[$name]) : '';
         if (!preg_match('/^([a-f0-9]{16})\.([a-f0-9]{64})\.(\d{1,12})\.([a-f0-9]{64})$/', $raw, $m)) {
             return false;
@@ -1611,7 +1623,7 @@ class WPAT_Two_Factor {
         $GLOBALS['interim_login'] = 'success';
         login_header('', '<p class="message">' . esc_html__('Login realizado com sucesso.', 'wp-admin-toolkit') . '</p>');
         echo '</div>';
-        do_action('login_footer');
+        do_action('login_footer'); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- ação do núcleo: a tela da segunda etapa imita o rodapé do wp-login.php.
         echo '</body></html>';
         exit;
     }
@@ -1689,7 +1701,7 @@ class WPAT_Two_Factor {
         if (!is_user_logged_in() || (function_exists('wp_doing_ajax') && wp_doing_ajax())) {
             return;
         }
-        $method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper((string) $_SERVER['REQUEST_METHOD']) : 'GET';
+        $method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper(sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD']))) : 'GET';
         if ($method !== 'GET') {
             return;
         }
@@ -1994,6 +2006,7 @@ class WPAT_Two_Factor {
     public function enqueue_admin_assets($hook) {
         $is_profile = in_array($hook, ['profile.php', 'user-edit.php'], true);
         $is_users = $hook === 'users.php';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- leitura da aba atual só para decidir se carrega os assets; não altera estado.
         $tab = isset($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : '';
         $is_settings = $hook === 'toplevel_page_wp-admin-toolkit' && $tab === 'security';
         if (!$is_profile && !$is_users && !$is_settings) {
@@ -2046,6 +2059,7 @@ class WPAT_Two_Factor {
             'enterVerify'     => __('Informe o código atual do app ou a sua senha.', 'wp-admin-toolkit'),
             'verifyDisable'   => __('Para desativar, confirme com o código atual do app (ou um código de recuperação) ou com a sua senha.', 'wp-admin-toolkit'),
             'verifyReconfig'  => __('Para trocar de aparelho, confirme com o código atual do app (ou um código de recuperação) ou com a sua senha.', 'wp-admin-toolkit'),
+            /* translators: %s: emissor e conta exibidos no app autenticador, ex.: "Meu Site (admin)" */
             'account'         => __('Conta no app: %s', 'wp-admin-toolkit'),
             'confirmRegen'    => __('Gerar novos códigos de recuperação? Os códigos atuais deixam de funcionar imediatamente.', 'wp-admin-toolkit'),
             'confirmReset'    => __('Redefinir o 2FA deste usuário? A chave, os códigos de recuperação e os dispositivos lembrados serão apagados.', 'wp-admin-toolkit'),
@@ -2053,8 +2067,10 @@ class WPAT_Two_Factor {
             'enabled'         => __('Verificação em duas etapas ativada.', 'wp-admin-toolkit'),
             'saved'           => __('Configurações salvas!', 'wp-admin-toolkit'),
             'saveError'       => __('Erro ao salvar', 'wp-admin-toolkit'),
+            /* translators: 1: texto com a quantidade de usuários com 2FA ativo (ex.: "3 usuários"), 2: quantidade de usuários pendentes */
             'statsLine'       => __('%1$s com 2FA ativo · %2$s pendente(s) nas funções obrigatórias', 'wp-admin-toolkit'),
             'statsUsersOne'   => __('1 usuário', 'wp-admin-toolkit'),
+            /* translators: %s: quantidade de usuários (número formatado) */
             'statsUsersMany'  => __('%s usuários', 'wp-admin-toolkit'),
         ];
         return $config;
@@ -2095,6 +2111,7 @@ class WPAT_Two_Factor {
     }
 
     private static function posted($key) {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- só é chamado depois de guard_self() (check_ajax_referer); os valores são códigos TOTP/recuperação ou a senha do usuário, validados por classify_code()/wp_check_password — sanitizar alteraria a senha.
         return isset($_POST[$key]) && is_string($_POST[$key]) ? trim((string) wp_unslash($_POST[$key])) : '';
     }
 
@@ -2240,6 +2257,7 @@ class WPAT_Two_Factor {
 
     public function ajax_admin_reset() {
         self::guard_admin();
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verificado em guard_admin() na linha anterior.
         $target_id = isset($_POST['user_id']) ? absint($_POST['user_id']) : 0;
         $target = $target_id ? get_userdata($target_id) : false;
         if (!$target) {
@@ -2282,6 +2300,7 @@ class WPAT_Two_Factor {
 
     public function ajax_save_settings() {
         self::guard_admin();
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verificado em guard_admin(); o array passa por sanitize_settings() campo a campo.
         $input = (isset($_POST['settings']) && is_array($_POST['settings'])) ? wp_unslash($_POST['settings']) : [];
         $settings = self::sanitize_settings($input, self::get_settings(), true);
         update_option(self::OPTION, $settings, true);

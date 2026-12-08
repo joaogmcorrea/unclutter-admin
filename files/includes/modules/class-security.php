@@ -896,6 +896,7 @@ class WPAT_Security {
      */
     public static function lockout_message($ip) {
         $minutes = max(1, (int) ceil(self::lock_remaining(self::normalize_ip($ip)) / 60));
+        /* translators: %s: número de minutos */
         $wait    = sprintf(_n('%s minuto', '%s minutos', $minutes, 'wp-admin-toolkit'), number_format_i18n($minutes));
         if ($minutes >= 120) {
             /* translators: 1: "N minutos", 2: horas aproximadas */
@@ -1057,6 +1058,7 @@ class WPAT_Security {
             if ($user_data) {
                 return;
             }
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- hook lostpassword_post do formulário do core (sem nonce); mesmo tratamento do core em retrieve_password(), e register_failure() limpa com clean_text().
             $login = (isset($_POST['user_login']) && is_string($_POST['user_login'])) ? trim(wp_unslash($_POST['user_login'])) : '';
             if ($login === '') {
                 return;
@@ -1082,7 +1084,8 @@ class WPAT_Security {
             if ($error instanceof WP_Error && !array_intersect($error->get_error_codes(), self::FAILURE_CODES)) {
                 return; // ex.: senhas de aplicativo desativadas — não é tentativa de senha
             }
-            $user = (isset($_SERVER['PHP_AUTH_USER']) && is_string($_SERVER['PHP_AUTH_USER'])) ? $_SERVER['PHP_AUTH_USER'] : '';
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- usado só como nome tentado; register_failure() limpa com clean_text().
+            $user = (isset($_SERVER['PHP_AUTH_USER']) && is_string($_SERVER['PHP_AUTH_USER'])) ? wp_unslash($_SERVER['PHP_AUTH_USER']) : '';
             self::register_failure(self::get_client_ip(), $user, 'app_password');
         } catch (\Throwable $e) {
             // Fail-open.
@@ -1170,6 +1173,7 @@ class WPAT_Security {
      * redirect_canonical (@10), que transformaria o número em /author/<login>/.
      */
     public function block_author_query() {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- só detecta a consulta ?author=N para bloqueá-la (404); não altera estado.
         if (is_admin() || !isset($_GET['author']) || $_GET['author'] === '') {
             return;
         }
@@ -1269,7 +1273,7 @@ class WPAT_Security {
 
     public static function detect_server() {
         global $is_nginx, $is_apache, $is_IIS, $is_iis7;
-        $soft = isset($_SERVER['SERVER_SOFTWARE']) ? strtolower((string) $_SERVER['SERVER_SOFTWARE']) : '';
+        $soft = isset($_SERVER['SERVER_SOFTWARE']) ? strtolower(sanitize_text_field(wp_unslash($_SERVER['SERVER_SOFTWARE']))) : '';
         if (!empty($is_nginx) || strpos($soft, 'nginx') !== false || strpos($soft, 'openresty') !== false) {
             return 'nginx';
         }
@@ -1429,7 +1433,9 @@ class WPAT_Security {
             }
             $new = self::htaccess_remove_block($content);
             if (trim($new) === '') {
-                return @unlink($path) || @file_put_contents($path, '', LOCK_EX) !== false;
+                wp_delete_file($path);
+                clearstatcache(true, $path);
+                return !file_exists($path) || @file_put_contents($path, '', LOCK_EX) !== false;
             }
             return @file_put_contents($path, $new, LOCK_EX) !== false;
         } catch (\Throwable $e) {
@@ -1458,7 +1464,7 @@ class WPAT_Security {
 
     public static function nginx_snippet() {
         list(, , $baseurl) = self::uploads_paths();
-        $path = $baseurl !== '' ? (string) parse_url($baseurl, PHP_URL_PATH) : '/wp-content/uploads';
+        $path = $baseurl !== '' ? (string) wp_parse_url($baseurl, PHP_URL_PATH) : '/wp-content/uploads';
         $path = '/' . trim($path, '/');
         return "# Dentro do bloco server {}, ANTES do location que repassa .php ao PHP-FPM\n"
             . 'location ~* ^' . preg_replace('/[.\\\\+*?\\[\\]^$(){}|]/', '\\\\$0', $path) . "/.*\\.(?:php[3-8]?|phtml|phar|pht|phps)$ {\n"
@@ -1478,7 +1484,7 @@ class WPAT_Security {
         $exists   = $path !== '' && file_exists($path);
         $content  = $exists ? (string) @file_get_contents($path) : '';
         $present  = $content !== '' && self::htaccess_has_block($content);
-        $writable = $dir !== '' && ($exists ? is_writable($path) : (is_dir($dir) && is_writable($dir)));
+        $writable = $dir !== '' && ($exists ? wp_is_writable($path) : (is_dir($dir) && wp_is_writable($dir)));
         $rel      = $path;
         if (defined('ABSPATH') && $path !== '' && strpos($path, rtrim(str_replace('\\', '/', ABSPATH), '/')) === 0) {
             $rel = substr($path, strlen(rtrim(str_replace('\\', '/', ABSPATH), '/')));
@@ -1493,10 +1499,12 @@ class WPAT_Security {
         } elseif (!$enabled) {
             $level = $present ? 'warn' : 'info';
             $text  = $present
+                /* translators: %s: caminho do .htaccess da pasta de uploads, relativo à raiz do WordPress */
                 ? sprintf(__('Desligado, mas o bloco ainda está em %s (não foi possível removê-lo).', 'wp-admin-toolkit'), $rel)
                 : __('Desligado.', 'wp-admin-toolkit');
         } elseif ($present) {
             $level = 'ok';
+            /* translators: %s: caminho do .htaccess da pasta de uploads, relativo à raiz do WordPress */
             $text  = sprintf(__('Proteção ativa: regras gravadas em %s.', 'wp-admin-toolkit'), $rel);
             if ($server === 'unknown') {
                 $level = 'warn';
@@ -1505,7 +1513,9 @@ class WPAT_Security {
         } else {
             $level = 'error';
             $text  = $writable
+                /* translators: %s: caminho do .htaccess da pasta de uploads, relativo à raiz do WordPress */
                 ? sprintf(__('O bloco de proteção não está em %s. Desligue e ligue de novo para regravar.', 'wp-admin-toolkit'), $rel)
+                /* translators: %s: caminho do .htaccess da pasta de uploads, relativo à raiz do WordPress */
                 : sprintf(__('Sem permissão de escrita em %s: a proteção não está ativa.', 'wp-admin-toolkit'), $rel);
         }
 
@@ -2246,11 +2256,13 @@ class WPAT_Security {
             }
             $password = '';
             foreach (['pass1', 'password_1'] as $field) {
+                // phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- hook validate_password_reset: o core (chave de redefinição) e o WooCommerce (nonce próprio) já validaram o pedido; é a nova senha, que não pode ser sanitizada.
                 if (isset($_POST[$field]) && is_string($_POST[$field]) && $_POST[$field] !== '') {
                     $password = wp_unslash($_POST[$field]);
                     break;
                 }
             }
+            // phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
             if ($password === '') {
                 return;
             }
@@ -2344,11 +2356,8 @@ class WPAT_Security {
             . esc_html($text)
             . '</div>';
         $script = "(function(){var n=document.getElementById('wpat-sec-pw-rules');var t=document.querySelector('.user-pass1-wrap td');if(n&&t){t.appendChild(n);}})();";
-        if (function_exists('wp_print_inline_script_tag')) {
-            wp_print_inline_script_tag($script);
-        } else {
-            echo '<script>' . $script . '</script>';
-        }
+        // O plugin exige WP 5.8+ e wp_print_inline_script_tag existe desde o 5.7.
+        wp_print_inline_script_tag($script);
     }
 
     /** Formulário de redefinição (wp-login.php?action=rp) — já fica logo abaixo dos campos. */
@@ -2404,6 +2413,7 @@ class WPAT_Security {
             $body    = rtrim(self::plain((string) $message)) . "\n\n"
                 . __('Painel de segurança:', 'wp-admin-toolkit') . ' ' . admin_url('admin.php?page=wp-admin-toolkit&tab=security') . "\n\n"
                 . "-- \n"
+                /* translators: %s: URL do site */
                 . sprintf(__('Enviado pelo WP Admin Toolkit em %s', 'wp-admin-toolkit'), home_url('/')) . "\n";
             return (bool) wp_mail($to, $subject, $body, ['Content-Type: text/plain; charset=UTF-8']);
         } catch (\Throwable $e) {
@@ -2436,7 +2446,9 @@ class WPAT_Security {
 
     private static function alert_header_lines() {
         return [
+            /* translators: 1: nome do site, 2: URL do site */
             sprintf(__('Site: %1$s (%2$s)', 'wp-admin-toolkit'), self::site_name(), home_url('/')),
+            /* translators: %s: data/hora atual no fuso do site */
             sprintf(__('Data/hora: %s (horário do site)', 'wp-admin-toolkit'), function_exists('wp_date') ? wp_date('d/m/Y H:i:s') : gmdate('d/m/Y H:i:s')),
         ];
     }
@@ -2452,33 +2464,42 @@ class WPAT_Security {
         $s     = self::get_settings();
         $lines = [__('Um endereço IP foi bloqueado no login do site por suspeita de ataque de força bruta.', 'wp-admin-toolkit'), ''];
         $lines = array_merge($lines, self::alert_header_lines());
+        /* translators: %s: endereço IP */
         $lines[] = sprintf(__('IP: %s', 'wp-admin-toolkit'), $ip);
+        /* translators: %s: nome de usuário tentado */
         $lines[] = sprintf(__('Usuário tentado: %s', 'wp-admin-toolkit'), $username !== '' ? self::one_line($username) : '—');
         $lines[] = $reason === 'forbidden_username'
             ? __('Motivo: tentativa com um nome de usuário proibido (que não existe no site).', 'wp-admin-toolkit')
+            /* translators: 1: número de falhas, 2: janela em minutos */
             : sprintf(__('Motivo: %1$d falhas de autenticação em até %2$d minutos.', 'wp-admin-toolkit'), $failures, (int) $s['bf_window_minutes']);
+        /* translators: %s: data/hora do fim do bloqueio */
         $lines[] = sprintf(__('Bloqueado até: %s', 'wp-admin-toolkit'), self::format_time($until));
         $lines[] = '';
         $lines[] = __('O bloqueio vale só para login, "esqueci a senha", XML-RPC e senhas de aplicativo — o site continua acessível para esse IP. Você pode desbloqueá-lo na aba Segurança.', 'wp-admin-toolkit');
 
+        /* translators: %s: endereço IP bloqueado */
         self::send_alert(sprintf(__('IP bloqueado no login: %s', 'wp-admin-toolkit'), $ip), implode("\n", $lines));
     }
 
     private static function send_admin_login_alert(WP_User $user, $ip, $is_new) {
-        $agent = isset($_SERVER['HTTP_USER_AGENT']) && is_string($_SERVER['HTTP_USER_AGENT']) ? self::cut(self::one_line($_SERVER['HTTP_USER_AGENT']), 200) : '';
+        $agent = isset($_SERVER['HTTP_USER_AGENT']) && is_string($_SERVER['HTTP_USER_AGENT']) ? self::cut(self::one_line(sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT']))), 200) : '';
         $lines = [__('Um usuário com permissão de administrador acabou de entrar no painel.', 'wp-admin-toolkit'), ''];
         $lines = array_merge($lines, self::alert_header_lines());
+        /* translators: 1: login do usuário, 2: e-mail do usuário */
         $lines[] = sprintf(__('Usuário: %1$s (%2$s)', 'wp-admin-toolkit'), $user->user_login, $user->user_email);
+        /* translators: %s: endereço IP */
         $lines[] = sprintf(__('IP: %s', 'wp-admin-toolkit'), $ip !== '' ? $ip : '—');
         $lines[] = $is_new
             ? __('Este IP não está entre os últimos 10 usados por este usuário.', 'wp-admin-toolkit')
             : __('Este IP já foi usado antes por este usuário.', 'wp-admin-toolkit');
         if ($agent !== '') {
+            /* translators: %s: user agent do navegador */
             $lines[] = sprintf(__('Navegador: %s', 'wp-admin-toolkit'), $agent);
         }
         $lines[] = '';
         $lines[] = __('Se não foi você ou alguém da equipe, troque a senha dessa conta imediatamente e confira os usuários administradores.', 'wp-admin-toolkit');
 
+        /* translators: %s: login do administrador */
         self::send_alert(sprintf(__('Login de administrador: %s', 'wp-admin-toolkit'), $user->user_login), implode("\n", $lines));
     }
 
@@ -2490,8 +2511,10 @@ class WPAT_Security {
         ];
         $lines = [__('A verificação de integridade encontrou arquivos do WordPress diferentes dos oficiais.', 'wp-admin-toolkit'), ''];
         $lines = array_merge($lines, self::alert_header_lines());
+        /* translators: 1: versão do WordPress, 2: idioma (locale) */
         $lines[] = sprintf(__('WordPress %1$s (%2$s)', 'wp-admin-toolkit'), $result['version'], $result['locale']);
         $lines[] = sprintf(
+            /* translators: 1: arquivos modificados, 2: arquivos ausentes, 3: arquivos PHP desconhecidos */
             __('Total: %1$d modificado(s), %2$d ausente(s), %3$d arquivo(s) PHP desconhecido(s) em wp-admin/ e wp-includes/.', 'wp-admin-toolkit'),
             $result['counts']['modified'],
             $result['counts']['missing'],
@@ -2504,6 +2527,7 @@ class WPAT_Security {
             $lines[] = sprintf('- %s: %s', $labels[$type] ?? '?', self::one_line(substr($key, 2)));
         }
         if (count($new_keys) > 30) {
+            /* translators: %d: quantidade de arquivos não listados */
             $lines[] = sprintf(__('… e mais %d.', 'wp-admin-toolkit'), count($new_keys) - 30);
         }
         $lines[] = '';
@@ -2553,6 +2577,7 @@ class WPAT_Security {
         if ($hook !== 'toplevel_page_wp-admin-toolkit') {
             return;
         }
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- leitura da aba atual só para decidir se carrega os assets; não altera estado.
         $tab = isset($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : '';
         if ($tab !== 'security') {
             return;
@@ -2585,19 +2610,26 @@ class WPAT_Security {
                 'saveError'         => __('Erro ao salvar.', 'wp-admin-toolkit'),
                 'requestError'      => __('Erro na requisição. Tente de novo.', 'wp-admin-toolkit'),
                 'unlock'            => __('Desbloquear', 'wp-admin-toolkit'),
+                /* translators: %s: endereço IP */
                 'unlockConfirm'     => __('Desbloquear o IP %s?', 'wp-admin-toolkit'),
                 'unlocked'          => __('IP desbloqueado.', 'wp-admin-toolkit'),
+                /* translators: %s: quantidade de bloqueios ativos */
                 'clearConfirm'      => __('Remover todos os %s bloqueios ativos?', 'wp-admin-toolkit'),
                 'cleared'           => __('Bloqueios removidos.', 'wp-admin-toolkit'),
+                /* translators: 1: data/hora do fim do bloqueio, 2: minutos restantes */
                 'untilLine'         => __('até %1$s (faltam %2$s min)', 'wp-admin-toolkit'),
+                /* translators: %s: quantidade de IPs bloqueados */
                 'lockoutsCount'     => __('%s IP(s) bloqueado(s) agora.', 'wp-admin-toolkit'),
                 'noLockouts'        => __('Nenhum IP bloqueado no momento.', 'wp-admin-toolkit'),
                 'noUser'            => __('(vazio)', 'wp-admin-toolkit'),
                 'addMyIp'           => __('Seu IP foi adicionado à lista.', 'wp-admin-toolkit'),
                 'myIpAlready'       => __('Seu IP já está na lista.', 'wp-admin-toolkit'),
                 'myIpUnknown'       => __('Não foi possível identificar o seu IP.', 'wp-admin-toolkit'),
+                /* translators: %s: lista de linhas descartadas */
                 'invalidLines'      => __('Linhas descartadas (inválidas): %s', 'wp-admin-toolkit'),
+                /* translators: %s: lista de endereços de e-mail descartados */
                 'invalidRecipients' => __('Endereços descartados (inválidos): %s', 'wp-admin-toolkit'),
+                /* translators: %s: lista de nomes de usuário */
                 'forbiddenExisting' => __('Estes nomes existem neste site e por isso NÃO bloqueiam na hora (contam como falha comum): %s. Considere renomear essas contas.', 'wp-admin-toolkit'),
                 'integrityNever'    => __('Nenhuma verificação feita ainda. Clique em “Verificar agora” ou aguarde a verificação diária.', 'wp-admin-toolkit'),
                 'integrityRunning'  => __('Verificando os arquivos do WordPress… pode levar alguns segundos.', 'wp-admin-toolkit'),
@@ -2605,18 +2637,27 @@ class WPAT_Security {
                 'statusOk'          => __('Nenhum problema', 'wp-admin-toolkit'),
                 'statusIssues'      => __('Atenção', 'wp-admin-toolkit'),
                 'statusError'       => __('Não verificado', 'wp-admin-toolkit'),
+                /* translators: 1: data/hora da verificação, 2: versão do WordPress, 3: idioma (locale) */
                 'integrityMeta'     => __('Última verificação: %1$s — WordPress %2$s (%3$s)', 'wp-admin-toolkit'),
+                /* translators: 1: arquivos conferidos, 2: total de arquivos, 3: duração em segundos */
                 'integrityChecked'  => __('%1$s de %2$s arquivos conferidos em %3$s s.', 'wp-admin-toolkit'),
                 'integrityAllOk'    => __('Todos os arquivos do core conferem com os checksums oficiais e não há PHP desconhecido em wp-admin/ nem wp-includes/.', 'wp-admin-toolkit'),
+                /* translators: %s: quantidade de arquivos */
                 'listModified'      => __('Modificados (%s)', 'wp-admin-toolkit'),
+                /* translators: %s: quantidade de arquivos */
                 'listMissing'       => __('Ausentes (%s)', 'wp-admin-toolkit'),
+                /* translators: %s: quantidade de arquivos */
                 'listUnknown'       => __('PHP desconhecido em wp-admin/ ou wp-includes/ (%s)', 'wp-admin-toolkit'),
+                /* translators: %s: quantidade de arquivos não listados */
                 'andMore'           => __('… e mais %s (lista limitada).', 'wp-admin-toolkit'),
                 'contextCron'       => __('automática', 'wp-admin-toolkit'),
                 'contextManual'     => __('manual', 'wp-admin-toolkit'),
                 'testSending'       => __('Enviando…', 'wp-admin-toolkit'),
+                /* translators: %s: lista de e-mails destinatários */
                 'testSent'          => __('E-mail de teste enviado para: %s', 'wp-admin-toolkit'),
+                /* translators: %s: lista de e-mails destinatários */
                 'testFailed'        => __('O WordPress não conseguiu enviar o e-mail (wp_mail falhou) para: %s. Confira o SMTP do servidor ou instale um plugin de SMTP.', 'wp-admin-toolkit'),
+                /* translators: %s: endereço IP detectado do usuário atual */
                 'clientIpLabel'     => __('IP detectado para você agora: %s', 'wp-admin-toolkit'),
             ],
         ];
@@ -2722,6 +2763,7 @@ class WPAT_Security {
 
     public function ajax_save_settings() {
         $this->verify_ajax();
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verificado em verify_ajax() na linha anterior; o array passa por sanitize_settings() campo a campo.
         $input  = (isset($_POST['settings']) && is_array($_POST['settings'])) ? wp_unslash($_POST['settings']) : [];
         $old    = self::get_settings();
         $report = null;
@@ -2757,6 +2799,7 @@ class WPAT_Security {
 
     public function ajax_unlock_ip() {
         $this->verify_ajax();
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verificado em verify_ajax() na linha anterior; o IP é validado e normalizado por normalize_ip().
         $ip = isset($_POST['ip']) && is_string($_POST['ip']) ? self::normalize_ip(wp_unslash($_POST['ip'])) : '';
         if ($ip === '') {
             wp_send_json_error(['message' => __('IP inválido.', 'wp-admin-toolkit')], 400);
@@ -2802,6 +2845,7 @@ class WPAT_Security {
         $lines = array_merge(
             [__('Este é um e-mail de teste dos alertas de segurança do WP Admin Toolkit. Se você recebeu, os alertas estão chegando.', 'wp-admin-toolkit'), ''],
             self::alert_header_lines(),
+            /* translators: %s: login do usuário que disparou o teste */
             [sprintf(__('Enviado por: %s', 'wp-admin-toolkit'), wp_get_current_user()->user_login)]
         );
         $sent = self::send_alert(__('E-mail de teste dos alertas de segurança', 'wp-admin-toolkit'), implode("\n", $lines), true);

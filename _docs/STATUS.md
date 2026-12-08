@@ -2,21 +2,23 @@
 
 > **Para Agentes de IA:** este é o ESTADO do projeto — a última release, o que está em andamento, o que depende do owner, o que só se valida fora do ambiente de teste e a dívida técnica. É **reescrito** a cada fechamento de sessão: item resolvido **sai** daqui (a sessão registra a resolução; aqui nada se acumula). Orçamento: 12 KB (`python3 _docs/docs-check.py`). História em `_docs/sessoes/`; regras vigentes no `CONTEXTO.md`; o que cada arquivo faz, no `SCRIPTS-LOGIC.md`.
 
-**Atualizado em:** 08/12/2026 — Sessão 26 (Menu Editor: B1–B9 na v0.9.3, reteste N1–N3 na v0.9.4).
+**Atualizado em:** 08/12/2026 — Sessão 27 (GitHub público, edição WordPress.org e Plugin Check na v0.9.5).
 
 ## Versões
 
 | | versão | como se sabe |
 |---|---|---|
-| **Última release** | **v0.9.4** — acabamentos do Menu Editor do reteste da 0.9.3 (modais limpos, ícone SVG, grupo vazio) | tag `v0.9.4` no git; zip em `files/wp-admin-toolkit-0.9.4.zip` (`bash _docs/empacotar.sh 0.9.4`) |
+| **Última release** | **v0.9.5** — edição WordPress.org ("Site Admin Toolkit", sem Snippets) e código limpo no Plugin Check | tag `v0.9.5` no git e Release no GitHub; zips `files/wp-admin-toolkit-0.9.5.zip` (`empacotar.sh`) e `files/site-admin-toolkit-0.9.5.zip` (`empacotar-wporg.sh`) |
 | **Em desenvolvimento** | nada em `[Unreleased]` | `_docs/CHANGELOG.md` |
 
 Histórico no git: tags `v0.4.0`–`v0.8.0` importadas dos snapshots de `versions/` (só o código); `v0.9.0` em diante com o projeto completo. Não há snapshot de 0.1.0–0.3.1, 0.5.0 e 0.7.0.
 
 ## Frentes em andamento
 
+- **Diretório do WordPress.org** — "Site Admin Toolkit" (slug `site-admin-toolkit`, conta `joaogcorrea`) a submeter com a 0.9.5; a revisão leva de 1 a 10 dias e responde por e-mail. Resposta da revisão volta para cá. Depois de aprovado, atualizações vão por SVN.
+
 - **Menu Editor no Contei (produção)** — a 0.9.3 está no ar e passou no reteste; a sessão do projeto Contei sobe a 0.9.4 e retesta. Bugs novos voltam para cá até não sobrar nenhum.
-- **Atualizar os demais sites de clientes para a 0.9.4** — os instalados por zip do Finder ganham uma segunda cópia na primeira atualização: seguir a ordem segura do CONTEXTO (desativar a antiga → ativar a nova → excluir a antiga).
+- **Atualizar os demais sites de clientes para a 0.9.5** — os instalados por zip do Finder ganham uma segunda cópia na primeira atualização: seguir a ordem segura do CONTEXTO (desativar a antiga → ativar a nova → excluir a antiga).
 
 
 ## Decisões do owner em aberto

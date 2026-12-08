@@ -51,6 +51,7 @@ $wpat_basedir = (!empty($wpat_uploads['basedir']) && empty($wpat_uploads['error'
 if ($wpat_basedir) {
     $wpat_last_meta_id = 0;
     do {
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- limpeza no uninstall: varredura em blocos por meta_id, sem API do WP equivalente.
         $wpat_rows = $wpdb->get_results($wpdb->prepare(
             "SELECT meta_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_id > %d ORDER BY meta_id ASC LIMIT 500",
             '_wpat_img_optimized',
@@ -76,7 +77,7 @@ if ($wpat_basedir) {
                     // Confere que continua dentro do uploads (symlinks) e que o nome é o do sidecar.
                     if ($wpat_real && strpos($wpat_real, $wpat_basedir . DIRECTORY_SEPARATOR) === 0
                         && basename($wpat_real) === basename($wpat_rel) . '.' . $wpat_ext) {
-                        @unlink($wpat_real);
+                        wp_delete_file($wpat_real);
                     }
                 }
             }
@@ -98,6 +99,7 @@ delete_option('wpat_images_stats');
 
 // Módulo Logs: tabela própria + options + cron de retenção (espelha
 // WPAT_System_Logs::uninstall_cleanup(), já que o plugin não está carregado aqui).
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- limpeza no uninstall: remove a tabela própria de logs do plugin.
 $wpdb->query("DROP TABLE IF EXISTS {$wpdb->prefix}wpat_logs");
 delete_option('wpat_logs');
 delete_option('wpat_logs_db_version');
@@ -113,8 +115,10 @@ WPAT_Security::uninstall_cleanup();
 // Módulo 2FA: option + user metas (segredos cifrados, códigos de recuperação,
 // dispositivos lembrados) + travas. ATENÇÃO multisite: usermeta é da rede inteira.
 delete_option('wpat_2fa');
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- limpeza no uninstall: remoção em massa por prefixo, sem API do WP equivalente.
 $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->usermeta} WHERE meta_key LIKE %s", $wpdb->esc_like('_wpat_2fa_') . '%'));
 $wpdb->query("DELETE FROM {$wpdb->options} WHERE option_name LIKE 'wpat\_2fa\_lock\_%'");
+// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 // Remover transients conhecidos
 delete_transient('wpat_admin_bar_nodes');
@@ -126,35 +130,38 @@ delete_transient('wpat_last_crash');
 // 'post_status' => 'any' NÃO alcança o status custom wpat-error (não registrado
 // neste contexto) nem trash/auto-draft, deixando snippets travados órfãos. Buscar
 // por post_type pega todos os status. wp_delete_post remove o postmeta junto.
-$snippet_ids = $wpdb->get_col($wpdb->prepare(
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- limpeza no uninstall: busca por post_type para alcançar todos os status.
+$wpat_snippet_ids = $wpdb->get_col($wpdb->prepare(
     "SELECT ID FROM {$wpdb->posts} WHERE post_type = %s",
     'wpat_snippet'
 ));
-foreach ($snippet_ids as $snippet_id) {
-    wp_delete_post((int) $snippet_id, true);
+foreach ($wpat_snippet_ids as $wpat_snippet_id) {
+    wp_delete_post((int) $wpat_snippet_id, true);
 }
 
 // Remover terms da taxonomy de snippets
-$snippet_terms = get_terms([
+$wpat_snippet_terms = get_terms([
     'taxonomy' => 'wpat_snippet_tag',
     'hide_empty' => false,
     'fields' => 'ids',
 ]);
 
-if (!is_wp_error($snippet_terms)) {
-    foreach ($snippet_terms as $term_id) {
-        wp_delete_term($term_id, 'wpat_snippet_tag');
+if (!is_wp_error($wpat_snippet_terms)) {
+    foreach ($wpat_snippet_terms as $wpat_term_id) {
+        wp_delete_term($wpat_term_id, 'wpat_snippet_tag');
     }
 }
 
 // Varre transients dinâmicos que persistem no options table: wpat_syntax_error_<id>
 // (TTL 60s, mas linger até serem lidos) e qualquer transient wpat_* futuro.
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- limpeza no uninstall: remoção em massa de transients por prefixo.
 $wpdb->query(
     "DELETE FROM {$wpdb->options} WHERE option_name LIKE '\_transient\_wpat\_%' OR option_name LIKE '\_transient\_timeout\_wpat\_%'"
 );
 
 // Travas de execução dos snippets single-use (wpat_su_lock_<id>). Normalmente são
 // apagadas logo após a execução, mas um fatal no meio do eval pode deixar uma órfã.
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- limpeza no uninstall: remoção em massa de travas por prefixo.
 $wpdb->query(
     "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'wpat\_su\_lock\_%'"
 );

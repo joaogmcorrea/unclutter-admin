@@ -410,6 +410,7 @@ class WPAT_Image_Optimizer {
                 $metadata = $result['metadata'];
             }
         } catch (Throwable $e) {
+            /* translators: %s: mensagem de erro da exceção capturada */
             $this->log_entry($attachment_id, $metadata['file'], '', 0, 0, 'error', sprintf(__('Falha inesperada: %s', 'wp-admin-toolkit'), $e->getMessage()));
             $this->mark_failed($attachment_id);
         }
@@ -438,6 +439,7 @@ class WPAT_Image_Optimizer {
         // Reinicia o contador do max_execution_time: o orçamento interno + uma margem
         // para a última unidade (um AVIF grande pode levar alguns segundos).
         if (function_exists('set_time_limit') && false === strpos((string) ini_get('disable_functions'), 'set_time_limit')) {
+            // phpcs:ignore Squiz.PHP.DiscouragedFunctions.Discouraged -- otimização em lote (AVIF/WebP) precisa reiniciar o max_execution_time por lote; só roda se set_time_limit não estiver desabilitada.
             @set_time_limit((int) $budget + 45);
         }
     }
@@ -603,6 +605,7 @@ class WPAT_Image_Optimizer {
                     $entry[$format] = 0;
                 }
                 if (!$resume && $file_formats) {
+                    /* translators: %d: tamanho mínimo configurado, em KB */
                     $this->log_entry($attachment_id, $rel, '', $src_bytes, 0, 'skipped', sprintf(__('Menor que %d KB.', 'wp-admin-toolkit'), (int) $this->options['exclude_min_kb']));
                 }
                 $new_plan[$rel] = $entry;
@@ -673,13 +676,13 @@ class WPAT_Image_Optimizer {
                     $src_bytes = (int) $entry['src'];
                     if (!$r['ok']) {
                         if (file_exists($target)) {
-                            @unlink($target); // arquivo parcial de uma gravação que falhou
+                            wp_delete_file($target); // arquivo parcial de uma gravação que falhou
                         }
                         $entry[$format] = 0;
                         $errors++;
                         $this->log_entry($attachment_id, $rel, $format, $src_bytes, 0, 'error', $r['error']);
                     } elseif ($r['bytes'] >= $src_bytes) {
-                        @unlink($target);
+                        wp_delete_file($target);
                         $entry[$format] = 0;
                         $this->log_entry($attachment_id, $rel, $format, $src_bytes, $r['bytes'], 'nogain', __('Sem ganho — versão descartada.', 'wp-admin-toolkit'));
                     } else {
@@ -842,6 +845,7 @@ class WPAT_Image_Optimizer {
                 return ['ok' => false, 'bytes' => 0, 'error' => $loaded->get_error_message()];
             }
             if (!call_user_func([get_class($loaded), 'supports_mime_type'], $mime)) {
+                /* translators: %s: formato de saída (WEBP ou AVIF) */
                 return ['ok' => false, 'bytes' => 0, 'error' => sprintf(__('Nenhum editor de imagem do servidor grava %s.', 'wp-admin-toolkit'), strtoupper($format))];
             }
             // Sub-tamanhos e "-rotated" já saem com orientação 1; o original_image pode
@@ -872,7 +876,7 @@ class WPAT_Image_Optimizer {
             // Algum filtro mudou o destino. Só apaga se o arquivo gravado tem cara de
             // sidecar do mesmo original — nunca um arquivo qualquer.
             if ($path !== '' && file_exists($path) && self::is_sidecar_path($path, $src)) {
-                @unlink($path);
+                wp_delete_file($path);
             }
             return ['ok' => false, 'bytes' => 0, 'error' => __('O editor gravou em um caminho inesperado — descartado.', 'wp-admin-toolkit')];
         }
@@ -883,6 +887,7 @@ class WPAT_Image_Optimizer {
             // Codificador que "deu certo" mas gravou 0 byte (visto com o AVIF do GD:
             // "Encoding of color planes failed"). Sem esta checagem o arquivo vazio
             // passava no teste "menor que o original" e ficava no disco/estatística.
+            /* translators: %s: formato de saída (WEBP ou AVIF) */
             return ['ok' => false, 'bytes' => 0, 'error' => sprintf(__('O servidor não conseguiu gerar o %s (arquivo vazio).', 'wp-admin-toolkit'), strtoupper($format))];
         }
         return ['ok' => true, 'bytes' => $bytes, 'error' => ''];
@@ -1058,7 +1063,7 @@ class WPAT_Image_Optimizer {
                     if ($uploads && self::is_safe_rel($rel)) {
                         $path = $uploads['basedir'] . '/' . $rel . '.' . $format;
                         if (file_exists($path)) {
-                            @unlink($path);
+                            wp_delete_file($path);
                         }
                     }
                     $files[$rel][$format] = 0;
@@ -1087,8 +1092,12 @@ class WPAT_Image_Optimizer {
                     continue; // 0 = nunca gravamos (sem ganho / ignorado / arquivo alheio)
                 }
                 $path = $src . '.' . $format;
-                if (file_exists($path) && self::is_sidecar_path($path, $src) && @unlink($path)) {
-                    $removed++;
+                if (file_exists($path) && self::is_sidecar_path($path, $src)) {
+                    wp_delete_file($path);
+                    clearstatcache(true, $path);
+                    if (!file_exists($path)) {
+                        $removed++;
+                    }
                 }
             }
         }
@@ -1207,6 +1216,7 @@ class WPAT_Image_Optimizer {
         foreach ($names as $name) {
             $pattern = self::match_exclusion($name, $this->options['exclude_patterns']);
             if ($pattern !== false) {
+                /* translators: %s: padrão de exclusão que casou com o nome do arquivo */
                 return sprintf(__('Excluída pelo padrão "%s".', 'wp-admin-toolkit'), $pattern);
             }
         }
@@ -1225,6 +1235,7 @@ class WPAT_Image_Optimizer {
         foreach (['scaled', 'rotated'] as $suffix) {
             $candidates[] = preg_replace('/(\.[^.\/]+)$/', '-' . $suffix . '$1', $target_rel);
         }
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- busca pontual de anexo por _wp_attached_file (sem função do WP para isso); resultado depende do arquivo da vez.
         $found = $wpdb->get_var($wpdb->prepare(
             "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_wp_attached_file' AND meta_value IN (%s, %s, %s) LIMIT 1",
             $candidates[0], $candidates[1], $candidates[2]
@@ -1543,9 +1554,11 @@ class WPAT_Image_Optimizer {
         }
         $r = self::strip_jpeg_metadata($data);
         if ($r['orientation'] !== 1) {
+            /* translators: %d: valor da tag EXIF Orientation da foto */
             return ['status' => 'skipped', 'msg' => sprintf(__('EXIF mantido: orientação %d (sem a tag a foto apareceria girada).', 'wp-admin-toolkit'), $r['orientation'])];
         }
         if ($r['error'] !== '') {
+            /* translators: %s: código técnico do problema encontrado na estrutura do JPEG */
             return ['status' => 'error', 'msg' => sprintf(__('EXIF: estrutura JPEG não reconhecida (%s) — arquivo intocado.', 'wp-admin-toolkit'), $r['error'])];
         }
         if ($r['data'] === null) {
@@ -1554,15 +1567,17 @@ class WPAT_Image_Optimizer {
 
         $tmp = $path . '.wpat-tmp';
         if (@file_put_contents($tmp, $r['data'], LOCK_EX) !== strlen($r['data'])) {
-            @unlink($tmp);
+            wp_delete_file($tmp);
             return ['status' => 'error', 'msg' => __('EXIF: falha ao gravar o arquivo temporário.', 'wp-admin-toolkit')];
         }
         $perms = @fileperms($path);
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- troca atômica do arquivo temporário pelo original (mesmo diretório); WP_Filesystem não oferece rename atômico.
         if (!@rename($tmp, $path)) {
-            @unlink($tmp);
+            wp_delete_file($tmp);
             return ['status' => 'error', 'msg' => __('EXIF: falha ao substituir o arquivo.', 'wp-admin-toolkit')];
         }
         if ($perms) {
+            // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- restaura as permissões do original após a troca atômica do arquivo temporário; WP_Filesystem não se aplica ao pipeline de imagens (escrita local direta).
             @chmod($path, $perms & 0777);
         }
         return ['status' => 'exif', 'msg' => '', 'before' => strlen($data), 'after' => strlen($r['data'])];
@@ -1696,7 +1711,7 @@ class WPAT_Image_Optimizer {
         };
 
         if ($path[0] === '/' && (strlen($path) < 2 || $path[1] !== '/')) {
-            $base = (string) parse_url($baseurl, PHP_URL_PATH);
+            $base = (string) wp_parse_url($baseurl, PHP_URL_PATH);
             $base = rtrim($base, '/') . '/';
             $candidate = $path;
         } else {
@@ -2039,7 +2054,8 @@ class WPAT_Image_Optimizer {
 
     public function render_media_column($column, $post_id) {
         if ($column === 'wpat_img') {
-            echo $this->column_html((int) $post_id); // HTML montado com esc_* em column_html
+            // HTML montado com esc_* em column_html; wp_kses limita às tags que ele gera.
+            echo wp_kses($this->column_html((int) $post_id), ['div' => ['class' => true, 'data-id' => true], 'span' => ['class' => true]]);
         }
     }
 
@@ -2226,6 +2242,7 @@ JS
         $in   = implode(',', array_fill(0, count($mimes), '%s'));
         $last = 0;
         do {
+            // phpcs:disable WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- $in é só a lista de placeholders %s (array_fill) e todos os valores vão no array do prepare(); $sql já sai do prepare(); varredura paginada da biblioteca, cache não se aplica.
             $sql = $wpdb->prepare(
                 "SELECT p.ID, af.meta_value AS file, om.meta_value AS opt, ex.meta_value AS excl
                  FROM {$wpdb->posts} p
@@ -2238,6 +2255,7 @@ JS
                 array_merge([self::META, self::META_EXCLUDE, $last], $mimes, [self::SCAN_CHUNK])
             );
             $rows = $wpdb->get_results($sql);
+            // phpcs:enable WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
             if (!$rows) {
                 break;
             }
@@ -2305,8 +2323,10 @@ JS
             wp_send_json_error(['message' => __('Nenhum formato suportado está marcado em "Formatos".', 'wp-admin-toolkit')]);
         }
 
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- nonce já verificado por verify_ajax() no início do método.
         $force = !empty($_POST['force']);
         $since = isset($_POST['since']) ? absint($_POST['since']) : 0;
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
         if ($force && !$since) {
             $since = time(); // início da rodada "Re-otimizar tudo" (o JS devolve nas chamadas seguintes)
         }
@@ -2329,6 +2349,7 @@ JS
                 $r = $this->process_attachment($id, ['fresh' => $candidate['fresh'], 'deadline' => $deadline]);
                 $status = $r['status'];
             } catch (Throwable $e) {
+                /* translators: %s: mensagem de erro da exceção capturada */
                 $this->log_entry($id, $candidate['file'], '', 0, 0, 'error', sprintf(__('Falha inesperada: %s', 'wp-admin-toolkit'), $e->getMessage()));
                 $this->mark_failed($id);
                 $status = 'partial';
@@ -2365,6 +2386,7 @@ JS
 
         $this->raise_limits(self::BATCH_BUDGET);
         $deadline = microtime(true) + self::BATCH_BUDGET;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- próximo lote de anexos com o meta do plugin; muda a cada chamada, cache não se aplica.
         $ids = $wpdb->get_col($wpdb->prepare(
             "SELECT DISTINCT post_id FROM {$wpdb->postmeta} WHERE meta_key = %s ORDER BY post_id ASC LIMIT %d",
             self::META, self::REMOVE_BATCH
@@ -2385,6 +2407,7 @@ JS
             $done_ids[] = $id;
         }
 
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- contagem do progresso da remoção em lotes; muda a cada chamada, cache não se aplica.
         $remaining = (int) $wpdb->get_var($wpdb->prepare(
             "SELECT COUNT(DISTINCT post_id) FROM {$wpdb->postmeta} WHERE meta_key = %s",
             self::META
@@ -2394,6 +2417,7 @@ JS
             update_option(self::STATS_OPTION, ['sources' => 0, 'sidecars' => 0, 'before' => 0, 'after' => 0], false);
         }
         if ($files > 0) {
+            /* translators: 1: número de arquivos .webp/.avif removidos, 2: número de anexos */
             $this->log_entry(0, '', '', 0, 0, 'removed', sprintf(__('%1$d versões otimizadas removidas de %2$d anexos.', 'wp-admin-toolkit'), $files, count($done_ids)));
         }
 
@@ -2412,6 +2436,7 @@ JS
     public function ajax_optimize_one() {
         $this->verify_ajax();
 
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce já verificado por verify_ajax() no início do método.
         $id   = isset($_POST['id']) ? absint($_POST['id']) : 0;
         $post = $id ? get_post($id) : null;
         if (!$this->is_eligible_attachment($post)) {
@@ -2426,11 +2451,13 @@ JS
             // 1ª chamada recomeça do zero; as seguintes ("resume") continuam um anexo
             // que ficou pendente por tempo.
             $r = $this->process_attachment($id, [
+                // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce já verificado por verify_ajax() no início do método.
                 'fresh'    => empty($_POST['resume']),
                 'deadline' => microtime(true) + self::UPLOAD_BUDGET,
             ]);
             $status = $r['status'];
         } catch (Throwable $e) {
+            /* translators: %s: mensagem de erro da exceção capturada */
             $this->log_entry($id, (string) get_post_meta($id, '_wp_attached_file', true), '', 0, 0, 'error', sprintf(__('Falha inesperada: %s', 'wp-admin-toolkit'), $e->getMessage()));
             $this->mark_failed($id);
             $status = 'partial';

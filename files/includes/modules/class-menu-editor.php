@@ -236,7 +236,7 @@ class WPAT_Menu_Editor {
         $sorted = (array) $menu_items;
         uksort($sorted, 'strnatcasecmp');
 
-        if (!apply_filters('custom_menu_order', false)) {
+        if (!apply_filters('custom_menu_order', false)) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- filtro do núcleo, reproduzido como o WP faz em menu.php.
             return $sorted;
         }
 
@@ -244,7 +244,7 @@ class WPAT_Menu_Editor {
         foreach ($sorted as $item) {
             $default_slugs[] = isset($item[2]) ? (string) $item[2] : '';
         }
-        $order = apply_filters('menu_order', $default_slugs);
+        $order = apply_filters('menu_order', $default_slugs); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- filtro do núcleo, reproduzido como o WP faz em menu.php.
         if (!is_array($order)) {
             return $sorted;
         }
@@ -729,6 +729,7 @@ class WPAT_Menu_Editor {
             // esc_url codifica & como &#038; e trunca a URL no Location.
             if ($hook) {
                 add_action('load-' . $hook, function() use ($url) {
+                    // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- item de menu "link externo" configurado pelo administrador; o destino é externo por definição, então wp_safe_redirect o bloquearia.
                     wp_redirect(esc_url_raw($url));
                     exit;
                 });
@@ -1079,7 +1080,8 @@ class WPAT_Menu_Editor {
         $this->deny_if_no_plugin_access();
         
         // CORREÇÃO: Decodificar JSON único enviado pelo JavaScript
-        $raw_data = isset($_POST['menu_data']) ? stripslashes($_POST['menu_data']) : '';
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- payload JSON: é decodificado abaixo e cada campo passa pelos sanitize_*() próprios antes de gravar.
+        $raw_data = isset($_POST['menu_data']) ? wp_unslash($_POST['menu_data']) : '';
 
         if (empty($raw_data)) {
             wp_send_json_error(['message' => __('Dados não recebidos', 'wp-admin-toolkit')]);
@@ -1376,7 +1378,7 @@ class WPAT_Menu_Editor {
 
         $this->deny_if_no_plugin_access();
         
-        $enabled = filter_var($_POST['enabled'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $enabled = isset($_POST['enabled']) ? filter_var(wp_unslash($_POST['enabled']), FILTER_VALIDATE_BOOLEAN) : false;
 
         if ($enabled) {
             $result = $this->enable_smart_mode();

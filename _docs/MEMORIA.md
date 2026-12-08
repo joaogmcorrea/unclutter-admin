@@ -4,6 +4,7 @@
 
 <!-- indice:inicio -->
 <!-- gerado por `python3 _docs/docs-check.py --regenerar` em 08/12/2026 — não editar à mão -->
+- **Sessão 27** · 08/12/2026 · GitHub público e edição WordPress.org → [S027](sessoes/S027-2026-12-08-github-wporg.md)
 - **Sessão 26** · 08/12/2026 · Menu Editor: bugs do uso real (B1–B9) → [S026](sessoes/S026-2026-12-08-menu-editor-bugs.md)
 - **Sessão 25** · 06/11/2026 · Bug: grupo BLOG oculto ainda aparecia no sidebar com itens de outro grupo → [S025](sessoes/S025-2026-11-06-header-grupo-oculto.md)
 - **Sessão 24** · 05/11/2026 · Bug: atualização virou plugin duplicado e excluir a cópia antiga apagou os ajustes → [S024](sessoes/S024-2026-11-05-copias-duplicadas.md)

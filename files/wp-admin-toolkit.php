@@ -3,13 +3,12 @@
  * Plugin Name: WP Admin Toolkit
  * Plugin URI: https://joaocorrea.design
  * Description: Ferramenta unificada para customização do painel administrativo do WordPress.
- * Version: 0.9.4
+ * Version: 0.9.5
  * Author: João Correa
  * Author URI: https://joaocorrea.design
  * License: GPL v2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: wp-admin-toolkit
- * Domain Path: /languages
  * Requires at least: 5.8
  * Requires PHP: 7.4
  */
@@ -18,7 +17,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('WPAT_VERSION', '0.9.4');
+define('WPAT_VERSION', '0.9.5');
 define('WPAT_FILE', __FILE__);
 define('WPAT_PATH', plugin_dir_path(__FILE__));
 define('WPAT_URL', plugin_dir_url(__FILE__));

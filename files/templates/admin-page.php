@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- template incluído dentro de um método (WPAT_Core::render_admin_page): as variáveis são locais, não globais.
 /**
  * Template principal da página de administração
  */
@@ -58,7 +59,9 @@ if (!defined('ABSPATH')) {
                     include WPAT_PATH . 'templates/partials/logs.php';
                     break;
                 case 'snippets':
-                    include WPAT_PATH . 'templates/partials/snippets.php';
+                    if (WPAT_Core::has_snippets()) {
+                        include WPAT_PATH . 'templates/partials/snippets.php';
+                    }
                     break;
             }
             ?>

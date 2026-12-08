@@ -481,7 +481,8 @@ class WPAT_Utilities {
         }
 
         $slug = $this->get_custom_login_slug();
-        $request_path = parse_url((string) $_SERVER['REQUEST_URI'], PHP_URL_PATH);
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- só extrai o path para comparar com o slug salvo; não é exibido nem gravado (sanitizar alteraria paths com %xx).
+        $request_path = wp_parse_url((string) wp_unslash($_SERVER['REQUEST_URI']), PHP_URL_PATH);
         if (!is_string($request_path) || $request_path === '') {
             return;
         }
@@ -489,7 +490,7 @@ class WPAT_Utilities {
         $request_path = trim($request_path, '/');
 
         // Normaliza removendo o caminho da instalação (instalação em subdiretório).
-        $home_url_path = parse_url(home_url('/'), PHP_URL_PATH);
+        $home_url_path = wp_parse_url(home_url('/'), PHP_URL_PATH);
         $home_path = is_string($home_url_path) ? trim($home_url_path, '/') : '';
         if ($home_path !== '' && strpos($request_path, $home_path . '/') === 0) {
             $request_path = substr($request_path, strlen($home_path) + 1);
@@ -555,6 +556,6 @@ class WPAT_Utilities {
             }
         }
 
-        wp_die(__('Página não encontrada.', 'wp-admin-toolkit'), '404 Not Found', ['response' => 404]);
+        wp_die(esc_html__('Página não encontrada.', 'wp-admin-toolkit'), '404 Not Found', ['response' => 404]);
     }
 }

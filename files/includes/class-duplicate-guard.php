@@ -28,6 +28,8 @@ class WPAT_Duplicate_Guard {
 
     const MAIN_FILE = 'wp-admin-toolkit.php';
     const NAME      = 'WP Admin Toolkit';
+    // Nomes do mesmo código: a edição do diretório do WordPress.org se chama "Site Admin Toolkit".
+    const NAMES     = ['WP Admin Toolkit', 'Site Admin Toolkit'];
 
     public static function init() {
         add_action('pre_uninstall_plugin', [__CLASS__, 'protect_other_copy_uninstall'], 1);
@@ -58,7 +60,7 @@ class WPAT_Duplicate_Guard {
             }
             $data = get_plugin_data($file, false, false);
         }
-        return isset($data['Name']) && $data['Name'] === self::NAME;
+        return isset($data['Name']) && in_array($data['Name'], self::NAMES, true);
     }
 
     /**
@@ -102,7 +104,7 @@ class WPAT_Duplicate_Guard {
         }
         clearstatcache(true, $uninstall);
         if (file_exists($uninstall)) {
-            @unlink($uninstall);
+            wp_delete_file($uninstall);
             clearstatcache(true, $uninstall);
         }
         if (!file_exists($uninstall)) {
@@ -118,6 +120,7 @@ class WPAT_Duplicate_Guard {
         if (function_exists('wp_doing_ajax') && wp_doing_ajax()) {
             wp_send_json_error([
                 'delete'       => 'plugin',
+                // phpcs:ignore WordPress.Security.NonceVerification.Missing -- roda dentro de pre_uninstall_plugin, depois que o wp_ajax_delete_plugin() do core já validou o nonce 'updates'; só ecoa o slug na resposta de erro.
                 'slug'         => isset($_POST['slug']) ? sanitize_key(wp_unslash($_POST['slug'])) : '',
                 'plugin'       => $file,
                 'errorMessage' => $msg,
@@ -138,13 +141,20 @@ class WPAT_Duplicate_Guard {
         $items = [];
         foreach ($copies as $basename => $version) {
             $items[] = '<code>' . esc_html(dirname($basename) . '/') . '</code>'
-                . ($version !== '' ? ' (' . esc_html(sprintf(__('versão %s', 'wp-admin-toolkit'), $version)) . ')' : '');
+                . ($version !== '' ? ' (' . esc_html(sprintf(
+                    /* translators: %s: número da versão da outra cópia do plugin */
+                    __('versão %s', 'wp-admin-toolkit'),
+                    $version
+                )) . ')' : '');
         }
         echo '<div class="notice notice-warning"><p><strong>WP Admin Toolkit:</strong> '
-            . sprintf(
-                /* translators: %s: lista de pastas */
-                esc_html__('há outra cópia deste plugin instalada em %s — normalmente de um zip sem a pasta wp-admin-toolkit/. Pode excluí-la pelo link "Excluir": com esta cópia ativa, as configurações são mantidas.', 'wp-admin-toolkit'),
-                implode(', ', $items)
+            . wp_kses(
+                sprintf(
+                    /* translators: %s: lista de pastas */
+                    esc_html__('há outra cópia deste plugin instalada em %s — normalmente de um zip sem a pasta wp-admin-toolkit/. Pode excluí-la pelo link "Excluir": com esta cópia ativa, as configurações são mantidas.', 'wp-admin-toolkit'),
+                    implode(', ', $items)
+                ),
+                ['code' => []]
             )
             . '</p></div>';
     }

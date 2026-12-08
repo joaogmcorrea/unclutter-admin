@@ -12,8 +12,17 @@
 
 ## [Unreleased] - Em desenvolvimento
 
+---
+
+## [0.9.5] - 08/12/2026
+
+### Adicionado
+- Edição para o diretório do WordPress.org, "Site Admin Toolkit" (`_docs/empacotar-wporg.sh`): o mesmo plugin sem a aba Snippets, com `readme.txt`.
+
 ### Alterado
 - Cabeçalho do plugin ganha `License URI` (GPL v2); o repositório passa a ter o arquivo `LICENSE`.
+- A aba Snippets só aparece quando o módulo está no pacote. O aviso de cópias duplicadas reconhece também a edição "Site Admin Toolkit".
+- Código revisado pelo Plugin Check do WordPress.org (zero erros e avisos): escape de saída, `wp_unslash` + sanitização nas entradas, `wp_delete_file`/`wp_parse_url`, comentários para tradutores. Sem mudança de comportamento.
 
 ---
 

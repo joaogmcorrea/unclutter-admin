@@ -3,7 +3,8 @@
 > **Para Agentes de IA:** cada sessão de trabalho tem o seu arquivo em `_docs/sessoes/` (objetivo, descobertas, decisões com o porquê, armadilhas, dicas), com um `> **Resumo:**` no topo. Este arquivo é só o **índice**, gerado por `python3 _docs/docs-check.py --regenerar` — não edite a lista à mão. No `/contexto`, leia o resumo das sessões recentes; abra a sessão inteira quando o tema do trabalho bater com ela. Regras de registro: `_docs/REGRAS_CONDUTA.md` §6.
 
 <!-- indice:inicio -->
-<!-- gerado por `python3 _docs/docs-check.py --regenerar` em 06/11/2026 — não editar à mão -->
+<!-- gerado por `python3 _docs/docs-check.py --regenerar` em 08/12/2026 — não editar à mão -->
+- **Sessão 26** · 08/12/2026 · Menu Editor: bugs do uso real (B1–B9) → [S026](sessoes/S026-2026-12-08-menu-editor-bugs.md)
 - **Sessão 25** · 06/11/2026 · Bug: grupo BLOG oculto ainda aparecia no sidebar com itens de outro grupo → [S025](sessoes/S025-2026-11-06-header-grupo-oculto.md)
 - **Sessão 24** · 05/11/2026 · Bug: atualização virou plugin duplicado e excluir a cópia antiga apagou os ajustes → [S024](sessoes/S024-2026-11-05-copias-duplicadas.md)
 - **Sessão 23** · 05/11/2026 · Versionamento em git, zip por versão e limpeza dos docs → [S023](sessoes/S023-2026-11-05-git-e-limpeza-docs.md)

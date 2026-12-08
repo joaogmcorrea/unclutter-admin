@@ -14,3 +14,4 @@ Nenhum.
 | `2026-05-22-snippets-module-implementation.md` | `_docs/arquivo/0.x/plans/` | Sessão 16 |
 | `2026-05-22-snippets-ux-refactor-design.md` | `_docs/arquivo/0.x/plans/` | Sessão 17 |
 | `2026-11-04-fixes-validacao.diff` | `_docs/arquivo/0.x/plans/` | Sessão 19 |
+| `2026-12-08-menu-editor-relatorio-bugs.md` | `_docs/arquivo/0.x/plans/` | Sessão 26 |

@@ -8,7 +8,7 @@
 
 | | versão | como se sabe |
 |---|---|---|
-| **Última release** | **v1.0.0** — primeira estável, mesmo código da 0.9.6 (edição WordPress.org, Plugin Check limpo, `Plugin URI` no GitHub) | tag `v1.0.0` no git **local** (sem push nem Release no GitHub, por pedido do owner); zip `files/wp-admin-toolkit-1.0.0.zip` (`empacotar.sh`). No GitHub a última Release é a v0.9.6. A edição do diretório segue a 0.9.6 em revisão (`files/site-admin-toolkit-0.9.6.zip`) |
+| **Última release** | **v1.0.0** — primeira estável, mesmo código da 0.9.6 (edição WordPress.org, Plugin Check limpo, `Plugin URI` no GitHub) | tag `v1.0.0` no git e Release no GitHub; zip `files/wp-admin-toolkit-1.0.0.zip` (`empacotar.sh`). A edição do diretório segue a 0.9.6 em revisão (`files/site-admin-toolkit-0.9.6.zip`) |
 | **Em desenvolvimento** | nada em `[Unreleased]` | `_docs/CHANGELOG.md` |
 
 Histórico no git: tags `v0.4.0`–`v0.8.0` importadas dos snapshots de `versions/` (só o código); `v0.9.0` em diante com o projeto completo. Não há snapshot de 0.1.0–0.3.1, 0.5.0 e 0.7.0.

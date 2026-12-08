@@ -31,6 +31,7 @@ Repositório: **https://github.com/joaogmcorrea/unclutter-admin.git** (remoto `o
    | `_docs/STATUS.md` | tabela "Versões" (última release = X.Y.Z, zip); sai o que a release resolveu |
    | `_docs/SCRIPTS-LOGIC.md` | contratos novos/alterados (options, hooks, AJAX, arquivos) — se houver |
    | `_docs/CONTEXTO.md` | só se mudou o que o produto é ou uma regra vigente (sem data, sem versão como história) |
+   | `README.md` | só se mudou o que o plugin faz, requisitos ou instalação — **em inglês** |
 
 3. **Verificação** (antes do commit — não pule):
    ```bash
@@ -58,8 +59,9 @@ Repositório: **https://github.com/joaogmcorrea/unclutter-admin.git** (remoto `o
    ```bash
    git push origin main
    git push origin vX.Y.Z
-   gh release create vX.Y.Z files/unclutter-admin-X.Y.Z.zip --title "vX.Y.Z — <título curto>" --notes "<entrada da versão no CHANGELOG>"
+   gh release create vX.Y.Z files/unclutter-admin-X.Y.Z.zip --title "vX.Y.Z — <short title in English>" --notes-file <notes.md>
    ```
+   ⚠️ **No GitHub, tudo em inglês:** título e notas da Release são a entrada do CHANGELOG **traduzida** (mesmas seções: Added / Changed / Fixed), escrita num arquivo temporário do scratchpad e passada com `--notes-file`. O commit e a tag continuam com o título em português.
    ⚠️ O repositório é **público**: tudo o que está commitado vai junto (`_docs/`, `_dev/`), não só o plugin. Antes do push, confira que nada da release tem dado de cliente, senha real ou endereço de site de produção que não deva aparecer. Push recusado (o remoto andou) → `git pull --rebase origin main` e de novo; nunca `--force` na `main` nem em tag.
 
 7. **Edição WordPress.org** (quando o plugin estiver no diretório ou for submetido): `bash _docs/empacotar-wporg.sh X.Y.Z` gera `files/unclutter-admin-wporg-X.Y.Z.zip` — sem Snippets e sem o legacy guard, com `readme.txt` (`_docs/wporg/readme.txt`: atualize `Tested up to` e o changelog). Antes, Plugin Check sem erro: `start.sh --wporg` (launch `wpat-playground-wporg`). Depois de aprovado, o diretório se atualiza por SVN, não por upload.

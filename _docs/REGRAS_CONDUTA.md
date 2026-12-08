@@ -18,6 +18,7 @@ Estas regras devem ser seguidas estritamente durante o desenvolvimento.
 ## 4. Git
 - Commits locais fazem parte do trabalho; **push** só quando o owner pedir. O ok para versionar (§3) inclui o push da release e a Release no GitHub (`origin` = https://github.com/joaogmcorrea/unclutter-admin.git, **público**).
 - Mensagens: `release: vX.Y.Z — título` nas releases; `docs:`, `fix:`, `feat:`, `chore:` nas demais.
+- **Textos no GitHub sempre em inglês:** descrição do repositório, `README.md`, título e notas das Releases. Os docs em `_docs/` continuam em português.
 - Nunca mover nem reescrever uma tag de release publicada; correção vira nova versão.
 - Ficam fora do git o zip (`files/*.zip`, um só, sobrescrito a cada release) e `versions/` (legado); o zip se reproduz a partir da tag (`bash _docs/empacotar.sh X.Y.Z`).
 

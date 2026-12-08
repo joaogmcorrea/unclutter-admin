@@ -8,7 +8,7 @@
 
 | | versão | como se sabe |
 |---|---|---|
-| **Última release** | **v1.3.0** — opção "Todos" em toda configuração por tipo de usuário (vale também para funções criadas depois) e ícones de botão alinhados ao texto | tag `v1.3.0` no git (local; push e Release no GitHub aguardam o ok do owner); zip `files/unclutter-admin-1.3.0.zip` (`empacotar.sh`). No diretório do WordPress.org, a submissão em revisão segue a 1.2.0 |
+| **Última release** | **v1.3.0** — opção "Todos" em toda configuração por tipo de usuário (vale também para funções criadas depois) e ícones de botão alinhados ao texto | tag `v1.3.0` no git e Release no GitHub (repositório `joaogmcorrea/unclutter-admin`); zip `files/unclutter-admin-1.3.0.zip` (`empacotar.sh`). No diretório do WordPress.org, a submissão em revisão segue a 1.2.0 |
 | **Em desenvolvimento** | nada em `[Unreleased]` | `_docs/CHANGELOG.md` |
 
 Histórico no git: tags `v0.4.0`–`v0.8.0` importadas dos snapshots de `versions/` (só o código); `v0.9.0` em diante com o projeto completo. Não há snapshot de 0.1.0–0.3.1, 0.5.0 e 0.7.0.

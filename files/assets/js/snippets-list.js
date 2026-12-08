@@ -2,13 +2,26 @@
  * WP Admin Toolkit — Snippets List
  *
  * Toggle inline, bulk actions, busca live, import/export.
- * Usa wpatAdmin (localizado pelo Core na settings page).
+ * Usa wpatAdmin (localizado pelo Core na settings page) e wpatSnippetsList.strings
+ * (textos traduzíveis, localizados pelo Core só na aba Snippets).
  */
 (function ($) {
     'use strict';
 
     if (typeof wpatAdmin === 'undefined') {
         return;
+    }
+
+    var S = (window.wpatSnippetsList && window.wpatSnippetsList.strings) || {};
+    function t(key, fallback) {
+        return S[key] || fallback;
+    }
+
+    // Mensagem de erro do servidor: verify_request responde 403 com JSON
+    // ({data: {message}}) e o jQuery trata como falha — não é "erro de rede".
+    function failMessage(xhr, fallback) {
+        var r = xhr && xhr.responseJSON;
+        return (r && r.data && r.data.message) || fallback;
     }
 
     var $search       = $('.wpat-snippets-search');
@@ -71,20 +84,22 @@
         $.post(wpatAdmin.ajaxUrl, {
             action: 'wpat_toggle_snippet',
             nonce: wpatAdmin.nonce,
-            id: id
+            id: id,
+            // Estado desejado explícito: o servidor aplica este, não inverte o do banco.
+            active: wasChecked ? 1 : 0
         }).done(function (resp) {
             if (!resp || !resp.success) {
                 $cb.prop('checked', !wasChecked);
-                var msg = (resp && resp.data && resp.data.message) || 'Erro ao alternar.';
+                var msg = (resp && resp.data && resp.data.message) || t('toggleError', 'Erro ao alternar.');
                 window.alert(msg);
                 return;
             }
             // Remove badge erro se snippet foi religado (passou de wpat-error pra publish).
             var $row = $cb.closest('tr');
             $row.removeClass('is-error').find('.wpat-badge-error').remove();
-        }).fail(function () {
+        }).fail(function (xhr) {
             $cb.prop('checked', !wasChecked);
-            window.alert('Erro de rede.');
+            window.alert(failMessage(xhr, t('networkError', 'Erro de rede.')));
         });
     });
 
@@ -92,7 +107,7 @@
     // Delete individual (lixeira)
     // ============================================================
     $(document).on('click', '.wpat-snippet-delete', function () {
-        if (!window.confirm('Deletar este snippet permanentemente?')) {
+        if (!window.confirm(t('confirmDelete', 'Deletar este snippet permanentemente?'))) {
             return;
         }
 
@@ -107,11 +122,11 @@
             if (resp && resp.success) {
                 $btn.closest('tr').fadeOut(200, function () { $(this).remove(); });
             } else {
-                var msg = (resp && resp.data && resp.data.message) || 'Erro ao deletar.';
+                var msg = (resp && resp.data && resp.data.message) || t('deleteError', 'Erro ao deletar.');
                 window.alert(msg);
             }
-        }).fail(function () {
-            window.alert('Erro de rede.');
+        }).fail(function (xhr) {
+            window.alert(failMessage(xhr, t('networkError', 'Erro de rede.')));
         });
     });
 
@@ -126,11 +141,11 @@
 
         var ids = $('.wpat-snippet-checkbox:checked').map(function () { return $(this).val(); }).get();
         if (ids.length === 0) {
-            window.alert('Selecione pelo menos um snippet.');
+            window.alert(t('selectOne', 'Selecione pelo menos um snippet.'));
             return;
         }
 
-        if (action === 'delete' && !window.confirm('Deletar ' + ids.length + ' snippet(s) permanentemente?')) {
+        if (action === 'delete' && !window.confirm(t('confirmBulkDelete', 'Deletar %d snippet(s) permanentemente?').replace('%d', ids.length))) {
             return;
         }
 
@@ -161,11 +176,11 @@
             if (resp && resp.success) {
                 window.location.reload();
             } else {
-                var msg = (resp && resp.data && resp.data.message) || 'Erro na ação em lote.';
+                var msg = (resp && resp.data && resp.data.message) || t('bulkError', 'Erro na ação em lote.');
                 window.alert(msg);
             }
-        }).fail(function () {
-            window.alert('Erro de rede.');
+        }).fail(function (xhr) {
+            window.alert(failMessage(xhr, t('networkError', 'Erro de rede.')));
         });
     });
 
@@ -179,7 +194,9 @@
         formData.append('action', 'wpat_import_snippets');
         formData.append('nonce', wpatAdmin.nonce);
 
-        $importResult.removeClass('success error').text('Importando...');
+        // "is-failed" e não "error": o CSS do "Ocultar Admin Notices" (Utilities)
+        // esconde qualquer .error com !important e a mensagem sumia.
+        $importResult.removeClass('success is-failed').text(t('importing', 'Importando...'));
 
         $.ajax({
             url: wpatAdmin.ajaxUrl,
@@ -189,14 +206,14 @@
             contentType: false
         }).done(function (resp) {
             if (resp && resp.success) {
-                $importResult.addClass('success').text(resp.data.message || 'Importado!');
+                $importResult.addClass('success').text(resp.data.message || t('imported', 'Importado!'));
                 setTimeout(function () { window.location.reload(); }, 1500);
             } else {
-                var msg = (resp && resp.data && resp.data.message) || 'Erro ao importar.';
-                $importResult.addClass('error').text(msg);
+                var msg = (resp && resp.data && resp.data.message) || t('importError', 'Erro ao importar.');
+                $importResult.addClass('is-failed').text(msg);
             }
-        }).fail(function () {
-            $importResult.addClass('error').text('Erro de rede ao importar.');
+        }).fail(function (xhr) {
+            $importResult.addClass('is-failed').text(failMessage(xhr, t('importNetworkError', 'Erro de rede ao importar.')));
         });
     });
 

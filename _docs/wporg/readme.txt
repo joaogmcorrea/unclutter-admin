@@ -1,7 +1,7 @@
 === Site Admin Toolkit ===
 Contributors: joaogcorrea
 Tags: admin menu, admin, security, two-factor, webp
-Requires at least: 5.8
+Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
 Stable tag: {{VERSION}}

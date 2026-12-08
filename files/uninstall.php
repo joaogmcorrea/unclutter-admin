@@ -96,6 +96,7 @@ delete_option('wpat_smart_rename_enabled');
 delete_option('wpat_images');
 delete_option('wpat_images_log');
 delete_option('wpat_images_stats');
+delete_option('wpat_images_force_since');
 
 // Módulo Logs: tabela própria + options + cron de retenção (espelha
 // WPAT_System_Logs::uninstall_cleanup(), já que o plugin não está carregado aqui).

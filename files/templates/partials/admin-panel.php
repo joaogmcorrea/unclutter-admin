@@ -114,6 +114,8 @@ $has_hidden_items = !empty($admin_panel_options['admin_bar_items']);
                             <h4><?php esc_html_e('Menu Items', 'wp-admin-toolkit'); ?></h4>
                             <p><?php esc_html_e('Selecione os itens que deseja ocultar.', 'wp-admin-toolkit'); ?></p>
                         </div>
+                        <?php // Vira 1 quando o admin.js monta a lista; com 0 o save mantém os itens já salvos. ?>
+                        <input type="hidden" name="admin_bar_items_loaded" id="admin_bar_items_loaded" value="0">
                         <div class="wpat-checkbox-grid" id="admin-bar-items-list">
                             <p class="wpat-loading">
                                 <span class="spinner is-active"></span>
@@ -166,5 +168,5 @@ $has_hidden_items = !empty($admin_panel_options['admin_bar_items']);
 </form>
 
 <script>
-var wpatSelectedItems = <?php echo wp_json_encode($admin_panel_options['admin_bar_items'] ?? [], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+var wpatSelectedItems = <?php echo wp_json_encode(array_values((array) ($admin_panel_options['admin_bar_items'] ?? [])), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
 </script>

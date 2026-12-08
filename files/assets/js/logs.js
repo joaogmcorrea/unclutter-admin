@@ -485,11 +485,9 @@
     });
 
     // Export CSV — form POST para o iframe oculto: o download acontece sem sair da página.
-    $root.on('click', '.wpat-logs-export', function () {
-        var type = typeOf(this);
-        if (!type) {
-            return;
-        }
+    // Antes, uma pré-checagem por AJAX (check=1): erro de nonce/permissão dentro do
+    // iframe seria um wp_die invisível enquanto o toast dizia "Exportação iniciada".
+    function submitExport(type) {
         var data = filterParams(type);
         data.action = 'wpat_logs_export';
         data.nonce = cfg.nonce;
@@ -504,6 +502,32 @@
             $form.remove();
         }, 2000);
         toast(str('exportStarted'));
+    }
+
+    $root.on('click', '.wpat-logs-export', function () {
+        var type = typeOf(this);
+        if (!type) {
+            return;
+        }
+        var $btn = $(this).prop('disabled', true);
+        var data = filterParams(type);
+        data.action = 'wpat_logs_export';
+        data.check = 1;
+        post(data).done(function (resp) {
+            if (!resp || !resp.success) {
+                toast(responseError(resp, str('error')), true);
+                return;
+            }
+            if (!resp.data || !resp.data.rows) {
+                toast(str('exportEmpty'));
+                return;
+            }
+            submitExport(type);
+        }).fail(function (xhr) {
+            toast(xhrError(xhr, str('error')), true);
+        }).always(function () {
+            $btn.prop('disabled', false);
+        });
     });
 
     // Limpar por tipo

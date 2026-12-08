@@ -59,6 +59,10 @@ class WPAT_Two_Factor {
     const MAX_TRIES         = 5;    // por token de login / configuração pendente
     const VERIFY_FAIL_LIMIT = 5;    // desativar/reconfigurar pelo perfil: tentativas por janela
     const VERIFY_FAIL_TTL   = 900;
+    // Etapa do código no login: o limite por token zera a cada novo login com a senha,
+    // então quem tem a senha poderia testar 5 códigos por login para sempre.
+    const LOGIN_FAIL_LIMIT  = 10;   // falhas por usuário somando todos os logins
+    const LOGIN_FAIL_TTL    = 900;  // trava de 15 min (renovada a cada falha)
     const MAX_DEVICES       = 20;
     const LOCK_PREFIX       = 'wpat_2fa_lock_'; // trava atômica no wp_options (uninstall apaga por LIKE)
     const LOCK_TTL          = 30;
@@ -746,7 +750,7 @@ class WPAT_Two_Factor {
      */
     private static function report_failure(WP_User $user, $ip, $kind, $where) {
         do_action('wpat_2fa_failed', $user->user_login, $ip);
-        $labels = ['login' => 'no login', 'disable' => 'ao desativar', 'reconfigure' => 'ao reconfigurar'];
+        $labels = ['login' => 'no login', 'disable' => 'ao desativar', 'reconfigure' => 'ao reconfigurar', 'regenerate' => 'ao gerar novos códigos'];
         self::log(
             '2fa_failed',
             sprintf('Código de verificação inválido para %s (%s)', $user->user_login, $labels[$where] ?? $where),
@@ -969,7 +973,8 @@ class WPAT_Two_Factor {
         }
 
         // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- este token É a proteção da etapa (256 bits, hash no transient, preso ao usuário e ao IP); formato validado pela regex ^[a-f0-9]{64}$ logo abaixo.
-        $token = isset($_POST[self::FIELD_TOKEN]) ? strtolower((string) wp_unslash($_POST[self::FIELD_TOKEN])) : '';
+        // is_string: campo enviado como array ("token[]=") geraria "Array to string conversion".
+        $token = isset($_POST[self::FIELD_TOKEN]) && is_string($_POST[self::FIELD_TOKEN]) ? strtolower((string) wp_unslash($_POST[self::FIELD_TOKEN])) : '';
         $valid_format = preg_match('/^[a-f0-9]{64}$/', $token) === 1;
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- só detecta o modo interim-login do core (booleano); o token de uso único é a proteção desta etapa.
         $empty_context = ['redirect_to' => '', 'remember' => false, 'interim' => isset($_REQUEST['interim-login'])];
@@ -1039,8 +1044,16 @@ class WPAT_Two_Factor {
             self::render_message_page(new WP_Error('wpat_2fa_expired', __('A verificação expirou. Faça login novamente.', 'wp-admin-toolkit')), $context);
         }
 
+        // Trava por usuário, antes de testar o código: vale para qualquer token/IP.
+        $fail_key = self::login_fail_key($user->ID);
+        $fails = (int) get_transient($fail_key);
+        if ($fails >= self::LOGIN_FAIL_LIMIT) {
+            delete_transient(self::token_key($token));
+            self::render_message_page(new WP_Error('wpat_2fa_user_locked', __('Muitas tentativas com código inválido nesta conta. Aguarde 15 minutos e faça login novamente.', 'wp-admin-toolkit')), $context, 429);
+        }
+
         // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nesta etapa o token de uso único do campo oculto (256 bits, preso ao usuário e ao IP, validado em handle_login_step) faz o papel de nonce; o código (TOTP ou de recuperação) é validado por classify_code() e comparado em tempo constante.
-        $input = isset($_POST[self::FIELD_CODE]) ? trim((string) wp_unslash($_POST[self::FIELD_CODE])) : '';
+        $input = isset($_POST[self::FIELD_CODE]) && is_string($_POST[self::FIELD_CODE]) ? trim((string) wp_unslash($_POST[self::FIELD_CODE])) : '';
         if ($input === '') {
             self::render_verify_page($user, $token, $context, new WP_Error('wpat_2fa_empty', __('Informe o código do app autenticador.', 'wp-admin-toolkit')));
         }
@@ -1056,6 +1069,13 @@ class WPAT_Two_Factor {
         if (!$ok) {
             $data['tries'] = (int) $data['tries'] + 1;
             self::report_failure($user, $ip, $kind, 'login');
+            $fails++;
+            set_transient($fail_key, $fails, self::LOGIN_FAIL_TTL);
+            if ($fails >= self::LOGIN_FAIL_LIMIT) {
+                delete_transient(self::token_key($token));
+                self::on_login_fail_limit($user, $ip, $fails);
+                self::render_message_page(new WP_Error('wpat_2fa_user_locked', __('Muitas tentativas com código inválido nesta conta. Aguarde 15 minutos e faça login novamente.', 'wp-admin-toolkit')), $context, 429);
+            }
             if ($data['tries'] >= self::MAX_TRIES || !self::save_token($token, $data)) {
                 delete_transient(self::token_key($token));
                 self::render_message_page(new WP_Error('wpat_2fa_too_many', __('Muitas tentativas com código inválido. Faça login novamente.', 'wp-admin-toolkit')), $context, 403);
@@ -1070,6 +1090,7 @@ class WPAT_Two_Factor {
         }
 
         delete_transient(self::token_key($token));
+        delete_transient($fail_key);
         if ($kind === 'recovery') {
             $left = self::count_recovery_codes($user->ID);
             self::log('2fa_recovery_used', sprintf('Código de recuperação usado no login de %s (restam %d)', $user->user_login, $left), ['remaining' => $left, 'ip' => $ip], 'notice', $user->ID);
@@ -1080,6 +1101,42 @@ class WPAT_Two_Factor {
         $this->complete_login($user, $context, $remember_device);
     }
 
+    private static function login_fail_key($user_id) {
+        return 'wpat_2fa_lf_' . (int) $user_id;
+    }
+
+    /**
+     * Limite por usuário atingido: quem passou da senha errou o código muitas vezes —
+     * forte sinal de senha vazada. Log + alerta para o admin trocar a senha da conta.
+     */
+    private static function on_login_fail_limit(WP_User $user, $ip, $fails) {
+        self::log(
+            '2fa_user_locked',
+            sprintf('Etapa do código travada por 15 min para %s após %d códigos inválidos', $user->user_login, $fails),
+            ['ip' => $ip, 'failures' => $fails],
+            'warning',
+            $user->ID
+        );
+        if (class_exists('WPAT_Security') && method_exists('WPAT_Security', 'send_alert')) {
+            try {
+                WPAT_Security::send_alert(
+                    /* translators: %s: nome de usuário */
+                    sprintf(__('2FA: muitos códigos inválidos para %s', 'wp-admin-toolkit'), $user->user_login),
+                    sprintf(
+                        /* translators: 1: nome de usuário, 2: quantidade de falhas, 3: endereço do site, 4: IP */
+                        __("A conta %1\$s errou o código da verificação em duas etapas %2\$d vezes em %3\$s, depois de acertar a senha. A etapa do código ficou travada por 15 minutos.\nSe não foi o próprio usuário, a senha dele provavelmente vazou: troque-a.\nÚltimo IP: %4\$s", 'wp-admin-toolkit'),
+                        $user->user_login,
+                        (int) $fails,
+                        home_url('/'),
+                        $ip
+                    )
+                );
+            } catch (\Throwable $e) {
+                // alerta é opcional
+            }
+        }
+    }
+
     private function process_enroll(WP_User $user, $token, array $data, array $context) {
         $secret = self::decrypt((string) $data['pending']);
         if (!is_string($secret) || strlen($secret) !== self::SECRET_BYTES) {
@@ -1088,7 +1145,7 @@ class WPAT_Two_Factor {
         }
 
         // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nesta etapa o token de uso único do campo oculto (256 bits, preso ao usuário e ao IP, validado em handle_login_step) faz o papel de nonce; o código é normalizado por compact_code() e validado por classify_code().
-        $code = isset($_POST[self::FIELD_CODE]) ? self::compact_code(wp_unslash($_POST[self::FIELD_CODE])) : '';
+        $code = isset($_POST[self::FIELD_CODE]) && is_string($_POST[self::FIELD_CODE]) ? self::compact_code(wp_unslash($_POST[self::FIELD_CODE])) : '';
         $step = self::classify_code($code) === 'totp' ? self::verify_totp($secret, $code, 0) : false;
         if ($step === false) {
             $data['tries'] = (int) $data['tries'] + 1;
@@ -1220,7 +1277,7 @@ class WPAT_Two_Factor {
         $signature = hash_hmac('sha256', $user->ID . '|' . $selector . '|' . $validator . '|' . $expires, $key);
 
         $devices = self::get_devices($user->ID, true);
-        $ua = isset($_SERVER['HTTP_USER_AGENT']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT'])) : '';
+        $ua = isset($_SERVER['HTTP_USER_AGENT']) && is_string($_SERVER['HTTP_USER_AGENT']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT'])) : '';
         $devices[] = [
             'id'      => $selector,
             'hash'    => hash_hmac('sha256', $validator, $key),
@@ -1237,7 +1294,7 @@ class WPAT_Two_Factor {
 
     /** "Chrome · macOS" — só para a lista no perfil; nunca usado para decidir nada. */
     private static function device_label($ua) {
-        $browser = 'Navegador';
+        $browser = __('Navegador', 'wp-admin-toolkit');
         foreach (['Edg/' => 'Edge', 'OPR/' => 'Opera', 'Firefox/' => 'Firefox', 'Chrome/' => 'Chrome', 'Safari/' => 'Safari'] as $needle => $name) {
             if (strpos($ua, $needle) !== false) {
                 $browser = $name;
@@ -1275,7 +1332,8 @@ class WPAT_Two_Factor {
         }
         $name = self::device_cookie_name($user->ID);
         // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- cookie validado pela regex estrita logo abaixo (hex/dígitos) e depois pela assinatura HMAC.
-        $raw = isset($_COOKIE[$name]) ? (string) wp_unslash($_COOKIE[$name]) : '';
+        // is_string: cookie "nome[]=x" chega como array e o cast geraria warning antes do login.
+        $raw = isset($_COOKIE[$name]) && is_string($_COOKIE[$name]) ? (string) wp_unslash($_COOKIE[$name]) : '';
         if (!preg_match('/^([a-f0-9]{16})\.([a-f0-9]{64})\.(\d{1,12})\.([a-f0-9]{64})$/', $raw, $m)) {
             return false;
         }
@@ -1345,8 +1403,18 @@ class WPAT_Two_Factor {
             return $user;
         }
         $settings = self::get_settings();
-        if ($settings['xmlrpc_policy'] !== 'block_password' || !self::is_active($user->ID)) {
+        if ($settings['xmlrpc_policy'] !== 'block_password') {
             return $user;
+        }
+        // Mesma decisão do login pelo site: 'enroll' (função obrigatória, prazo esgotado)
+        // também barra, senão o XML-RPC seria a porta para quem não configurou o 2FA.
+        $need = self::login_requirement($user);
+        if ($need === 'none') {
+            return $user;
+        }
+        if ($need === 'enroll') {
+            self::log('2fa_xmlrpc_blocked', sprintf('Login XML-RPC por senha recusado para %s (2FA obrigatório e não configurado)', $user->user_login), ['ip' => self::client_ip()], 'warning', $user->ID);
+            return new WP_Error('wpat_2fa_xmlrpc', __('A sua função exige autenticação em dois fatores e o prazo para configurar acabou. Entre pela página de login do site para configurar e depois use uma senha de aplicativo para acessar via XML-RPC.', 'wp-admin-toolkit'));
         }
         self::log('2fa_xmlrpc_blocked', sprintf('Login XML-RPC por senha recusado para %s (2FA ativo)', $user->user_login), ['ip' => self::client_ip()], 'warning', $user->ID);
         return new WP_Error('wpat_2fa_xmlrpc', __('Esta conta usa autenticação em dois fatores. Use uma senha de aplicativo para acessar via XML-RPC.', 'wp-admin-toolkit'));
@@ -2061,7 +2129,7 @@ class WPAT_Two_Factor {
             'verifyReconfig'  => __('Para trocar de aparelho, confirme com o código atual do app (ou um código de recuperação) ou com a sua senha.', 'wp-admin-toolkit'),
             /* translators: %s: emissor e conta exibidos no app autenticador, ex.: "Meu Site (admin)" */
             'account'         => __('Conta no app: %s', 'wp-admin-toolkit'),
-            'confirmRegen'    => __('Gerar novos códigos de recuperação? Os códigos atuais deixam de funcionar imediatamente.', 'wp-admin-toolkit'),
+            'verifyRegen'     => __('Para gerar novos códigos de recuperação, confirme com o código atual do app (ou um código de recuperação) ou com a sua senha. Os códigos atuais deixam de funcionar imediatamente.', 'wp-admin-toolkit'),
             'confirmReset'    => __('Redefinir o 2FA deste usuário? A chave, os códigos de recuperação e os dispositivos lembrados serão apagados.', 'wp-admin-toolkit'),
             'confirmForget'   => __('Esquecer todos os dispositivos lembrados? O próximo login em cada um deles vai pedir o código.', 'wp-admin-toolkit'),
             'enabled'         => __('Verificação em duas etapas ativada.', 'wp-admin-toolkit'),
@@ -2146,6 +2214,11 @@ class WPAT_Two_Factor {
         // Senha numérica de 6 dígitos também é aceita: o TOTP é tentado primeiro.
         if (!$ok) {
             $ok = wp_check_password($input, $user->user_pass, $user->ID);
+        }
+        // O core faz o hash da senha COM as barras do wp_magic_quotes; posted() tira as barras,
+        // então senha com ' " ou \ só confere na forma com barra.
+        if (!$ok && wp_slash($input) !== $input) {
+            $ok = wp_check_password(wp_slash($input), $user->user_pass, $user->ID);
         }
         if (!$ok) {
             set_transient($key, $fails + 1, self::VERIFY_FAIL_TTL);
@@ -2239,6 +2312,9 @@ class WPAT_Two_Factor {
         if (!self::is_active($user->ID)) {
             self::json_error(__('Ative a verificação em duas etapas primeiro.', 'wp-admin-toolkit'));
         }
+        // Códigos novos passam no verify_owner de Reconfigurar/Desativar: quem roubou a sessão
+        // não pode gerá-los sem provar posse.
+        self::verify_owner($user, self::posted('verify'), 'regenerate');
         $codes = self::replace_recovery_codes($user->ID);
         self::log('2fa_codes_regenerated', sprintf('Novos códigos de recuperação gerados por %s', $user->user_login), [], 'info', $user->ID);
         wp_send_json_success(['codes' => $codes]);
@@ -2283,8 +2359,16 @@ class WPAT_Two_Factor {
         if (class_exists('WPAT_Security') && method_exists('WPAT_Security', 'send_alert')) {
             try {
                 WPAT_Security::send_alert(
-                    sprintf('2FA redefinido: %s', $target->user_login),
-                    sprintf("O administrador %s redefiniu a verificação em duas etapas da conta %s em %s.\nIP: %s", $admin->user_login, $target->user_login, home_url('/'), self::client_ip())
+                    /* translators: %s: nome de usuário da conta redefinida */
+                    sprintf(__('2FA redefinido: %s', 'wp-admin-toolkit'), $target->user_login),
+                    sprintf(
+                        /* translators: 1: administrador, 2: conta redefinida, 3: endereço do site, 4: IP */
+                        __("O administrador %1\$s redefiniu a verificação em duas etapas da conta %2\$s em %3\$s.\nIP: %4\$s", 'wp-admin-toolkit'),
+                        $admin->user_login,
+                        $target->user_login,
+                        home_url('/'),
+                        self::client_ip()
+                    )
                 );
             } catch (\Throwable $e) {
                 // alerta é opcional

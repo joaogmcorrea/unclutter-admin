@@ -67,6 +67,13 @@
 
                 if (!$groupItems.length) return;
 
+                // Itens escondidos por CSS de outro plugin não contam: grupo só com eles
+                // ficaria com um header vazio. Mede antes de aplicar o .collapsed.
+                var hasVisible = $groupItems.filter(function() {
+                    return $(this).css('display') !== 'none';
+                }).length > 0;
+                if (!hasVisible) return;
+
                 // Grupo da página atual nunca começa recolhido: senão o item ativo some
                 // do menu (ex.: abrir Produtos com a LOJA recolhida). Não mexe no estado
                 // salvo — ao sair da página o grupo volta a abrir recolhido.

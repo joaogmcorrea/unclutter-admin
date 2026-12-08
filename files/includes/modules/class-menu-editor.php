@@ -446,7 +446,16 @@ class WPAT_Menu_Editor {
             $this->hide_menu_items($hidden_items);
         }
 
-        // 2. Renomear itens
+        // 2. Renomear itens (+ o rótulo padrão dos itens novos que o Smart classifica sozinho)
+        if ($this->is_smart_enabled && !empty($groups)) {
+            $menu_caps = [];
+            foreach ((array) $menu as $menu_item) {
+                if (isset($menu_item[2]) && !$this->is_native_separator($menu_item)) {
+                    $menu_caps[$this->get_menu_item_ref($menu_item)] = isset($menu_item[1]) ? $menu_item[1] : '';
+                }
+            }
+            $renamed_items = (array) $renamed_items + $this->auto_renames($groups, $menu_caps, $this->options['known_items'] ?? null);
+        }
         if (!empty($renamed_items)) {
             $this->rename_menu_items($renamed_items);
         }
@@ -1077,6 +1086,7 @@ class WPAT_Menu_Editor {
                 $sub['custom_title'] = $renamed_items[$full_id] ?? '';
             }
         }
+        unset($item, $sub);
         
         // Higieniza groups antes de devolver pro editor: tira phantom seps que sobraram de
         // capturas antigas e desduplica slugs entre grupos (espelhando apply_group_structure).
@@ -1103,6 +1113,17 @@ class WPAT_Menu_Editor {
                 $menu_caps[$menu_item['slug']] = $menu_item['capability'] ?? '';
             }
             $auto_by_group = $this->auto_grouped_refs($clean_groups, $menu_caps, $options['known_items'] ?? null);
+            // O editor mostra (e o save grava) o mesmo rótulo padrão que o sidebar aplica.
+            $auto_renames = $this->auto_renames($clean_groups, $menu_caps, $options['known_items'] ?? null);
+            if ($auto_renames) {
+                $renamed_items = (array) $renamed_items + $auto_renames;
+                foreach ($original_menu as $k => $menu_item) {
+                    $slug = $menu_item['slug'] ?? '';
+                    if (($menu_item['type'] ?? '') === 'menu' && isset($auto_renames[$slug]) && empty($menu_item['custom_title'])) {
+                        $original_menu[$k]['custom_title'] = $auto_renames[$slug];
+                    }
+                }
+            }
             foreach ($clean_groups as $i => $group) {
                 $gid = (string) ($group['id'] ?? '');
                 if ($gid !== '' && !empty($auto_by_group[$gid])) {
@@ -1179,10 +1200,16 @@ class WPAT_Menu_Editor {
         ];
 
         // Smart: o menu que o editor mostrou passa a ser o "conhecido" — o que ficou fora
-        // dos grupos foi escolha do usuário e não é mais classificado sozinho.
+        // dos grupos foi escolha do usuário e não é mais classificado sozinho. Vem do JS (o
+        // que aquele editor carregou); o snapshot atual pode já ter um plugin novo que o
+        // editor nunca mostrou. Cliente antigo sem o campo: snapshot.
         if ($this->is_smart_enabled) {
             $snapshot = get_transient('wpat_original_menu');
-            if (is_array($snapshot) && !empty($snapshot)) {
+            if (isset($data['known_items']) && is_array($data['known_items'])) {
+                $options['known_items'] = array_values(array_unique(array_filter(array_map(function ($ref) {
+                    return is_scalar($ref) ? sanitize_text_field((string) $ref) : '';
+                }, $data['known_items']), 'strlen')));
+            } elseif (is_array($snapshot) && !empty($snapshot)) {
                 $known = [];
                 foreach ($snapshot as $snap_item) {
                     if (($snap_item['type'] ?? '') === 'menu') $known[] = (string) $snap_item['slug'];
@@ -1200,9 +1227,9 @@ class WPAT_Menu_Editor {
         $option_name = $this->is_smart_enabled ? 'wpat_menu_editor_smart' : 'wpat_menu_editor';
         $result = update_option($option_name, $options);
         
-        // Limpar transient para forçar recaptura
-        delete_transient('wpat_original_menu');
-        
+        // O snapshot NÃO é apagado aqui: todo carregamento de página do admin o recaptura, e
+        // apagá-lo fazia "ligar o Smart" logo depois de um save falhar com "Menu não capturado".
+
         // Verificar se salvou corretamente
         $saved = get_option($option_name);
         if ($saved && isset($saved['last_modified']) && $saved['last_modified'] === $options['last_modified']) {
@@ -1494,9 +1521,8 @@ class WPAT_Menu_Editor {
                 update_option('wpat_menu_editor_smart', $existing);
             }
             update_option('wpat_smart_rename_enabled', true);
-            // Itens que existem hoje mas não estão em nenhum grupo (plugin instalado com o
-            // Smart desligado) não precisam de tratamento aqui: apply_group_structure os
-            // coloca no fim do sidebar e o editor os lista em "Itens Não Agrupados".
+            // Itens que surgiram com o Smart desligado (fora de known_items) não precisam de
+            // tratamento aqui: auto_grouped_refs os põe no grupo padrão, no sidebar e no editor.
             return ['preserved' => true, 'groups' => array_values((array) $existing['groups'])];
         }
 
@@ -1735,7 +1761,12 @@ class WPAT_Menu_Editor {
     private function is_content_type_item($item) {
         $slug = (string) ($item['slug'] ?? '');
         if (strpos($slug, 'edit.php?post_type=') !== 0) return false;
-        return !in_array($slug, ['edit.php?post_type=page', 'edit.php?post_type=wp_template'], true);
+        if (in_array($slug, ['edit.php?post_type=page', 'edit.php?post_type=wp_template'], true)) return false;
+        // Tipo só administrativo (campos do ACF, snippets, formulários…) não é conteúdo do
+        // site: fica em PLUGINS. Público = tem página no site.
+        $post_type = sanitize_key(substr($slug, strlen('edit.php?post_type=')));
+        $object = get_post_type_object($post_type);
+        return $object ? is_post_type_viewable($object) : true;
     }
 
     /**
@@ -1757,7 +1788,8 @@ class WPAT_Menu_Editor {
     /**
      * Itens novos (fora de todos os grupos e fora de known_items — o menu que existia
      * quando a estrutura foi gerada ou salva pela última vez) vão para o grupo padrão
-     * deles, se esse grupo existe e está visível para o usuário. Plugin instalado depois
+     * deles, se esse grupo existe — oculto para o usuário inclusive (o item some junto,
+     * como os outros do grupo; igual ao que o save do admin gravaria). Plugin instalado depois
      * de ligar o Smart (e o "Perfil" de quem não é admin) caía em OUTROS. Item que o
      * usuário deixou fora dos grupos no editor está em known_items e continua em OUTROS.
      *
@@ -1771,13 +1803,13 @@ class WPAT_Menu_Editor {
         }
         $known = array_flip(array_map('strval', $known_items));
         $listed = [];
-        $visible_groups = [];
+        $existing_groups = [];
         foreach ((array) $groups as $group) {
             foreach ((array) ($group['items'] ?? []) as $ref) {
                 $listed[(string) $ref] = true;
             }
-            if (!empty($group['id']) && !$this->should_hide_group($group)) {
-                $visible_groups[(string) $group['id']] = true;
+            if (!empty($group['id'])) {
+                $existing_groups[(string) $group['id']] = true;
             }
         }
         foreach ((array) ($this->options['custom_items'] ?? []) as $ci) {
@@ -1790,11 +1822,37 @@ class WPAT_Menu_Editor {
             if ($ref === '' || isset($listed[$ref]) || isset($known[$ref])) continue;
             if ($this->is_phantom_separator_slug($ref) || $this->looks_like_custom_item_id($ref)) continue;
             $target = $this->default_group_for_item($ref, (string) $capability);
-            if (isset($visible_groups[$target])) {
+            if (isset($existing_groups[$target])) {
                 $auto[$target][] = $ref;
             }
         }
         return $auto;
+    }
+
+    /**
+     * Rótulo da estrutura padrão (Produtos, Perfil…) para os itens que auto_grouped_refs
+     * classifica sozinho, quando o usuário não deu outro nome. Ex.: WooCommerce ativado
+     * depois de ligar o Smart — os itens dele iam para a LOJA com o nome em inglês.
+     *
+     * @return array [slug => rótulo]
+     */
+    private function auto_renames($groups, $menu_items, $known_items) {
+        $labels = [];
+        foreach ($this->smart_rename_structure as $config) {
+            foreach ($config['items'] as $slug => $label) {
+                if ($label !== null && !isset($labels[$slug])) $labels[$slug] = $label;
+            }
+            foreach ((array) ($config['extra_renames'] ?? []) as $slug => $label) {
+                $labels[$slug] = $label;
+            }
+        }
+        $out = [];
+        foreach ($this->auto_grouped_refs($groups, $menu_items, $known_items) as $refs) {
+            foreach ($refs as $ref) {
+                if (isset($labels[$ref])) $out[$ref] = $labels[$ref];
+            }
+        }
+        return $out;
     }
 
     /**
@@ -1834,6 +1892,10 @@ class WPAT_Menu_Editor {
                 continue;
             }
             $renamed[$key] = $label;
+        }
+        // "Perfil" entrou na estrutura padrão junto com a migração.
+        if (!isset($renamed['profile.php'])) {
+            $renamed['profile.php'] = 'Perfil';
         }
         $options['renamed_items'] = $renamed;
 

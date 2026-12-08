@@ -120,11 +120,26 @@
                 $section.slideUp(200);
             }
             
-            this.saveSettings(function(success) {
+            this.saveSettings(function(success, message) {
                 if (success) {
-                    WPAdminToolkit.showToast(isChecked ? 'Ativado!' : 'Desativado!');
+                    WPAdminToolkit.showToast(isChecked ? WPAdminToolkit.str('activated', 'Ativado!') : WPAdminToolkit.str('deactivated', 'Desativado!'));
+                    return;
                 }
+                // Não salvou (ex.: o servidor recusou uma config que trancaria o
+                // usuário): volta o toggle para o estado gravado e mostra o motivo.
+                $toggle.prop('checked', !isChecked);
+                if (isChecked) {
+                    $section.slideUp(200);
+                } else {
+                    $section.slideDown(200);
+                }
+                WPAdminToolkit.showToast(message || WPAdminToolkit.str('error', 'Erro ao salvar'), true);
             });
+        },
+
+        // Texto localizado (wpatAdmin.strings, Core) com fallback em português.
+        str: function(key, fallback) {
+            return (window.wpatAdmin && wpatAdmin.strings && wpatAdmin.strings[key]) || fallback;
         },
         
         autoSave: function(e) {
@@ -134,14 +149,16 @@
             // 1º save e as mudanças seguintes eram perdidas (o reload matava a fila).
             clearTimeout(this._autoSaveTimer);
             this._autoSaveTimer = setTimeout(function() {
-                self.saveSettings(function(success) {
+                self.saveSettings(function(success, message) {
                     if (success) {
                         var module = $('#wpat-form').data('module');
                         if (module === 'admin_panel') {
                             location.reload(true);
                         } else {
-                            self.showToast('Salvo!');
+                            self.showToast(self.str('saved', 'Salvo!'));
                         }
+                    } else {
+                        self.showToast(message || self.str('error', 'Erro ao salvar'), true);
                     }
                 });
             }, 500);
@@ -168,25 +185,26 @@
                 sectionSelector = '.wpat-restrict-access-options';
             }
 
-            $btn.removeClass('has-changes').addClass('saving').text('Salvando...');
+            $btn.removeClass('has-changes').addClass('saving').text(self.str('saving', 'Salvando...'));
 
-            this.saveSettings(function(success) {
+            this.saveSettings(function(success, message) {
                 if (success) {
                     self.initialValues[sectionKey] = self.getSectionValues(sectionSelector);
 
-                    $btn.removeClass('saving').text('Salvar');
-                    $status.text('✓ Salvo!').addClass('show');
+                    $btn.removeClass('saving').text(self.str('save', 'Salvar'));
+                    $status.text('✓ ' + self.str('saved', 'Salvo!')).removeClass('is-error').addClass('show');
 
                     setTimeout(function() {
                         $status.removeClass('show');
                     }, 2500);
                 } else {
-                    $btn.removeClass('saving').addClass('has-changes').text('Salvar');
-                    $status.text('Erro ao salvar').addClass('show');
+                    $btn.removeClass('saving').addClass('has-changes').text(self.str('save', 'Salvar'));
+                    // Mensagem do servidor (ex.: config recusada) fica mais tempo: é para ler.
+                    $status.text(message || self.str('error', 'Erro ao salvar')).addClass('show is-error');
 
                     setTimeout(function() {
                         $status.removeClass('show');
-                    }, 2500);
+                    }, message ? 8000 : 2500);
                 }
             });
         },
@@ -223,14 +241,17 @@
                     module: module,
                     settings: settings
                 },
+                // O callback recebe (success, message): a mensagem do servidor deixa a
+                // tela explicar por que um save foi recusado em vez de "Erro ao salvar".
                 success: function(response) {
                     WPAdminToolkit.saving = false;
-                    callback(response.success);
+                    callback(!!(response && response.success), response && response.data ? response.data.message : '');
                     WPAdminToolkit.drainPendingSave();
                 },
-                error: function() {
+                error: function(xhr) {
+                    var r = xhr && xhr.responseJSON;
                     WPAdminToolkit.saving = false;
-                    callback(false);
+                    callback(false, r && r.data ? r.data.message : '');
                     WPAdminToolkit.drainPendingSave();
                 }
             });
@@ -245,18 +266,20 @@
             this.saveSettings(cb);
         },
         
-        showToast: function(message) {
+        showToast: function(message, isError) {
             var $toast = $('#wpat-toast');
             
             if (!$toast.length) {
                 $toast = $('<div id="wpat-toast"></div>').appendTo('body');
             }
             
-            $toast.text(message).addClass('show');
+            $toast.text(message).toggleClass('is-error', !!isError).addClass('show');
             
-            setTimeout(function() {
+            clearTimeout(this._toastTimer);
+            // Erro fica mais tempo na tela: costuma ser uma frase para ler, não um "Salvo!".
+            this._toastTimer = setTimeout(function() {
                 $toast.removeClass('show');
-            }, 2000);
+            }, isError ? 7000 : 2000);
         },
         
         collectFormData: function($form) {
@@ -395,6 +418,9 @@
             } else {
                 $('.wpat-items-section').slideUp(200);
                 $('#admin-bar-items-list input[type="checkbox"]').prop('checked', false);
+                // "Mostrar Todos" é intenção explícita de limpar a lista, mesmo que ela
+                // ainda não tenha carregado: libera o servidor a gravar admin_bar_items vazio.
+                $('#admin_bar_items_loaded').val('1');
                 WPAdminToolkit.saveSettings(function(success) {
                     if (success) {
                         location.reload(true);
@@ -434,6 +460,7 @@
                     if (response.success && response.data.items) {
                         WPAdminToolkit.renderAdminBarItems(response.data.items);
                     } else {
+                        // Sem lista não marcamos "carregado": o save preserva os itens salvos.
                         $container.html('<p style="color:#888;font-size:13px;">' + wpatAdmin.strings.noItems + '</p>');
                     }
                 },
@@ -445,19 +472,42 @@
         
         renderAdminBarItems: function(items) {
             var $container = $('#admin-bar-items-list');
-            var html = '';
             var selectedItems = typeof wpatSelectedItems !== 'undefined' ? wpatSelectedItems : [];
-            
-            $.each(items, function(id, item) {
-                var isChecked = selectedItems.indexOf(id) !== -1 ? 'checked' : '';
-                html += '<label class="wpat-checkbox">';
-                html += '<input type="checkbox" name="admin_bar_items[]" value="' + id + '" ' + isChecked + '>';
-                html += '<span class="wpat-checkbox-mark"></span>';
-                html += '<span class="wpat-checkbox-label">' + item.title + '</span>';
-                html += '</label>';
+            var seen = {};
+            var $list = $();
+
+            var makeItem = function(id, label, checked) {
+                // Montado via jQuery (text/val), não por concatenação: id e título vêm
+                // da admin bar de terceiros.
+                var $label = $('<label class="wpat-checkbox"></label>');
+                $('<input type="checkbox" name="admin_bar_items[]">').val(id).prop('checked', checked).appendTo($label);
+                $('<span class="wpat-checkbox-mark"></span>').appendTo($label);
+                $('<span class="wpat-checkbox-label"></span>').text(label).appendTo($label);
+                return $label;
+            };
+
+            $.each(items || {}, function(id, item) {
+                seen[id] = true;
+                $list = $list.add(makeItem(id, (item && item.title) || id, selectedItems.indexOf(id) !== -1));
             });
-            
-            $container.html(html || '<p style="color:#888;font-size:13px;">' + wpatAdmin.strings.noItemsFound + '</p>');
+
+            // Ids salvos que não estão no snapshot (item só do front-end, plugin que
+            // some em algumas telas, cache expirado) entram marcados com o id como
+            // rótulo — senão o próximo save os apagaria sem o usuário ver.
+            $.each(selectedItems, function(_, id) {
+                if (!seen[id]) {
+                    seen[id] = true;
+                    $list = $list.add(makeItem(id, id, true));
+                }
+            });
+
+            if ($list.length) {
+                $container.empty().append($list);
+            } else {
+                $container.html('<p style="color:#888;font-size:13px;">' + wpatAdmin.strings.noItemsFound + '</p>');
+            }
+            // A partir daqui o form reflete a lista real: o save pode regravar admin_bar_items.
+            $('#admin_bar_items_loaded').val('1');
         },
         
         updateQualityValue: function(e) {
@@ -941,23 +991,31 @@
 
             if (this.isSmartMode) {
                 // MODO GROUPED: renderiza grupos com seus itens + ungrouped no final.
+                // Refs do grupo que o editor não mostra (item escondido por CSS de plugin,
+                // plugin desativado agora): o collectData os devolve ao grupo. Sem isso,
+                // qualquer save os tirava do grupo e eles iam parar em OUTROS.
+                self.unrenderedRefs = {};
                 if (this.groups.length > 0) {
                     $.each(this.groups, function(i, group) {
                         var $group = self.createGroupElement(group);
                         var $items = $group.find('.menu-group-items');
+                        var keepRefs = [];
 
                         $.each(group.items || [], function(j, slug) {
                             if (customById[slug]) {
                                 renderCustomAt(slug, $items);
                                 return;
                             }
-                            if (domHidden.indexOf(slug) !== -1) return;
-                            var item = self.findMenuItem(slug);
+                            var item = domHidden.indexOf(slug) === -1 ? self.findMenuItem(slug) : null;
                             if (item) {
                                 $items.append(self.createItemElement(item));
                                 usedSlugs.push(slug);
+                            } else if (slug) {
+                                keepRefs.push(String(slug));
+                                usedSlugs.push(slug);
                             }
                         });
+                        self.unrenderedRefs[String(group.id)] = keepRefs;
 
                         // Aplicar sort_alpha persistido (depois de inserir os itens, antes de pintar).
                         if (group.sort_alpha) {
@@ -1713,6 +1771,10 @@
                         }
                     });
 
+                    $.each((self.unrenderedRefs || {})[String(groupId)] || [], function(k, ref) {
+                        if (items.indexOf(ref) === -1) items.push(ref);
+                    });
+
                     var iconClass = $group.find('.group-icon .dashicons').attr('class') || 'dashicons dashicons-admin-generic';
 
                     var groupOut = {
@@ -1761,9 +1823,18 @@
                 applyToRoles.push($(this).val());
             });
 
+            // Smart: itens de 1º nível que este editor carregou viram "conhecidos" no PHP
+            // (o que ficou fora dos grupos foi escolha do usuário). Vem do que foi mostrado,
+            // não do snapshot atual: outra aba pode ter recapturado o menu com um plugin novo.
+            var knownItems = [];
+            $.each(this.menuData || [], function(i, item) {
+                if (item && item.type !== 'separator' && item.slug) knownItems.push(String(item.slug));
+            });
+
             return {
                 enabled: 1,
                 groups: groups,
+                known_items: knownItems,
                 menu_order: menuOrder,
                 hidden_items: hiddenItems,
                 renamed_items: renamedItems,

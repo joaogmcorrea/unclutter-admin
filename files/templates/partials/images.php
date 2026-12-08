@@ -146,6 +146,7 @@ $img_format_labels = [
                     <span class="wpat-checkbox-mark"></span>
                     <span class="wpat-checkbox-label"><?php esc_html_e('Remover EXIF, XMP e IPTC dos JPEGs', 'wp-admin-toolkit'); ?></span>
                 </label>
+                <p class="wpat-img-help wpat-img-indent"><?php esc_html_e('Vale para novos uploads mesmo com "Otimizar automaticamente no upload" desligado. Nas imagens que já estão na biblioteca, a remoção roda pelo lote ("Otimizar pendentes"), que exige ao menos um formato marcado.', 'wp-admin-toolkit'); ?></p>
                 <div class="wpat-field-note">
                     <span class="dashicons dashicons-info"></span>
                     <span><?php esc_html_e('Sem perda de qualidade: só os blocos de metadados saem, a imagem não é recomprimida (o perfil de cor é mantido). Fotos com orientação EXIF diferente de 1 são puladas — sem a tag apareceriam giradas. As versões WebP/AVIF nunca levam metadados, com ou sem esta opção.', 'wp-admin-toolkit'); ?></span>
@@ -246,7 +247,7 @@ $img_format_labels = [
         <div class="wpat-row">
             <div class="wpat-col-left">
                 <h4><?php esc_html_e('Otimização em lote', 'wp-admin-toolkit'); ?></h4>
-                <p><?php esc_html_e('Processa a biblioteca existente em pequenos lotes. Pode fechar a página: o progresso fica salvo em cada imagem e "Otimizar pendentes" continua de onde parou.', 'wp-admin-toolkit'); ?></p>
+                <p><?php esc_html_e('Processa a biblioteca existente em pequenos lotes. Pode fechar a página: o progresso fica salvo em cada imagem e "Otimizar pendentes" continua de onde parou (inclusive uma rodada de "Re-otimizar tudo").', 'wp-admin-toolkit'); ?></p>
             </div>
             <div class="wpat-col-right">
                 <div class="wpat-img-counters">

@@ -28,6 +28,15 @@
         return (S[key] === undefined || S[key] === null) ? '' : String(S[key]);
     }
 
+    /** Número/data no idioma do WP (lang do <html>); tag inválida cai no padrão do navegador. */
+    function localized(value) {
+        try {
+            return value.toLocaleString(document.documentElement.lang || undefined);
+        } catch (e) {
+            return value.toLocaleString();
+        }
+    }
+
     function fmt(template) {
         var args = arguments;
         var i = 0;
@@ -119,7 +128,7 @@
             str('fileTitle'),
             str('fileSite') + ': ' + (box.getAttribute('data-site') || ''),
             str('fileUser') + ': ' + (box.getAttribute('data-user') || ''),
-            str('fileDate') + ': ' + new Date().toLocaleString('pt-BR'),
+            str('fileDate') + ': ' + localized(new Date()),
             ''
         ];
         codesFrom(box).forEach(function (code, i) {
@@ -395,6 +404,19 @@
                 beginEnroll(value);
                 return;
             }
+            if (purpose === 'regenerate') {
+                setBusy(true, true);
+                post('wpat_2fa_regenerate_codes', { verify: value }).then(function (resp) {
+                    setBusy(false);
+                    if (!resp.success) {
+                        say(errorMessage(resp), true);
+                        input.select();
+                        return;
+                    }
+                    showCodes(resp.data && resp.data.codes);
+                });
+                return;
+            }
             setBusy(true, true);
             post('wpat_2fa_disable', { verify: value }).then(function (resp) {
                 setBusy(false);
@@ -443,9 +465,11 @@
                     break;
                 case 'reconfigure':
                 case 'disable':
+                case 'regenerate':
+                    // As três exigem provar posse da conta (o servidor confere em verify_owner).
                     purpose = action;
                     openPanel('verify');
-                    qs(root, '[data-wpat-2fa-verify-text]').textContent = action === 'disable' ? str('verifyDisable') : str('verifyReconfig');
+                    qs(root, '[data-wpat-2fa-verify-text]').textContent = str(action === 'disable' ? 'verifyDisable' : (action === 'regenerate' ? 'verifyRegen' : 'verifyReconfig'));
                     break;
                 case 'confirm-verify':
                     confirmVerify();
@@ -455,11 +479,6 @@
                     break;
                 case 'cancel':
                     openPanel('');
-                    break;
-                case 'regenerate':
-                    simpleAction('wpat_2fa_regenerate_codes', str('confirmRegen'), function (data) {
-                        showCodes(data.codes);
-                    });
                     break;
                 case 'forget-devices':
                     simpleAction('wpat_2fa_forget_devices', str('confirmForget'), function (data) {
@@ -582,8 +601,8 @@
                 return;
             }
             var active = parseInt(stats.active, 10) || 0;
-            var users = active === 1 ? str('statsUsersOne') : fmt(str('statsUsersMany'), active.toLocaleString('pt-BR'));
-            el.textContent = fmt(str('statsLine'), users, (parseInt(stats.pending, 10) || 0).toLocaleString('pt-BR'));
+            var users = active === 1 ? str('statsUsersOne') : fmt(str('statsUsersMany'), localized(active));
+            el.textContent = fmt(str('statsLine'), users, localized(parseInt(stats.pending, 10) || 0));
         }
 
         function applyNumbers(settings) {

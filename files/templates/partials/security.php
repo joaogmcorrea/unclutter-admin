@@ -183,6 +183,7 @@ $wpat_sec_level_icons = [
                         <span>
                             <strong><?php esc_html_e('Atenção:', 'wp-admin-toolkit'); ?></strong>
                             <?php esc_html_e('escolha um cabeçalho só se o site estiver realmente atrás desse proxy/CDN. Sem o proxy, qualquer visitante pode forjar o cabeçalho para escapar do bloqueio ou para bloquear o IP de outra pessoa.', 'wp-admin-toolkit'); ?>
+                            <?php esc_html_e('Mesmo atrás do proxy, CF-Connecting-IP e X-Forwarded-For podem ser forjados se o servidor de origem também aceitar conexões diretas (sem passar pelo proxy): nesse caso, restrinja a origem aos IPs do proxy no firewall da hospedagem.', 'wp-admin-toolkit'); ?>
                         </span>
                     </div>
                 </div>

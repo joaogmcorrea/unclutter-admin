@@ -71,9 +71,19 @@
     transform: rotate(-90deg);
 }
 
-/* Itens dentro de grupos colapsados */
-#adminmenu .menu-group-item.collapsed {
-    display: none !important;
+/* Itens dentro de grupos recolhidos — só com o menu aberto. No menu minimizado
+   (body.folded, ou body.auto-fold entre 783 e 960px) o header some e todos os itens
+   aparecem; a regra não se aplica ali, em vez de forçar display (o que reexibiria
+   item que outro plugin esconde). */
+@media screen and (max-width: 782px), screen and (min-width: 961px) {
+    body:not(.folded) #adminmenu .menu-group-item.collapsed {
+        display: none !important;
+    }
+}
+@media only screen and (min-width: 783px) and (max-width: 960px) {
+    body:not(.folded):not(.auto-fold) #adminmenu .menu-group-item.collapsed {
+        display: none !important;
+    }
 }
 
 /* Animação suave de itens */
@@ -101,16 +111,10 @@
 body.folded #adminmenu .menu-group-header {
     display: none !important;
 }
-body.folded #adminmenu .menu-group-item.collapsed {
-    display: list-item !important;
-}
 
 @media only screen and (min-width: 783px) and (max-width: 960px) {
     body.auto-fold #adminmenu .menu-group-header {
         display: none !important;
-    }
-    body.auto-fold #adminmenu .menu-group-item.collapsed {
-        display: list-item !important;
     }
 }
 

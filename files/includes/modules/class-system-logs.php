@@ -31,6 +31,8 @@ class WPAT_System_Logs {
     // Backoff quando o dbDelta falha: sem isto, um banco que recusa o CREATE TABLE
     // faria o dbDelta rodar em TODO request.
     const INSTALL_BACKOFF   = 'wpat_logs_install_failed';
+    // Expurgo oportunista (além do cron diário, que depende de visitas): no máximo 1×/hora.
+    const PURGE_THROTTLE    = 'wpat_logs_purge_throttle';
 
     const PER_PAGE     = 50;
     const EXPORT_CAP   = 50000;
@@ -41,6 +43,9 @@ class WPAT_System_Logs {
     const MAX_CONTEXT_BYTES      = 262144;  // 256 KB de JSON por registro
     const MAX_ERRORS_PER_REQUEST = 50;      // erros DISTINTOS por request (o resto é descartado)
     const DEDUPE_WINDOW          = 86400;   // 24h — literal porque DAY_IN_SECONDS pode não existir no harness
+    const LOGIN_FAIL_WINDOW      = 3600;    // falhas de login do mesmo usuário + IP em 1h viram uma linha com contagem
+    const PURGE_CHUNK            = 5000;    // ids por DELETE no corte por max_rows
+    const PURGE_BUDGET           = 10;      // segundos de corte por execução (o resto fica para a próxima)
 
     const TYPES  = ['activity', 'email', 'error'];
     const LEVELS = ['info', 'notice', 'warning', 'error', 'critical'];
@@ -62,6 +67,7 @@ class WPAT_System_Logs {
     private static $seen = [];                // dedupe por request: "acao:objeto" => true
     private static $watched_options = null;   // option => 'core'|'wpat' (lookup O(1))
     private static $post_type_skip_cache = [];
+    private static $purge_checked = false;    // expurgo oportunista já avaliado neste request
 
     /** Pilha de e-mails em andamento (wp_mail pode ser chamado dentro de wp_mail). */
     private $mail_stack = [];
@@ -345,8 +351,10 @@ class WPAT_System_Logs {
             // Erros usam a última ocorrência: um erro que ainda acontece não pode sumir
             // só porque apareceu pela primeira vez há muito tempo.
             // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- expurgo da tabela própria de logs do plugin, sem API do WP; o nome da tabela vem de $wpdb->prefix + constante (o placeholder %i exige WP 6.2+).
+            // Falhas de login agrupadas também têm last_seen (as demais atividades e
+            // e-mails têm NULL e caem no created_at).
             $wpdb->query($wpdb->prepare(
-                "DELETE FROM {$t} WHERE (type <> 'error' AND created_at < %s) OR (type = 'error' AND COALESCE(last_seen, created_at) < %s)",
+                "DELETE FROM {$t} WHERE (type <> 'error' AND COALESCE(last_seen, created_at) < %s) OR (type = 'error' AND COALESCE(last_seen, created_at) < %s)",
                 $cutoff,
                 $cutoff
             ));
@@ -355,7 +363,17 @@ class WPAT_System_Logs {
                 (int) $settings['max_rows']
             ));
             if ($threshold > 0) {
-                $wpdb->query($wpdb->prepare("DELETE FROM {$t} WHERE id <= %d", $threshold));
+                // Em faixas de id: baixar o limite de 1 milhão para mil apagaria tudo
+                // num DELETE só (lock longo, timeout). Sem LIMIT no DELETE por causa do SQLite.
+                $low      = (int) $wpdb->get_var("SELECT MIN(id) FROM {$t}");
+                $deadline = microtime(true) + self::PURGE_BUDGET;
+                while ($low > 0 && $low <= $threshold && microtime(true) < $deadline) {
+                    $high = min($threshold, $low + self::PURGE_CHUNK - 1);
+                    if ($wpdb->query($wpdb->prepare("DELETE FROM {$t} WHERE id >= %d AND id <= %d", $low, $high)) === false) {
+                        break;
+                    }
+                    $low = $high + 1;
+                }
             }
             // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
             self::db_state_restore($state);
@@ -374,6 +392,7 @@ class WPAT_System_Logs {
         delete_option(self::OPTION);
         delete_option(self::DB_VERSION_OPTION);
         delete_transient(self::INSTALL_BACKOFF);
+        delete_transient(self::PURGE_THROTTLE);
         wp_clear_scheduled_hook(self::CRON_HOOK);
     }
 
@@ -452,11 +471,36 @@ class WPAT_System_Logs {
                     $row[$key] = $value;
                 }
             }
-            return self::insert_row($row);
+            $id = self::insert_row($row);
+            if ($id) {
+                self::maybe_opportunistic_purge();
+            }
+            return $id;
         } catch (\Throwable $e) {
             return 0;
         } finally {
             self::$writing = false;
+        }
+    }
+
+    /**
+     * O cron diário só roda com visitas e um ataque de força bruta grava milhares de
+     * linhas por hora: quem grava também dispara o expurgo, no máximo 1×/hora, no fim
+     * do request (não atrasa o hook que está sendo registrado).
+     */
+    private static function maybe_opportunistic_purge() {
+        if (self::$purge_checked || !function_exists('get_transient')) {
+            return;
+        }
+        self::$purge_checked = true;
+        if (get_transient(self::PURGE_THROTTLE)) {
+            return;
+        }
+        set_transient(self::PURGE_THROTTLE, 1, 3600);
+        if (function_exists('did_action') && did_action('shutdown')) {
+            self::purge();
+        } elseif (function_exists('add_action')) {
+            add_action('shutdown', [__CLASS__, 'purge'], 99);
         }
     }
 
@@ -1048,21 +1092,23 @@ class WPAT_System_Logs {
         if ($component === '') {
             return '';
         }
+        // Rótulo calculado na exibição (o valor gravado é a chave): pode traduzir.
+        // function_exists: função pública que o harness de teste chama sem WordPress.
         $fixed = [
-            'core'       => 'WordPress (core)',
-            'snippet'    => 'Snippet (WP Admin Toolkit)',
+            'core'       => function_exists('__') ? __('WordPress (core)', 'wp-admin-toolkit') : 'WordPress (core)',
+            'snippet'    => function_exists('__') ? __('Snippet (WP Admin Toolkit)', 'wp-admin-toolkit') : 'Snippet (WP Admin Toolkit)',
             'wp-content' => 'wp-content',
-            'outro'      => 'Outro',
+            'outro'      => function_exists('__') ? __('Outro', 'wp-admin-toolkit') : 'Outro',
         ];
         if (isset($fixed[$component])) {
             return $fixed[$component];
         }
         $parts = explode(':', $component, 2);
         $kinds = [
-            'plugin'    => 'Plugin',
-            'mu-plugin' => 'MU-plugin',
-            'theme'     => 'Tema',
-            'drop-in'   => 'Drop-in',
+            'plugin'    => function_exists('__') ? __('Plugin', 'wp-admin-toolkit') : 'Plugin',
+            'mu-plugin' => function_exists('__') ? __('MU-plugin', 'wp-admin-toolkit') : 'MU-plugin',
+            'theme'     => function_exists('__') ? __('Tema', 'wp-admin-toolkit') : 'Tema',
+            'drop-in'   => function_exists('__') ? __('Drop-in', 'wp-admin-toolkit') : 'Drop-in',
         ];
         if (count($parts) === 2 && isset($kinds[$parts[0]])) {
             return $kinds[$parts[0]] . ': ' . $parts[1];
@@ -1189,6 +1235,13 @@ class WPAT_System_Logs {
                     $target = get_user_by('email', $username);
                 }
             }
+            // Força bruta: cada tentativa virava uma linha. Mesmo usuário + IP dentro
+            // da janela soma 'count' e atualiza last_seen, como os erros PHP.
+            $hash = md5('login_failed|' . strtolower($username) . '|' . self::current_ip());
+            if (self::bump_login_failed($hash, $username)) {
+                return;
+            }
+            $now = gmdate('Y-m-d H:i:s');
             self::write(
                 'activity',
                 'login_failed',
@@ -1200,9 +1253,42 @@ class WPAT_System_Logs {
                 ],
                 'warning',
                 'user',
-                $target ? $target->ID : 0
+                $target ? $target->ID : 0,
+                null,
+                ['hash' => $hash, 'count' => 1, 'last_seen' => $now]
             );
         });
+    }
+
+    /** Soma uma tentativa à linha recente do mesmo usuário + IP. false = não havia (grava nova). */
+    private static function bump_login_failed($hash, $username) {
+        if (self::$writing || !self::table_ready()) {
+            return false;
+        }
+        global $wpdb;
+        $t     = self::table_name();
+        $state = self::db_state_save();
+        try {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabela própria de logs do plugin, sem API do WP; o nome da tabela vem de $wpdb->prefix + constante (o placeholder %i exige WP 6.2+).
+            $row = $wpdb->get_row($wpdb->prepare(
+                "SELECT id, `count` FROM {$t} WHERE hash = %s AND type = 'activity' AND action = 'login_failed' AND COALESCE(last_seen, created_at) >= %s ORDER BY id DESC LIMIT 1",
+                $hash,
+                gmdate('Y-m-d H:i:s', time() - self::LOGIN_FAIL_WINDOW)
+            ));
+        } finally {
+            self::db_state_restore($state);
+        }
+        if (!$row) {
+            return false;
+        }
+        $count = (int) $row->count + 1;
+        self::update_row((int) $row->id, [
+            'count'     => $count,
+            'last_seen' => gmdate('Y-m-d H:i:s'),
+            // Texto gravado sem tradução, como as demais mensagens do log.
+            'message'   => self::clean_text(sprintf('Falha de login para "%s" (%d tentativas)', $username, $count), self::MAX_MESSAGE_CHARS),
+        ]);
+        return true;
     }
 
     public function on_retrieve_password($user_login) {
@@ -2467,6 +2553,7 @@ class WPAT_System_Logs {
                 'confirmClear'   => __('Apagar TODOS os registros de "%s"? Esta ação não pode ser desfeita.', 'wp-admin-toolkit'),
                 'cleared'        => __('Registros apagados.', 'wp-admin-toolkit'),
                 'exportStarted'  => __('Exportação iniciada — o download começa em instantes.', 'wp-admin-toolkit'),
+                'exportEmpty'    => __('Nada para exportar com os filtros atuais.', 'wp-admin-toolkit'),
                 'saving'         => __('Salvando...', 'wp-admin-toolkit'),
                 'saved'          => __('Salvo!', 'wp-admin-toolkit'),
                 'saveError'      => __('Erro ao salvar', 'wp-admin-toolkit'),
@@ -2892,12 +2979,18 @@ class WPAT_System_Logs {
             $pages    = max(1, (int) ceil($total / self::PER_PAGE));
             $page     = min($f['page'], $pages);
             $offset   = ($page - 1) * self::PER_PAGE;
+            $columns  = self::list_columns($type);
             $rows     = $wpdb->get_results($wpdb->prepare(
-                "SELECT * FROM {$t} WHERE {$where} ORDER BY {$order} LIMIT %d OFFSET %d",
+                "SELECT {$columns} FROM {$t} WHERE {$where} ORDER BY {$order} LIMIT %d OFFSET %d",
                 array_merge($params, [self::PER_PAGE, $offset])
             ));
             // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
             $rows = is_array($rows) ? $rows : [];
+            if ($type === 'email') {
+                foreach ($rows as $row) {
+                    $row->context = self::email_list_context($row);
+                }
+            }
             self::prime_caches($rows);
 
             $out = [];
@@ -2949,6 +3042,46 @@ class WPAT_System_Logs {
         wp_send_json_success($response);
     }
 
+    /**
+     * Colunas da listagem (constantes, nunca vindas do request). E-mail: o contexto
+     * guarda o corpo (até 100 KB × 50 linhas) — a tabela só precisa de 'status',
+     * 'to' (no começo do JSON) e '_actor' (no fim), então vêm só as pontas.
+     * SUBSTR com início negativo funciona no MySQL e no SQLite.
+     */
+    private static function list_columns($type) {
+        $base = 'id, created_at, type, level, action, object_type, object_id, user_id, user_login, user_role, ip, message, hash, `count`, last_seen';
+        if ($type === 'email') {
+            return $base . ', NULL AS context, SUBSTR(context, 1, 4096) AS ctx_head, SUBSTR(context, -200) AS ctx_tail';
+        }
+        return $base . ', context';
+    }
+
+    /** Reconstrói, das pontas do JSON, o contexto mínimo que a listagem de e-mails usa. */
+    private static function email_list_context($row) {
+        $head = isset($row->ctx_head) ? (string) $row->ctx_head : '';
+        $tail = isset($row->ctx_tail) ? (string) $row->ctx_tail : '';
+        $full = json_decode($head, true);
+        if (is_array($full)) {
+            unset($full['body']); // coube inteiro nos 4 KB
+            return (string) wp_json_encode($full);
+        }
+        $ctx = [];
+        if (preg_match('/"status":"([a-z_]+)"/', $head, $m)) {
+            $ctx['status'] = $m[1];
+        }
+        // "to" é uma lista de strings JSON: casa até o "]" que fecha fora de aspas.
+        if (preg_match('/"to":(\[(?:[^\[\]"]|"(?:[^"\\\\]|\\\\.)*")*\])/', $head, $m)) {
+            $to = json_decode($m[1], true);
+            if (is_array($to)) {
+                $ctx['to'] = $to;
+            }
+        }
+        if (preg_match('/"_actor":"(system|guest)"/', $tail, $m)) {
+            $ctx['_actor'] = $m[1];
+        }
+        return $ctx ? (string) wp_json_encode($ctx) : null;
+    }
+
     public function ajax_get_entry() {
         $this->verify_ajax();
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verificado em verify_ajax() na linha anterior.
@@ -2994,17 +3127,50 @@ class WPAT_System_Logs {
 
     private static function csv_columns($type) {
         if ($type === 'email') {
-            return ['Data', 'Status', 'Destinatário', 'Assunto', 'Remetente', 'Erro', 'Cabeçalhos', 'Anexos', 'Usuário', 'IP'];
+            return [
+                __('Data', 'wp-admin-toolkit'),
+                __('Status', 'wp-admin-toolkit'),
+                __('Destinatário', 'wp-admin-toolkit'),
+                __('Assunto', 'wp-admin-toolkit'),
+                __('Remetente', 'wp-admin-toolkit'),
+                __('Erro', 'wp-admin-toolkit'),
+                __('Cabeçalhos', 'wp-admin-toolkit'),
+                __('Anexos', 'wp-admin-toolkit'),
+                __('Usuário', 'wp-admin-toolkit'),
+                __('IP', 'wp-admin-toolkit'),
+            ];
         }
         if ($type === 'error') {
-            return ['Última ocorrência', 'Primeira ocorrência', 'Nível', 'Tipo', 'Mensagem', 'Arquivo', 'Linha', 'Componente', 'Contagem', 'URL'];
+            return [
+                __('Última ocorrência', 'wp-admin-toolkit'),
+                __('Primeira ocorrência', 'wp-admin-toolkit'),
+                __('Nível', 'wp-admin-toolkit'),
+                __('Tipo', 'wp-admin-toolkit'),
+                __('Mensagem', 'wp-admin-toolkit'),
+                __('Arquivo', 'wp-admin-toolkit'),
+                __('Linha', 'wp-admin-toolkit'),
+                __('Componente', 'wp-admin-toolkit'),
+                __('Contagem', 'wp-admin-toolkit'),
+                __('URL', 'wp-admin-toolkit'),
+            ];
         }
-        return ['Data', 'Usuário', 'Função', 'IP', 'Ação', 'Nível', 'Objeto', 'ID do objeto', 'Mensagem', 'Contexto'];
+        return [
+            __('Data', 'wp-admin-toolkit'),
+            __('Usuário', 'wp-admin-toolkit'),
+            __('Função', 'wp-admin-toolkit'),
+            __('IP', 'wp-admin-toolkit'),
+            __('Ação', 'wp-admin-toolkit'),
+            __('Nível', 'wp-admin-toolkit'),
+            __('Objeto', 'wp-admin-toolkit'),
+            __('ID do objeto', 'wp-admin-toolkit'),
+            __('Mensagem', 'wp-admin-toolkit'),
+            __('Contexto', 'wp-admin-toolkit'),
+        ];
     }
 
     private static function csv_row($type, $row) {
         $ctx  = self::decode_context($row->context);
-        $user = (int) $row->user_id > 0 ? (string) $row->user_login : ((($ctx['_actor'] ?? '') === 'system') ? 'Sistema' : 'Visitante');
+        $user = self::user_display($row, $ctx);
         if ($type === 'email') {
             return [
                 self::format_date($row->created_at),
@@ -3055,17 +3221,32 @@ class WPAT_System_Logs {
      * CSV com "," numa coluna só. BOM UTF-8 pelo mesmo motivo (acentos).
      */
     public function ajax_export() {
-        $this->verify_ajax(false);
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verificado em verify_ajax(false) na linha anterior; os campos são sanitizados em request_type()/parse_filters().
+        // check=1: pré-checagem por AJAX (JSON) antes do download pelo iframe oculto —
+        // um wp_die 403/400 dentro do iframe passaria em silêncio.
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- só decide o formato da resposta de erro; o nonce é verificado na linha seguinte.
+        $check = !empty($_POST['check']);
+        $this->verify_ajax($check);
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verificado em verify_ajax() na linha anterior; os campos são sanitizados em request_type()/parse_filters().
         $src  = wp_unslash($_POST);
         $type = self::request_type($src);
         if ($type === '' || !self::table_ready()) {
+            if ($check) {
+                wp_send_json_error(['message' => __('Nada para exportar.', 'wp-admin-toolkit')], 400);
+            }
             wp_die(esc_html__('Nada para exportar.', 'wp-admin-toolkit'), '', ['response' => 400]);
         }
         global $wpdb;
         $t = self::table_name();
         $f = self::parse_filters($src);
         list($where, $params) = self::build_where($type, $f);
+
+        if ($check) {
+            $suppress = $wpdb->suppress_errors(true);
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- {$where} vem de build_where() (colunas fixas + placeholders, valores em $params); tabela própria de logs do plugin, sem API do WP.
+            $rows = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$t} WHERE {$where}", $params));
+            $wpdb->suppress_errors($suppress);
+            wp_send_json_success(['rows' => min($rows, self::EXPORT_CAP)]);
+        }
 
         $filename = sprintf('wpat-logs-%s-%s.csv', $type, wp_date('Ymd-His'));
         nocache_headers();

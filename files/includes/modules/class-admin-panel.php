@@ -128,6 +128,13 @@ class WPAT_Admin_Panel {
      * Captura os nós da admin bar para listar na interface
      */
     public function capture_admin_bar_nodes($wp_admin_bar) {
+        // Só captura no admin e para quem administra o site: o primeiro usuário
+        // logado em qualquer página (um assinante no front-end, por exemplo) gravava
+        // uma admin bar reduzida e a lista da settings page ficava sem itens.
+        if (!is_admin() || wp_doing_ajax() || !current_user_can('manage_options')) {
+            return;
+        }
+
         // O snapshot só alimenta a lista da settings page. Escrever o transient a
         // cada pageview (todo admin + todo front-end de user logado) é write inútil
         // no hot path — só (re)captura quando o cache expirou/está ausente.

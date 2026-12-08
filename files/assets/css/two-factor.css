@@ -241,6 +241,12 @@
     display: none;
 }
 
+/* A aba fica fora do .wpat-security (cuja regra igual não alcança aqui) e o
+   .wpat-field-note{display:flex} do admin.css venceria o [hidden] do JS. */
+.wpat-2fa-settings [hidden] {
+    display: none !important;
+}
+
 .wpat-2fa-danger.button {
     color: #b32d2e;
     border-color: #b32d2e;

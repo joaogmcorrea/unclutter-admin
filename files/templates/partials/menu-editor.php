@@ -25,7 +25,7 @@ $apply_to_roles = $menu_options['apply_to_roles'] ?? [];
     <div class="wpat-row">
         <div class="wpat-col-left">
             <h4><?php esc_html_e('Smart Renaming', 'wp-admin-toolkit'); ?></h4>
-            <p><?php esc_html_e('Ative para reorganizar automaticamente o menu em grupos lógicos: LOJA, BLOG, SITE, PLUGINS e CONFIGURAÇÕES. Quando desligado, o editor mostra a lista plana atual do menu e você pode reordenar/renomear/ocultar livremente.', 'wp-admin-toolkit'); ?></p>
+            <p><?php esc_html_e('Ative para reorganizar automaticamente o menu em grupos lógicos: SITE, LOJA, BLOG, PLUGINS e CONFIGURAÇÕES. Quando desligado, o editor mostra a lista plana atual do menu e você pode reordenar/renomear/ocultar livremente.', 'wp-admin-toolkit'); ?></p>
             <p class="menu-editor-mode-note"><?php esc_html_e('Cada modo guarda as suas próprias personalizações (ordem, nomes, ícones, itens ocultos e links): o que você muda num modo não aparece no outro. Na primeira vez que o Smart Renaming é ligado, ele herda os nomes, ícones, ocultos e links do modo plano.', 'wp-admin-toolkit'); ?></p>
         </div>
         <div class="wpat-col-right">

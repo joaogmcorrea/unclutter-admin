@@ -29,7 +29,10 @@ $restrict_access_user_id = (int) ($utilities_options['restrict_access_user_id'] 
 $current_user = wp_get_current_user();
 if ($restrict_access_user_id) {
     $saved_user = get_user_by('id', $restrict_access_user_id);
-    $saved_user_label = $saved_user ? sprintf('%s (#%d)', $saved_user->user_login, $restrict_access_user_id) : sprintf('Usuário #%d (não encontrado)', $restrict_access_user_id);
+    $saved_user_label = $saved_user
+        ? sprintf('%s (#%d)', $saved_user->user_login, $restrict_access_user_id)
+        /* translators: %d: user ID */
+        : sprintf(__('Usuário #%d (não encontrado)', 'wp-admin-toolkit'), $restrict_access_user_id);
 } else {
     $saved_user_label = '';
 }

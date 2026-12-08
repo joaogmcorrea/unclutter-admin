@@ -38,12 +38,46 @@
     // ============================================================
     // Auto-save
     // ============================================================
-    var lastChangeAt = 0;
     var saveTimer = null;
     var rescanTimer = null;
+    // Mudança ainda não enviada ao servidor / saves em voo. O lote e a recontagem
+    // esperam os dois zerarem: um atraso fixo não cobre debounce + rede lenta.
+    var saveDirty = false;
+    var savesInFlight = 0;
+    var SAVE_WAIT_MAX = 10000; // não esperar para sempre se um save nunca disparar
+
+    function isSaveRequest(settings) {
+        return settings && typeof settings.data === 'string' && settings.data.indexOf('action=wpat_save_settings') !== -1;
+    }
+    // O save é do admin.js; acompanhamos pelos eventos globais do jQuery.
+    $(document).ajaxSend(function (e, xhr, settings) {
+        if (isSaveRequest(settings)) {
+            saveDirty = false; // o form foi serializado agora: a mudança vai junto
+            savesInFlight++;
+        }
+    }).ajaxComplete(function (e, xhr, settings) {
+        if (isSaveRequest(settings)) {
+            savesInFlight = Math.max(0, savesInFlight - 1);
+        }
+    });
+
+    function markDirty() {
+        saveDirty = true;
+    }
+
+    function whenSettingsSaved(callback) {
+        var startedAt = Date.now();
+        (function check() {
+            if ((!saveDirty && savesInFlight === 0) || Date.now() - startedAt > SAVE_WAIT_MAX) {
+                callback();
+                return;
+            }
+            setTimeout(check, 150);
+        })();
+    }
 
     function requestSave(delay) {
-        lastChangeAt = Date.now();
+        markDirty();
         clearTimeout(saveTimer);
         saveTimer = setTimeout(function () {
             $bridge.trigger('change');
@@ -55,10 +89,12 @@
     function scheduleRescan() {
         clearTimeout(rescanTimer);
         rescanTimer = setTimeout(function () {
-            if (!run) {
-                scan();
-            }
-        }, 2000);
+            whenSettingsSaved(function () {
+                if (!run) {
+                    scan();
+                }
+            });
+        }, 600);
     }
 
     $form.on('input', 'input[type="range"]', function () {
@@ -90,13 +126,13 @@
         requestSave(0);
     });
 
-    // Checkboxes já são salvos pelo admin.js; aqui só marcamos o momento da mudança
+    // Checkboxes já são salvos pelo admin.js; aqui só marcamos a mudança pendente
     // (o lote espera o save assentar) e mostramos/ocultamos o campo de dimensão.
     $form.on('change', 'input[type="checkbox"]', function () {
         if (this.id === 'wpat-images-save-bridge') {
             return;
         }
-        lastChangeAt = Date.now();
+        markDirty();
         scheduleRescan();
     });
     $('#wpat_img_resize_enabled').on('change', function () {
@@ -128,8 +164,11 @@
         return v.toLocaleString('pt-BR', { maximumFractionDigits: i ? 1 : 0 }) + ' ' + units[i];
     }
 
-    function fmtTime(t) {
-        var d = new Date((Number(t) || 0) * 1000);
+    // O servidor manda 'when' já no fuso do site (igual às linhas renderizadas no PHP);
+    // o fuso do navegador fica só de reserva.
+    function fmtTime(e) {
+        if (e.when) { return String(e.when); }
+        var d = new Date((Number(e.t) || 0) * 1000);
         function p(x) { return (x < 10 ? '0' : '') + x; }
         return p(d.getDate()) + '/' + p(d.getMonth() + 1) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
     }
@@ -172,7 +211,7 @@
         for (var i = entries.length - 1; i >= 0; i--) {
             var e = entries[i];
             var $tr = $('<tr>');
-            $('<td class="nowrap">').text(fmtTime(e.t)).appendTo($tr);
+            $('<td class="nowrap">').text(fmtTime(e)).appendTo($tr);
             $('<td class="file">').attr('title', e.file || '').text(e.file ? basename(e.file) : '—').appendTo($tr);
             $('<td>').text(e.format ? String(e.format).toUpperCase() : '—').appendTo($tr);
             $('<td class="num">').text(e.before ? fmtBytes(e.before) : '—').appendTo($tr);
@@ -193,6 +232,10 @@
             if (r && r.success) {
                 renderCounts(r.data.counts);
                 renderStats(r.data.stats);
+                // Rodada "Re-otimizar tudo" interrompida (fica salva no servidor).
+                if (!run && r.data.forceSince && !$status.text()) {
+                    setStatus(S.forceResume);
+                }
             }
         });
     }
@@ -200,7 +243,7 @@
     // ============================================================
     // Lote
     // ============================================================
-    var run = null; // { mode, since, done, total, paused, cancelled, inFlight, lastIds, repeats }
+    var run = null; // { mode, since, cursor, done, total, paused, cancelled, inFlight, lastIds, repeats }
 
     function setRunning(isRunning) {
         $app.find('[data-img-action="optimize"], [data-img-action="force"], [data-img-action="remove"]').prop('disabled', isRunning);
@@ -221,16 +264,17 @@
         if (mode === 'remove' && !window.confirm(S.confirmRemove)) { return; }
         if (mode === 'force' && !window.confirm(S.confirmForce)) { return; }
 
-        run = { mode: mode, since: 0, done: 0, total: null, paused: false, cancelled: false, inFlight: false, lastIds: '', repeats: 0 };
+        run = { mode: mode, since: 0, cursor: 0, done: 0, total: null, paused: false, cancelled: false, inFlight: false, lastIds: '', repeats: 0 };
         setRunning(true);
         $barFill.css('width', '0%');
         $progressText.text('');
         setStatus(mode === 'remove' ? S.removing : S.optimizing);
 
-        // Dá tempo do auto-save (debounce de 500 ms no admin.js) gravar uma mudança
-        // recente de configuração antes de o servidor ler as opções.
-        var wait = Math.max(0, 1300 - (Date.now() - lastChangeAt));
-        setTimeout(step, wait);
+        // Espera o auto-save gravar uma mudança recente de configuração antes de o
+        // servidor ler as opções.
+        whenSettingsSaved(function () {
+            if (run) { step(); }
+        });
     }
 
     function step() {
@@ -240,7 +284,7 @@
 
         var isRemove = run.mode === 'remove';
         var action = isRemove ? 'wpat_images_remove_all' : 'wpat_images_process_batch';
-        var data = isRemove ? {} : { force: run.mode === 'force' ? 1 : 0, since: run.since || 0 };
+        var data = isRemove ? {} : { force: run.mode === 'force' ? 1 : 0, since: run.since || 0, cursor: run.cursor || 0 };
 
         run.inFlight = true;
         ajax(action, data).done(function (r) {
@@ -250,6 +294,7 @@
             }
             var d = r.data;
             if (d.since) { run.since = d.since; }
+            if (d.cursor !== undefined) { run.cursor = Number(d.cursor) || 0; }
 
             var processed = d.processed || [];
             run.done += processed.length;
@@ -269,10 +314,11 @@
             }
 
             // Guarda contra laço: o mesmo conjunto de IDs 3 vezes seguidas = não avança.
-            // (Anexo grande que fica "pendente" por tempo também repete, mas progride
-            // a cada chamada; 3 repetições dão margem para isso.)
+            // Anexo grande que volta "pendente" por tempo repete o ID, mas o servidor
+            // avisa que codificou algo ('progress') — isso não conta como repetição.
             var ids = processed.map(function (p) { return p.id; }).join(',');
-            run.repeats = (ids === run.lastIds) ? run.repeats + 1 : 0;
+            var progressed = processed.some(function (p) { return !!p.progress; });
+            run.repeats = (ids === run.lastIds && !progressed) ? run.repeats + 1 : 0;
             run.lastIds = ids;
             if (run.repeats >= 3) {
                 return fail(S.stuck);
@@ -312,6 +358,9 @@
         } else if (action === 'pause' && run) {
             if (run.paused) {
                 run.paused = false;
+                // "Continuar" depois de um aviso de travamento: nova chance completa.
+                run.repeats = 0;
+                run.lastIds = '';
                 $pauseBtn.text(S.pause || 'Pausar');
                 setStatus(run.mode === 'remove' ? S.removing : S.optimizing);
                 step();

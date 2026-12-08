@@ -32,7 +32,8 @@ if (!defined('ABSPATH')) {
         <!-- Header -->
         <div class="wpat-header">
             <div class="wpat-header-title">
-                <h2><?php echo esc_html($tabs[$current_tab]['title']); ?></h2>
+                <?php // O Core já valida ?tab= contra $tabs; o ?? é só defesa se o template for incluído por outro caminho. ?>
+                <h2><?php echo esc_html($tabs[$current_tab]['title'] ?? ''); ?></h2>
             </div>
         </div>
 

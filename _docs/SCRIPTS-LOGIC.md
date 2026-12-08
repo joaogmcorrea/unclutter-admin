@@ -201,7 +201,8 @@ window.wpatSnippetEditor = { settings: { php, css, js } | null }  // edit screen
   - downloads (`wpat_export_snippets`, `wpat_logs_export`): `wp_die` 403;
   - telas nativas do CPT (`load-post.php`, `load-post-new.php`, `load-edit.php`, `load-revision.php`) → `WPAT_Snippets::guard_native_screens()` (`wp_die` 403) e, de novo, no `save_metaboxes`.
 - ⚠️ cada endpoint rechecа a regra, porque o nonce vale 12–24h e um admin restringido com a página aberta continuaria salvando (até removendo a própria restrição).
-- `restrict_access_user_id` é capturado no save quando "apenas usuário atual" está ON; com ele OFF o id anterior é preservado.
+- `restrict_access_user_id` é capturado no save quando "apenas usuário atual" está ON; com ele OFF o id anterior é preservado. Usuário salvo que não existe mais → libera (senão ninguém entraria).
+- O save recusa (mensagem no toast) roles que incluem a do próprio usuário (ele se trancaria fora) e "Ocultar Admin Notices" ligado sem nenhuma role (lista vazia = todas).
 
 ### Endpoint genérico `wpat_save_settings`
 - Checa nonce `wpat_nonce` + `manage_options` + restrição. `module` ∈ {`admin_panel`, `utilities`, `images`}; `menu_editor` → erro "Use o endpoint dedicado"; outro → "Módulo inválido.".
@@ -223,14 +224,14 @@ window.wpatSnippetEditor = { settings: { php, css, js } | null }  // edit screen
 | `admin_body_class` | 10 | sempre (devolve intacto se OFF) | Adiciona `wpat-custom-ui-active` |
 | `admin_head` + `wp_head` | 10 | `admin_bar_logo` | `<style id="wpat-admin-bar-logo">`: logo da admin bar = imagem (`full`), esconde o submenu do logo |
 | `admin_bar_menu` | 999 | sempre | Nós de 1º nível com título → transient `wpat_admin_bar_nodes` (1h), só se ausente |
-| `admin_bar_menu` | 9999 | sempre (sai se lista vazia) | Remove `admin_bar_items` para quem tem role em `admin_bar_roles` (`guest` = visitante deslogado) |
+| `admin_bar_menu` | 9999 | sempre (sai se lista vazia; o snapshot `wpat_admin_bar_nodes` só é gravado no admin, fora de AJAX, por admin) | Remove `admin_bar_items` para quem tem role em `admin_bar_roles` (`guest` = visitante deslogado) |
 
 ### Contrato — `wpat_admin_panel`
 ```php
 [
     'custom_interface_enabled' => bool,
     'admin_bar_logo'           => int,      // attachment ID (0 = sem logo)
-    'admin_bar_items'          => string[], // ids de nós da admin bar a ocultar
+    'admin_bar_items'          => string[], // ids de nós da admin bar a ocultar (o save só troca a lista se o form mandou admin_bar_items_loaded = a lista carregou; id salvo fora do snapshot aparece marcado)
     'admin_bar_roles'          => string[], // roles afetadas (vazio = ninguém)
 ]
 ```
@@ -274,6 +275,7 @@ Todos os AJAX: nonce `wpat_nonce` + `manage_options` + `deny_if_no_plugin_access
     'custom_items'   => [ [ 'id' => 'custom_<ts>', 'type' => 'link|separator|label',
                             'title', 'icon', 'url', 'group' ] ],
     'apply_to_roles' => string[],  // vazio = aplica p/ todos; senão só p/ essas roles
+    'known_items'    => string[],  // só Smart: slugs de 1º nível conhecidos (ver auto_grouped_refs)
     'last_modified'  => string,    // current_time('mysql'), conferido após o save
 ]
 ```
@@ -293,7 +295,7 @@ Todos os AJAX: nonce `wpat_nonce` + `manage_options` + `deny_if_no_plugin_access
 
 ### Option auxiliar e transient
 - `wpat_smart_rename_enabled` (bool): modo global. true → `wpat_menu_editor_smart`; false → `wpat_menu_editor`.
-- `wpat_original_menu` (transient, `DAY_IN_SECONDS`): lista de `{type: menu|separator, id, title, badge, title_raw, capability, slug, icon, position, classes, submenu[]}` — `title` em texto puro, `badge` = número do contador (ou `''`). Apagado por save e reset.
+- `wpat_original_menu` (transient, `DAY_IN_SECONDS`): lista de `{type: menu|separator, id, title, badge, title_raw, capability, slug, icon, position, classes, submenu[]}` — `title` em texto puro, `badge` = número do contador (ou `''`). Apagado pelo reset (o save não apaga: ligar o Smart logo depois de um save precisa dele).
 
 ### Captura (`capture_menu`)
 - Só para `manage_options`: o snapshot é global e o menu de um editor faria o save do admin apagar slugs dos grupos.
@@ -306,7 +308,7 @@ Todos os AJAX: nonce `wpat_nonce` + `manage_options` + `deny_if_no_plugin_access
 - Sai se `enabled` vazio ou se `apply_to_roles` não casa com o usuário.
 - Ordem: 1 ocultar → 2 renomear (mantém os badges do título original) → 3 ícones → 4 custom items → 5 reordenar (Smart → `apply_group_structure`; flat com `menu_order` → `apply_flat_order`) → 6 `final_menu_order` para os filtros do core.
 - **Flat:** refs salvas primeiro, o resto no fim na ordem visual do WP. Separators nativos reinseridos ancorados ao item visível anterior: nunca no início, nunca dois seguidos, nunca no fim. Slug duplicado: só a 1ª ocorrência.
-- **Smart:** grupos na ordem salva; grupo com `hidden_roles` aplicável some inteiro (itens consumidos); `sort_alpha` pelo título limpo; sem separators entre grupos (Sessão 12); item fora de grupo vai pro fim com a classe do grupo virtual `wpat-outros` ("OUTROS", `get_sidebar_groups()` → Core); custom item só com `custom_items[].group` (legado) no fim do grupo.
+- **Smart:** grupos na ordem salva; grupo com `hidden_roles` aplicável some inteiro (itens consumidos); `sort_alpha` pelo título limpo sem acento (`remove_accents`, igual ao `localeCompare` do editor); item novo (fora dos grupos e de `known_items`) entra no fim do grupo padrão (`auto_grouped_refs`, mesmo se o grupo está oculto p/ o usuário; grupo padrão inexistente → OUTROS) com o rótulo da estrutura se não tem renome (`auto_renames`, também no editor); sem separators entre grupos (Sessão 12); item fora de grupo vai pro fim com a classe do grupo virtual `wpat-outros` ("OUTROS", `get_sidebar_groups()` → Core); custom item só com `custom_items[].group` (legado) no fim do grupo.
 - ⚠️ cada item agrupado ganha a classe `wpat-group-<id>` em `$menu[4]` (`class` do `<li>`): o `admin-menu-groups.js` monta headers por ela, porque casar pelo href puxava itens de outro grupo (Sessão 25).
 - **Custom items:** posição = maior inteira + 1 (cast `int`); cap `read`; separator/label fora do `$menu`; rename/ícone/ocultar chaveados pelo id aplicados aqui; link externo → slug `wpat-ext-<id>` (página oculta que redireciona no `load-<hook>`); interno → URL + `wpat_link=<id>` (slug nunca igual a um nativo; slug de página vira `admin.php?page=`).
 
@@ -314,11 +316,14 @@ Todos os AJAX: nonce `wpat_nonce` + `manage_options` + `deny_if_no_plugin_access
 - Recebe um JSON único em `menu_data` (`stripslashes` + `json_decode`); cada chave tem sanitizador próprio.
 - `reconcile_custom_items_with_groups()`: o grupo cujo `items[]` contém o id vira `custom_items[].group`; ids no formato `custom_<10+ dígitos | 13 hex>` sem custom item correspondente saem de `groups` e `menu_order`.
 - Grava na option do modo atual e confere `last_modified`; divergência → erro "Falha ao verificar salvamento".
+- Smart: `known_items` = slugs de 1º nível que o editor carregou (campo `known_items` do JS; cliente antigo → snapshot; sem nenhum → mantém o anterior). O que ficou fora dos grupos foi escolha do usuário.
+- O editor devolve ao grupo os refs que não mostrou (item escondido por CSS de plugin, plugin desativado): `unrenderedRefs` no `admin.js`. Sem isso o save os tirava do grupo.
 
 ### Smart Renaming
 - Ligar (`enable_smart_mode()`): se `wpat_menu_editor_smart` tem estrutura, reusa e garante `enabled = 1` (`preserved: true`); senão gera com `build_smart_rename_options()`. Option Smart inexistente (1ª ativação) → herda do plano renomes, ocultos, ícones, custom items (sem grupo) e `apply_to_roles`.
-- Estrutura padrão: `loja` (só com WooCommerce; + todo item de loja: slug `wc-*`/`woocommerce*`/produto/pedido/cupom ou cap de loja), `blog`, `site`, `plugins` (o resto não-core), `configuracoes`; item num grupo não entra em outro. Personalizações já salvas vencem as automáticas.
-- Match dos itens: exato, depois por `page=` (com `path=` opcional para `wc-admin`); nunca `strpos` solto, porque `edit.php` casava com `edit.php?post_type=wp_template` (Sessão 4).
+- Estrutura padrão, nesta ordem: `site` (+ CPTs de plugin/tema), `loja` (só com WooCommerce; + todo item de loja: slug `wc-*`/`woocommerce*`/produto/pedido/cupom ou cap de loja), `blog`, `plugins` (o resto não-core), `configuracoes`; item num grupo não entra em outro; ordem dos itens = lista fixa (sem `sort_alpha`). Personalizações já salvas vencem as automáticas.
+- Match dos itens (`match_menu_slug`): exato, depois por `page=` com mesmo `tab=` e `path=` contido; nunca `strpos` solto, porque `edit.php` casava com `edit.php?post_type=wp_template` (Sessão 4). Slug só de submenu (Pedidos, Clientes… do Woo) ganha só o renome `pai::sub`; `extra_renames` (`profile.php` → Perfil) vale mesmo fora do snapshot.
+- Grava `known_items`. `upgrade_smart_option()` (1× no `capture_menu` do admin, option sem `known_items`): renome de submenu sem pai vira `pai::sub`, esses slugs saem dos grupos, `known_items` = menu atual.
 - ⚠️ grava a option antes do flag: falha no meio deixa o modo flat intacto.
 - Desligar: só o flag; as duas options ficam. Regenerar do zero = "Restaurar" (reset) e ligar de novo.
 
@@ -481,7 +486,7 @@ WPAT_Snippets::OUTPUT_PRIORITY      = 99   // head/footer de CSS/JS
 | `everywhere` | sempre | sempre (exceto AJAX e cron) |
 | `admin` | `is_admin()` | `is_admin()` (exceto AJAX e cron) |
 | `frontend` | `!is_admin() && !wp_doing_ajax() && !wp_doing_cron()` | `!is_admin()` (exceto AJAX e cron) |
-| `single-use` | `is_admin()` e `_wpat_executed` vazio | tratado como `everywhere` |
+| `single-use` | tela do admin aberta por `manage_options`, fora de AJAX/cron, e `_wpat_executed` vazio | tratado como `everywhere` |
 
 ### Impressão de CSS/JS
 - CSS: `<style id="wpat-snippet-<id>-css">` em `wp_head`/`admin_head` @99 (depois do `wp_print_styles`, ganha na cascata).
@@ -506,7 +511,9 @@ WPAT_Snippets::OUTPUT_PRIORITY      = 99   // head/footer de CSS/JS
 - ⚠️ sentinel na instância, nunca em transient, porque transient global culpava snippet saudável a partir de fatal de request concorrente e gravava no banco a cada request.
 
 ### Safe mode
-- `WPAT_SAFE_MODE` true no `wp-config.php` (sem checar capability) ou `?wpat_safe_mode=1` só para `manage_options`.
+- `WPAT_SAFE_MODE` true no `wp-config.php` (sem checar capability) ou `?wpat_safe_mode=1` só para `manage_options`: grava `wpat_safe_mode_<uid>` (15 min), que vale para os requests seguintes do usuário (AJAX da lista inclusive); `=0` sai. Aviso em toda tela admin com o link de sair.
+- Avisos do módulo (crash, sintaxe, safe mode) registrados no `admin_init` @`PHP_INT_MAX` com a classe `wpat-notice`, que o "Ocultar Admin Notices" poupa.
+- ⚠️ gravações do post do snippet passam por `without_kses()`: sem `unfiltered_html` (visitante, cron, `DISALLOW_UNFILTERED_HTML`) o kses trocava `->` por `-&gt;` e destruía o código.
 - Desliga PHP, CSS e JS; a lista mostra banner.
 - ⚠️ a query string exige `manage_options`, porque um visitante não pode desligar snippets que implementam bloqueios/redirects.
 
@@ -532,7 +539,7 @@ WPAT_Snippets::OUTPUT_PRIORITY      = 99   // head/footer de CSS/JS
 ### AJAX da lista
 - Nonce `wpat_nonce` (`wpatAdmin.nonce`). `verify_request()` = nonce + `manage_options` + Restringir Acesso → JSON 403. Export usa `wp_die` 403 (é download).
 - `wpat_delete_snippet` (`id`): `wp_delete_post(force)`.
-- `wpat_toggle_snippet` (`id`): `publish` ↔ `draft`; ao publicar apaga `_wpat_last_error` e `_wpat_executed`.
+- `wpat_toggle_snippet` (`id`, `active=1|0`): aplica o estado pedido (sem `active`, inverte); já no estado pedido → nada; ao publicar apaga `_wpat_last_error` e `_wpat_executed`.
 - `wpat_bulk_snippets` (`bulk_action` = `activate|deactivate|delete`, `ids[]`): activate também limpa erro e executed.
 
 ### Import/Export JSON
@@ -819,7 +826,9 @@ KEY type_created (type, created_at), KEY user_id (user_id), KEY hash (hash)
 - ⚠️ `on_app_password_failed` não conta dentro do `authenticate` (`$auth_depth`), porque ali o `wp_login_failed` já conta (contaria 2×).
 
 ### IP do visitante
-- `get_client_ip()`: `REMOTE_ADDR` por padrão; cabeçalho (`CF-Connecting-IP`, `X-Forwarded-For`, `X-Real-IP`) só se o admin escolheu, sempre validado com `filter_var`; sem valor válido cai no `REMOTE_ADDR`.
+- `get_client_ip()`: `REMOTE_ADDR` por padrão; cabeçalho (`CF-Connecting-IP`, `X-Forwarded-For`, `X-Real-IP`) só se o admin escolheu, sempre validado com `filter_var`; sem valor válido cai no `REMOTE_ADDR`. `X-Forwarded-For` (`pick_forwarded_ip`): último IP público da direita (cada proxy acrescenta à direita; o começo é do cliente), pulando saltos privados.
+- `mask_login_errors` também mascara o "esqueci a senha": conta inexistente recebe o mesmo redirect do sucesso (`lostpassword_errors`, só no wp-login.php) e a confirmação diz "se a conta existir".
+- Integridade: `issue_keys` (até `INTEGRITY_KEYS_CAP`) = já alertados; "novo" sai da lista completa; verificação parcial une com as chaves anteriores.
 - ⚠️ nunca confiar em cabeçalho por padrão, porque qualquer cliente pode enviar `X-Forwarded-For`.
 
 ### Erros de login mascarados
@@ -931,7 +940,7 @@ KEY type_created (type, created_at), KEY user_id (user_id), KEY hash (hash)
 - Expira em `remember_device_days`; trocar a senha ou "Esquecer dispositivos" apaga todos.
 
 ### XML-RPC
-- `xmlrpc_policy = block_password`: login por SENHA DA CONTA é recusado para quem tem 2FA (o XML-RPC não pede código). Senhas de aplicativo continuam valendo (o `application_password_did_authenticate` dispara antes do @100).
+- `xmlrpc_policy = block_password`: login por SENHA DA CONTA é recusado para quem tem 2FA e para quem deveria ter (`login_requirement()` = `enroll`) (o XML-RPC não pede código). Senhas de aplicativo continuam valendo (o `application_password_did_authenticate` dispara antes do @100).
 
 ### Funções obrigatórias e prazo
 - Usuário de função obrigatória sem 2FA: aviso no admin com os dias restantes (`grace_state`); prazo esgotado → cadastro forçado no próximo login.
@@ -939,7 +948,8 @@ KEY type_created (type, created_at), KEY user_id (user_id), KEY hash (hash)
 
 ### AJAX
 - Nonce `wpat_2fa` (`wpat2FA.nonce`).
-- Próprio usuário (`guard_self()`: nonce + logado + `is_enforcing`): `wpat_2fa_begin_enroll` (reconfigurar exige confirmar posse), `wpat_2fa_confirm_enroll`, `wpat_2fa_disable` (recusado se a função exige 2FA), `wpat_2fa_regenerate_codes`, `wpat_2fa_forget_devices`.
+- Próprio usuário (`guard_self()`: nonce + logado + `is_enforcing`): `wpat_2fa_begin_enroll` (reconfigurar exige confirmar posse), `wpat_2fa_confirm_enroll`, `wpat_2fa_disable` (recusado se a função exige 2FA), `wpat_2fa_regenerate_codes` (exige `verify_owner`: códigos novos passariam no verify de reconfigurar/desativar), `wpat_2fa_forget_devices`.
+- Etapa do código no login: além de 5 tentativas por token, 10 falhas por usuário somando logins travam 15 min (`wpat_2fa_lf_<uid>`, log `2fa_user_locked` + alerta).
 - Admin (`guard_admin()`: nonce + `manage_options` + Restringir Acesso): `wpat_2fa_save_settings`, `wpat_2fa_admin_reset` (`can_admin_reset()`: `edit_user` no alvo e nunca a própria conta).
 - `verify_owner()`: código do app, código de recuperação ou senha; trava `vf|<uid>` e no máximo 5 falhas por 15 min (`wpat_2fa_vf_<uid>`), porque quem roubou a sessão não pode testar códigos à vontade.
 - Cadastro pelo perfil: segredo pendente em `wpat_2fa_pending_<uid>` (15 min).
@@ -1015,6 +1025,7 @@ KEY type_created (type, created_at), KEY user_id (user_id), KEY hash (hash)
 | `wpat_2fa_lt_<sha256>` | 5 min / 15 min | 2FA | Token da etapa de código / cadastro forçado |
 | `wpat_2fa_pending_<uid>` | 15 min | 2FA | Cadastro pendente pelo perfil |
 | `wpat_2fa_vf_<uid>` | 15 min | 2FA | Falhas de `verify_owner` |
+| `wpat_2fa_lf_<uid>` | 15 min | 2FA | Falhas do código no login, por usuário |
 
 - `wpat_executing_snippet` não é mais gravado (o sentinel é a propriedade da instância); a constante e o `delete_transient` do uninstall continuam.
 - ⚠️ todo transient do plugin começa com `wpat_`, porque o uninstall varre `_transient_wpat_%` e `_transient_timeout_wpat_%`.
@@ -1066,7 +1077,7 @@ Nenhuma ação `wp_ajax_nopriv_*`: tudo exige login.
 | `wpat_2fa_begin_enroll` | two-factor | `wpat_2fa` | logado (própria conta) | Novo segredo pendente |
 | `wpat_2fa_confirm_enroll` | two-factor | `wpat_2fa` | logado (própria conta) | Confirma com código e ativa |
 | `wpat_2fa_disable` | two-factor | `wpat_2fa` | logado + `verify_owner` | Desativa (se a função não exige) |
-| `wpat_2fa_regenerate_codes` | two-factor | `wpat_2fa` | logado (própria conta) | Novos códigos de recuperação |
+| `wpat_2fa_regenerate_codes` | two-factor | `wpat_2fa` | logado + `verify_owner` | Novos códigos de recuperação |
 | `wpat_2fa_forget_devices` | two-factor | `wpat_2fa` | logado (própria conta) | Esquece dispositivos lembrados |
 
 - **admin** = `manage_options` + Restringir Acesso (`WPAT_Core::user_can_access_plugin()`); falha → JSON 403 ("Sem acesso ao plugin." na restrição).

@@ -27,8 +27,9 @@ if ( is_wp_error( $all_tags ) ) {
 }
 
 $add_new_url  = admin_url( 'post-new.php?post_type=' . WPAT_Snippets::CPT );
-$is_safe_mode = ( isset( $_GET['wpat_safe_mode'] ) && $_GET['wpat_safe_mode'] === '1' )
-              || ( defined( 'WPAT_SAFE_MODE' ) && WPAT_SAFE_MODE );
+// Mesma regra do engine (constante, ?wpat_safe_mode=1 ou a flag de 15 min do usuário).
+$snippets_module = WPAT_Core::get_instance()->get_module( 'snippets' );
+$is_safe_mode    = $snippets_module ? $snippets_module->is_safe_mode() : WPAT_Snippets::is_safe_mode_constant();
 
 $scope_labels = [
     'everywhere' => __( 'Em todo lugar', 'wp-admin-toolkit' ),
@@ -45,7 +46,7 @@ $type_labels = WPAT_Snippets::get_type_labels();
 
     <?php if ( $is_safe_mode ) : ?>
         <div class="wpat-banner wpat-banner-warning">
-            <?php esc_html_e( '⚠️ Modo seguro ativo. Snippets (PHP, CSS e JS) não estão sendo executados neste request.', 'wp-admin-toolkit' ); ?>
+            <?php echo wp_kses_post( WPAT_Snippets::get_safe_mode_message() ); ?>
         </div>
     <?php endif; ?>
 
@@ -55,7 +56,7 @@ $type_labels = WPAT_Snippets::get_type_labels();
                 <?php esc_html_e( 'Adicione e gerencie snippets de PHP, CSS e JavaScript. Substitui edição manual do functions.php.', 'wp-admin-toolkit' ); ?>
             </p>
         </div>
-        <a href="<?php echo esc_url( $add_new_url ); ?>" class="wpat-button wpat-button-primary">
+        <a href="<?php echo esc_url( $add_new_url ); ?>" class="button button-primary wpat-snippets-add">
             <span class="dashicons dashicons-plus-alt2"></span>
             <?php esc_html_e( 'Adicionar Novo', 'wp-admin-toolkit' ); ?>
         </a>
@@ -193,7 +194,7 @@ $type_labels = WPAT_Snippets::get_type_labels();
                 <option value="export"><?php esc_html_e( 'Exportar selecionados', 'wp-admin-toolkit' ); ?></option>
                 <option value="delete"><?php esc_html_e( 'Deletar selecionados', 'wp-admin-toolkit' ); ?></option>
             </select>
-            <button type="button" class="wpat-button wpat-bulk-apply">
+            <button type="button" class="button wpat-bulk-apply">
                 <?php esc_html_e( 'Aplicar', 'wp-admin-toolkit' ); ?>
             </button>
         </div>
@@ -207,7 +208,7 @@ $type_labels = WPAT_Snippets::get_type_labels();
         </p>
         <form class="wpat-import-form" enctype="multipart/form-data">
             <input type="file" name="snippets_file" accept="application/json,.json" required />
-            <button type="submit" class="wpat-button">
+            <button type="submit" class="button">
                 <?php esc_html_e( 'Importar', 'wp-admin-toolkit' ); ?>
             </button>
         </form>

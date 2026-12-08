@@ -55,6 +55,9 @@ class WPAT_Security {
     const MAX_RECIPIENTS           = 20;
     const MAX_LOGIN_IPS            = 10;
     const INTEGRITY_LIST_CAP       = 200;
+    // Chaves "já alertadas": acima do total de arquivos do núcleo (+ cap de PHP
+    // desconhecido), para não truncar na prática — o que fica fora volta como "novo".
+    const INTEGRITY_KEYS_CAP       = 5000;
     const MAX_ALERTS_PER_HOUR      = 50;
     const MAX_LOCK_ALERTS_PER_HOUR = 10;
 
@@ -106,6 +109,11 @@ class WPAT_Security {
         add_filter('authenticate', [$this, 'auth_guard_start'], 1, 3);
         add_filter('authenticate', [$this, 'auth_guard_end'], PHP_INT_MAX, 3);
         add_action('wp_login', [$this, 'on_wp_login'], 10, 2);
+        if ($s['mask_login_errors']) {
+            // "Esqueci a senha" com usuário inexistente: o core diria "não há conta".
+            add_filter('lostpassword_errors', [$this, 'mask_lostpassword_unknown_user'], PHP_INT_MAX, 2);
+            add_filter('wp_login_errors', [$this, 'mask_checkemail_message'], 10, 1);
+        }
 
         if ($s['bf_enabled']) {
             add_action('wp_login_failed', [$this, 'on_login_failed'], 10, 2);
@@ -438,24 +446,32 @@ class WPAT_Security {
     }
 
     /**
-     * X-Forwarded-For: "cliente, proxy1, proxy2". Pegamos o PRIMEIRO IP público
-     * válido. Isso confia no cliente para a primeira posição — por isso a UI só
-     * recomenda esta fonte quando o site está de fato atrás de um proxy que reescreve
-     * o cabeçalho. (Pegar o último salto não confiável exigiria cadastrar os IPs dos
-     * proxies — complexo demais para o ganho.)
+     * X-Forwarded-For: "cliente, proxy1, proxy2". Cada proxy ACRESCENTA à direita, então
+     * só o fim da lista é confiável: o começo é o que o cliente mandou (forjável).
+     * Pegamos o último IP público, de trás para frente, pulando saltos internos (IP
+     * privado do balanceador/Nginx atrás do proxy); sem nenhum público (rede interna),
+     * o último IP válido.
      */
     public static function pick_forwarded_ip($header) {
         if (!is_string($header)) {
             return '';
         }
-        $parts = array_slice(explode(',', substr($header, 0, 2048)), 0, 20);
+        // Corta pelo FIM: num cabeçalho gigante a parte confiável é a da direita.
+        $parts = array_reverse(array_slice(explode(',', substr($header, -2048)), -20));
+        $fallback = '';
         foreach ($parts as $part) {
             $ip = self::normalize_ip($part);
-            if ($ip !== '' && filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false) {
+            if ($ip === '') {
+                continue;
+            }
+            if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false) {
                 return $ip;
             }
+            if ($fallback === '') {
+                $fallback = $ip;
+            }
         }
-        return '';
+        return $fallback;
     }
 
     /**
@@ -545,7 +561,7 @@ class WPAT_Security {
             ],
             'x_forwarded_for'  => [
                 __('Proxy ou balanceador (X-Forwarded-For)', 'wp-admin-toolkit'),
-                __('Usa o primeiro IP público da lista do cabeçalho.', 'wp-admin-toolkit'),
+                __('Usa o último IP público da lista (o que o seu proxy acrescentou); os anteriores podem ter sido enviados pelo próprio visitante.', 'wp-admin-toolkit'),
             ],
             'x_real_ip'        => [
                 __('Proxy reverso Nginx (X-Real-IP)', 'wp-admin-toolkit'),
@@ -1069,6 +1085,45 @@ class WPAT_Security {
         } catch (\Throwable $e) {
             // Fail-open.
         }
+    }
+
+    /**
+     * Pedido de redefinição para conta inexistente responde igual ao de conta existente
+     * (o mesmo redirecionamento do wp-login.php após enviar o e-mail), porque o
+     * "invalidcombo" do core revela quais usuários existem. A falha já foi contada no
+     * lostpassword_post; só age no wp-login.php e se não houver outro erro (bloqueio,
+     * campo vazio, captcha de outro plugin...).
+     */
+    public function mask_lostpassword_unknown_user($errors, $user_data = null) {
+        if ($user_data || !($errors instanceof WP_Error) || $errors->has_errors()) {
+            return $errors;
+        }
+        if (!did_action('login_form_lostpassword') && !did_action('login_form_retrievepassword')) {
+            return $errors;
+        }
+        // Mesmo destino que o core usa no sucesso.
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- igual ao wp-login.php; wp_safe_redirect() só aceita host permitido.
+        $redirect = (!empty($_REQUEST['redirect_to']) && is_string($_REQUEST['redirect_to'])) ? wp_unslash($_REQUEST['redirect_to']) : 'wp-login.php?checkemail=confirm';
+        wp_safe_redirect($redirect);
+        exit;
+    }
+
+    /** A confirmação do "esqueci a senha" não pode afirmar que um e-mail foi enviado. */
+    public function mask_checkemail_message($errors) {
+        if (!($errors instanceof WP_Error) || !in_array('confirm', $errors->get_error_codes(), true)) {
+            return $errors;
+        }
+        $errors->remove('confirm');
+        $errors->add(
+            'confirm',
+            sprintf(
+                /* translators: %s: URL da página de login */
+                __('Se a conta existir, você receberá um e-mail com o link de confirmação. Depois, volte para a <a href="%s">página de login</a>.', 'wp-admin-toolkit'),
+                esc_url(wp_login_url())
+            ),
+            'message'
+        );
+        return $errors;
     }
 
     /**
@@ -1687,6 +1742,12 @@ class WPAT_Security {
         }
 
         $partial = $scan['partial'] || $unknown['partial'];
+        // "Novo" sai da lista COMPLETA; truncar só o que é gravado.
+        $old_keys = isset($previous['issue_keys']) && is_array($previous['issue_keys']) ? $previous['issue_keys'] : [];
+        $new_keys = array_values(array_diff($issue_keys, $old_keys));
+        // Parcial (tempo esgotado): o que não deu para conferir continua conhecido;
+        // sem a união, a próxima verificação completa alertaria tudo de novo.
+        $stored_keys = $partial ? array_values(array_unique(array_merge($issue_keys, $old_keys))) : $issue_keys;
         $result  = [
             'time'       => time(),
             'status'     => array_sum($counts) > 0 ? 'issues' : 'ok',
@@ -1702,12 +1763,10 @@ class WPAT_Security {
             'missing'    => array_slice($scan['missing'], 0, self::INTEGRITY_LIST_CAP),
             'unknown'    => $unknown['files'],
             'counts'     => $counts,
-            'issue_keys' => array_slice($issue_keys, 0, 3 * self::INTEGRITY_LIST_CAP),
+            'issue_keys' => array_slice($stored_keys, 0, self::INTEGRITY_KEYS_CAP),
         ];
         self::store_integrity($result);
 
-        $old_keys = isset($previous['issue_keys']) && is_array($previous['issue_keys']) ? $previous['issue_keys'] : [];
-        $new_keys = array_values(array_diff($issue_keys, $old_keys));
         if ($new_keys) {
             self::log_event('security_integrity_issue', sprintf(
                 'Integridade do core: %d modificado(s), %d ausente(s), %d PHP desconhecido(s) em wp-admin/wp-includes (%d novo(s) desde a última verificação).',

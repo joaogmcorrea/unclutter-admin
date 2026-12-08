@@ -11,8 +11,8 @@
  *   impressos em <style> (wp_head/admin_head) e <script> (wp_footer/admin_footer)
  * - Crash protection via register_shutdown_function + sentinel de instância (só PHP)
  * - Single-use protegido por trava atômica no options table (wpat_su_lock_<id>)
- * - Safe mode via query string ?wpat_safe_mode=1 ou constante WPAT_SAFE_MODE
- *   (desliga PHP, CSS e JS)
+ * - Safe mode via ?wpat_safe_mode=1 (vale 15 min para aquele admin; =0 sai) ou
+ *   constante WPAT_SAFE_MODE (desliga PHP, CSS e JS)
  * - Import/Export JSON
  */
 
@@ -78,6 +78,14 @@ class WPAT_Snippets {
         self::TYPE_JS  => [],
     ];
 
+    // Modo seguro "grudado" por usuário: ?wpat_safe_mode=1 vale por SAFE_MODE_TTL
+    // para os requests desse admin (inclusive o AJAX da lista), não só para um request.
+    const SAFE_MODE_TRANSIENT_PREFIX = 'wpat_safe_mode_';
+    const SAFE_MODE_TTL              = 900; // 15 min
+
+    /** Cache do is_safe_mode() no request (null = ainda não calculado). */
+    private $safe_mode = null;
+
     public function __construct() {
         // Registros — priority 0 pra rodar antes da execução (que vem em priority 1).
         add_action( 'init', [ $this, 'register_cpt' ], 0 );
@@ -89,13 +97,15 @@ class WPAT_Snippets {
 
         // Crash protection: shutdown handler detecta fatal errors via transient sentinel.
         register_shutdown_function( [ $this, 'catch_fatal_in_snippet' ] );
-        add_action( 'admin_notices', [ $this, 'show_crash_notice' ] );
+        // Avisos (crash, sintaxe, modo seguro) registrados no admin_init @PHP_INT_MAX:
+        // o "Ocultar Admin Notices" (Utilities) faz remove_all_actions('admin_notices')
+        // no admin_init @999 e levaria junto o aviso de que um snippet foi desativado.
+        add_action( 'admin_init', [ $this, 'register_admin_notices' ], PHP_INT_MAX );
 
         // Editor nativo do WP — metaboxes + save_post hook.
         add_action( 'add_meta_boxes_' . self::CPT, [ $this, 'register_metaboxes' ] );
         add_action( 'save_post_' . self::CPT, [ $this, 'save_metaboxes' ], 10, 2 );
         add_filter( 'redirect_post_location', [ $this, 'add_syntax_error_redirect_arg' ], 10, 2 );
-        add_action( 'admin_notices', [ $this, 'show_syntax_error_notice' ] );
         add_filter( 'display_post_states', [ $this, 'add_error_post_state' ], 10, 2 );
         // Renomeia "Trecho" → "Descrição" no edit screen do CPT.
         add_filter( 'gettext_with_context', [ $this, 'rename_excerpt_label' ], 10, 4 );
@@ -281,8 +291,14 @@ class WPAT_Snippets {
             case self::SCOPE_FRONTEND:
                 return ! is_admin() && ! wp_doing_ajax() && ! wp_doing_cron();
             case self::SCOPE_SINGLE_USE:
+                // Só num request de tela do admin aberto por um admin: is_admin() também
+                // é true no admin-ajax.php (anônimo inclusive) e o snippet rodaria com
+                // um visitante/assinante como usuário atual.
+                if ( ! is_admin() || wp_doing_ajax() || wp_doing_cron() || ! current_user_can( 'manage_options' ) ) {
+                    return false;
+                }
                 $executed = get_post_meta( $snippet->ID, '_wpat_executed', true );
-                return is_admin() && empty( $executed );
+                return empty( $executed );
             default:
                 return false;
         }
@@ -362,7 +378,7 @@ class WPAT_Snippets {
             update_post_meta( $snippet_id, '_wpat_executed', 1 );
 
             if ( $this->execute_snippet( $snippet ) ) {
-                wp_update_post( [ 'ID' => $snippet_id, 'post_status' => 'draft' ] );
+                self::set_snippet_status( $snippet_id, 'draft' );
             }
         } finally {
             $this->single_use_lock_id = 0;
@@ -584,6 +600,27 @@ class WPAT_Snippets {
     }
 
     /**
+     * Textos do snippets-list.js (localizados pelo Core como wpatSnippetsList).
+     * Moram aqui para sumirem junto com o módulo na edição do WordPress.org.
+     */
+    public static function get_list_js_strings() {
+        return [
+            'toggleError'   => __( 'Erro ao alternar.', 'wp-admin-toolkit' ),
+            'networkError'  => __( 'Erro de rede.', 'wp-admin-toolkit' ),
+            'confirmDelete' => __( 'Deletar este snippet permanentemente?', 'wp-admin-toolkit' ),
+            'deleteError'   => __( 'Erro ao deletar.', 'wp-admin-toolkit' ),
+            'selectOne'     => __( 'Selecione pelo menos um snippet.', 'wp-admin-toolkit' ),
+            /* translators: %d: number of snippets */
+            'confirmBulkDelete' => __( 'Deletar %d snippet(s) permanentemente?', 'wp-admin-toolkit' ),
+            'bulkError'     => __( 'Erro na ação em lote.', 'wp-admin-toolkit' ),
+            'importing'     => __( 'Importando...', 'wp-admin-toolkit' ),
+            'imported'      => __( 'Importado!', 'wp-admin-toolkit' ),
+            'importError'   => __( 'Erro ao importar.', 'wp-admin-toolkit' ),
+            'importNetworkError' => __( 'Erro de rede ao importar.', 'wp-admin-toolkit' ),
+        ];
+    }
+
+    /**
      * Rótulos dos tipos (lista, filtro e select do edit screen).
      */
     public static function get_type_labels() {
@@ -605,21 +642,84 @@ class WPAT_Snippets {
 
     private function record_error_and_deactivate( $snippet_id, $message ) {
         update_post_meta( $snippet_id, '_wpat_last_error', $message );
-        wp_update_post( [ 'ID' => $snippet_id, 'post_status' => self::STATUS_ERROR ] );
+        self::set_snippet_status( $snippet_id, self::STATUS_ERROR );
     }
 
-    private function is_safe_mode() {
+    /**
+     * Roda $callback com os filtros do kses desligados e os religa depois — só se
+     * estavam ligados. wp_update_post regrava o post inteiro, e o kses (ativo para
+     * quem não tem unfiltered_html: visitante num fatal do frontend, cron,
+     * DISALLOW_UNFILTERED_HTML) passaria o código pelo wp_filter_post_kses:
+     * "->" virava "-&gt;" e o snippet quebrava ao ser religado.
+     */
+    private static function without_kses( callable $callback ) {
+        $had_kses = ( false !== has_filter( 'content_save_pre', 'wp_filter_post_kses' ) );
+        if ( $had_kses ) {
+            kses_remove_filters();
+        }
+        try {
+            return $callback();
+        } finally {
+            if ( $had_kses ) {
+                kses_init_filters();
+            }
+        }
+    }
+
+    /**
+     * Troca só o status do snippet, sem passar o código pelo kses. Continua via
+     * wp_update_post (e não $wpdb direto) para o transition_post_status chegar ao
+     * módulo Logs.
+     */
+    private static function set_snippet_status( $snippet_id, $status ) {
+        return self::without_kses( function () use ( $snippet_id, $status ) {
+            return wp_update_post( [ 'ID' => (int) $snippet_id, 'post_status' => $status ] );
+        } );
+    }
+
+    /**
+     * Modo seguro ativo neste request? Público porque a lista (partial) mostra o banner.
+     */
+    public function is_safe_mode() {
+        if ( $this->safe_mode !== null ) {
+            return $this->safe_mode;
+        }
+        $this->safe_mode = $this->compute_safe_mode();
+        return $this->safe_mode;
+    }
+
+    /** Modo seguro vem da constante (não dá para sair pela UI)? */
+    public static function is_safe_mode_constant() {
+        return defined( 'WPAT_SAFE_MODE' ) && WPAT_SAFE_MODE;
+    }
+
+    private function compute_safe_mode() {
         // Freio de mão permanente via constante em wp-config.php.
-        if ( defined( 'WPAT_SAFE_MODE' ) && WPAT_SAFE_MODE ) {
+        if ( self::is_safe_mode_constant() ) {
             return true;
         }
-        // Recovery rápido via query string — restrito a admins pra que um visitante
+        // Recovery via query string — restrito a admins pra que um visitante
         // anônimo não desligue snippets (que podem implementar bloqueios/redirects).
         // No init os cookies de auth já foram parseados, então current_user_can vale.
-        if ( isset( $_GET['wpat_safe_mode'] ) && $_GET['wpat_safe_mode'] === '1' && current_user_can( 'manage_options' ) ) {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            return false;
+        }
+        $key = self::SAFE_MODE_TRANSIENT_PREFIX . get_current_user_id();
+
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- freio de emergência só para manage_options; liga/desliga apenas o modo seguro do próprio usuário.
+        $param = isset( $_GET['wpat_safe_mode'] ) ? sanitize_key( wp_unslash( $_GET['wpat_safe_mode'] ) ) : null;
+        if ( $param === '1' ) {
+            // Grava a flag: os próximos requests deste admin (links de edição, AJAX
+            // para desativar o snippet) não carregam a query string. Sem isto um
+            // fatal num hook admin_init de snippet também derrubava esse AJAX.
+            set_transient( $key, 1, self::SAFE_MODE_TTL );
             return true;
         }
-        return false;
+        if ( $param === '0' ) {
+            delete_transient( $key );
+            return false;
+        }
+        return (bool) get_transient( $key );
     }
 
     // ============================================================
@@ -674,6 +774,48 @@ class WPAT_Snippets {
         $this->executing_snippet_id = 0;
     }
 
+    /**
+     * admin_init @PHP_INT_MAX — depois do remove_all_actions('admin_notices') do
+     * "Ocultar Admin Notices" (@999), como fazem Segurança e 2FA.
+     */
+    public function register_admin_notices() {
+        add_action( 'admin_notices', [ $this, 'show_crash_notice' ] );
+        add_action( 'admin_notices', [ $this, 'show_syntax_error_notice' ] );
+        add_action( 'admin_notices', [ $this, 'show_safe_mode_notice' ] );
+    }
+
+    /**
+     * Aviso em todo o admin enquanto o modo seguro está ligado para este usuário,
+     * com o link para sair (?wpat_safe_mode=0 apaga a flag).
+     */
+    public function show_safe_mode_notice() {
+        if ( ! current_user_can( 'manage_options' ) || ! $this->is_safe_mode() ) {
+            return;
+        }
+        // Na aba Snippets o banner da própria lista já diz isso (com o mesmo link).
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- só decide onde mostrar o aviso.
+        if ( isset( $_GET['page'], $_GET['tab'] ) && $_GET['page'] === 'wp-admin-toolkit' && $_GET['tab'] === 'snippets' ) {
+            return;
+        }
+        // Sem is-dismissible e com .wpat-notice: o CSS do "Ocultar Admin Notices" poupa essa classe.
+        echo '<div class="notice notice-warning wpat-notice"><p>' . wp_kses_post( self::get_safe_mode_message() ) . '</p></div>';
+    }
+
+    /**
+     * Texto do aviso de modo seguro (notice global e banner da lista).
+     */
+    public static function get_safe_mode_message() {
+        $message = esc_html__( '⚠️ Modo seguro dos Snippets ativo: nenhum snippet (PHP, CSS e JS) está sendo executado para você.', 'wp-admin-toolkit' );
+        if ( self::is_safe_mode_constant() ) {
+            return $message . ' ' . esc_html__( 'Ele está ligado pela constante WPAT_SAFE_MODE no wp-config.php.', 'wp-admin-toolkit' );
+        }
+        return $message . ' ' . sprintf(
+            /* translators: %d: minutes */
+            esc_html__( 'Dura %d minutos desde que foi ligado.', 'wp-admin-toolkit' ),
+            (int) ( self::SAFE_MODE_TTL / MINUTE_IN_SECONDS )
+        ) . ' <a href="' . esc_url( add_query_arg( 'wpat_safe_mode', '0' ) ) . '">' . esc_html__( 'Sair do modo seguro', 'wp-admin-toolkit' ) . '</a>';
+    }
+
     public function show_crash_notice() {
         if ( ! current_user_can( 'manage_options' ) ) {
             return;
@@ -692,7 +834,8 @@ class WPAT_Snippets {
             $edit_url = admin_url( sprintf( 'post.php?post=%d&action=edit', (int) $crash['snippet_id'] ) );
         }
 
-        echo '<div class="notice notice-error is-dismissible"><p>';
+        // Sem is-dismissible e com .wpat-notice: sobrevive ao CSS do "Ocultar Admin Notices".
+        echo '<div class="notice notice-error wpat-notice"><p>';
         printf(
             /* translators: 1: snippet title, 2: error message, 3: opening anchor, 4: closing anchor */
             esc_html__( '⚠️ O snippet "%1$s" causou um fatal error e foi desativado automaticamente. Erro: %2$s. %3$sEditar snippet%4$s', 'wp-admin-toolkit' ),
@@ -1095,7 +1238,11 @@ JS;
             set_transient( 'wpat_syntax_error_' . $post_id, $syntax_check, 60 );
         }
 
-        wp_update_post( $update );
+        // Sem kses: com DISALLOW_UNFILTERED_HTML o admin não tem unfiltered_html e
+        // o código seria gravado com "->" virando "-&gt;".
+        self::without_kses( function () use ( $update ) {
+            return wp_update_post( $update );
+        } );
         add_action( 'save_post_' . self::CPT, [ $this, 'save_metaboxes' ], 10, 2 );
 
         // 3. Metas (tipo, escopo, prioridade).
@@ -1157,7 +1304,8 @@ JS;
         $error = get_transient( 'wpat_syntax_error_' . $post_id );
         if ( ! $error ) return;
 
-        echo '<div class="notice notice-error is-dismissible"><p><strong>'
+        // .wpat-notice sem is-dismissible: sobrevive ao CSS do "Ocultar Admin Notices".
+        echo '<div class="notice notice-error wpat-notice"><p><strong>'
            . esc_html__( 'Erro de sintaxe PHP — snippet salvo como rascunho:', 'wp-admin-toolkit' )
            . '</strong> <code>' . esc_html( $error ) . '</code></p></div>';
 
@@ -1244,9 +1392,21 @@ JS;
             wp_send_json_error( [ 'message' => __( 'Snippet não encontrado.', 'wp-admin-toolkit' ) ] );
         }
 
-        $new_status = ( $post->post_status === 'publish' ) ? 'draft' : 'publish';
+        // A lista manda o estado desejado (active=1|0) e ele é aplicado como veio:
+        // inverter o que está no banco desincronizava com duplo clique ou com a aba
+        // aberta enquanto outra mudava o snippet. Sem o campo (cliente antigo), inverte.
+        if ( isset( $_POST['active'] ) ) {
+            $new_status = ( (string) wp_unslash( $_POST['active'] ) === '1' ) ? 'publish' : 'draft';
+        } else {
+            $new_status = ( $post->post_status === 'publish' ) ? 'draft' : 'publish';
+        }
 
-        wp_update_post( [ 'ID' => $id, 'post_status' => $new_status ] );
+        // Já está no estado pedido: nada a fazer (e não rearma um single-use ativo).
+        if ( $post->post_status === $new_status ) {
+            wp_send_json_success( [ 'status' => $new_status ] );
+        }
+
+        self::set_snippet_status( $id, $new_status );
 
         if ( $new_status === 'publish' ) {
             delete_post_meta( $id, '_wpat_last_error' );
@@ -1287,12 +1447,12 @@ JS;
 
             switch ( $bulk_action ) {
                 case 'activate':
-                    wp_update_post( [ 'ID' => $snippet_id, 'post_status' => 'publish' ] );
+                    self::set_snippet_status( $snippet_id, 'publish' );
                     delete_post_meta( $snippet_id, '_wpat_last_error' );
                     delete_post_meta( $snippet_id, '_wpat_executed' ); // single-use roda de novo
                     break;
                 case 'deactivate':
-                    wp_update_post( [ 'ID' => $snippet_id, 'post_status' => 'draft' ] );
+                    self::set_snippet_status( $snippet_id, 'draft' );
                     break;
                 case 'delete':
                     wp_delete_post( $snippet_id, true );
@@ -1460,15 +1620,18 @@ JS;
                 $title .= ' (' . __( 'importado', 'wp-admin-toolkit' ) . ')';
             }
 
-            $post_id = wp_insert_post( [
-                'post_type'    => self::CPT,
-                'post_status'  => 'draft', // import sempre como draft (revisar antes de ativar)
-                'post_title'   => wp_slash( $title ),
-                // Re-slash: wp_insert_post faz unslash antes de gravar; sem isto as
-                // barras invertidas do código seriam comidas num roundtrip export→import.
-                'post_content' => wp_slash( $code ),
-                'post_excerpt' => wp_slash( $description ),
-            ], true );
+            // Sem kses (mesmo motivo do save): título e descrição já vêm sanitizados acima.
+            $post_id = self::without_kses( function () use ( $title, $code, $description ) {
+                return wp_insert_post( [
+                    'post_type'    => self::CPT,
+                    'post_status'  => 'draft', // import sempre como draft (revisar antes de ativar)
+                    'post_title'   => wp_slash( $title ),
+                    // Re-slash: wp_insert_post faz unslash antes de gravar; sem isto as
+                    // barras invertidas do código seriam comidas num roundtrip export→import.
+                    'post_content' => wp_slash( $code ),
+                    'post_excerpt' => wp_slash( $description ),
+                ], true );
+            } );
 
             if ( is_wp_error( $post_id ) ) {
                 $errors++;

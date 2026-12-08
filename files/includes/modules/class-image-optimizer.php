@@ -27,6 +27,7 @@ class WPAT_Image_Optimizer {
     const OPTION       = 'wpat_images';
     const LOG_OPTION   = 'wpat_images_log';
     const STATS_OPTION = 'wpat_images_stats';
+    const FORCE_OPTION = 'wpat_images_force_since'; // início da rodada "Re-otimizar tudo" em andamento
     const META         = '_wpat_img_optimized';
     const META_EXCLUDE = '_wpat_img_exclude';
 
@@ -36,6 +37,8 @@ class WPAT_Image_Optimizer {
     const BATCH_SIZE    = 3;    // anexos por request do lote
     const REMOVE_BATCH  = 25;   // anexos por request da remoção (só unlink, é rápido)
     const SCAN_CHUNK    = 1000; // linhas por consulta na contagem
+    const CANDIDATE_CHUNK = 200; // linhas por consulta na busca de candidatos do lote
+    const BATCH_STATE_TTL = 600; // segundos que os contadores do lote ficam em cache entre chamadas
     const MAX_ATTEMPTS  = 2;    // execuções interrompidas por fatal antes de desistir do anexo
 
     /** Mimes de origem elegíveis. image/webp só recebe AVIF (ver file_formats). Nunca SVG. */
@@ -51,6 +54,12 @@ class WPAT_Image_Optimizer {
     private $log_queue = [];
     private $quality_map = [];
     private $upload_dir = null;
+
+    /** Arquivo principal e nomes usados na exclusão pelo process_attachment em curso (vão para o meta). */
+    private $meta_context = null;
+
+    /** true enquanto NÓS chamamos wp_update_attachment_metadata (não reagir ao próprio hook). */
+    private $updating_metadata = false;
 
     /**
      * Registro das tags <img> que já embrulhamos neste request (md5 => origem).
@@ -74,6 +83,9 @@ class WPAT_Image_Optimizer {
         // Prioridade alta: roda depois de o WP (e outros plugins) criarem os sub-tamanhos.
         add_filter('wp_generate_attachment_metadata', [$this, 'on_generate_metadata'], 99, 3);
         add_action('delete_attachment', [$this, 'on_delete_attachment'], 10, 1);
+        // Editor de imagem do WP (cortar/girar/escalar) grava um arquivo novo só via
+        // wp_update_attachment_metadata — sem isto o meta seguiria dizendo "otimizado".
+        add_filter('wp_update_attachment_metadata', [$this, 'on_update_metadata'], 99, 2);
 
         // Redimensionamento não destrutivo: o próprio WP guarda o original como
         // original_image e passa a usar uma cópia "-scaled". Independe do toggle de
@@ -349,6 +361,7 @@ class WPAT_Image_Optimizer {
                 'nothingToDo'   => __('Nada pendente.', 'wp-admin-toolkit'),
                 'error'         => __('Erro na requisição. Tente continuar.', 'wp-admin-toolkit'),
                 'stuck'         => __('O lote não avançou (mesmas imagens 3 vezes seguidas). Veja o log.', 'wp-admin-toolkit'),
+                'forceResume'   => __('Há uma rodada de "Re-otimizar tudo" incompleta — "Otimizar pendentes" continua de onde parou.', 'wp-admin-toolkit'),
                 'of'            => __('de', 'wp-admin-toolkit'),
                 'logEmpty'      => __('Nenhum registro ainda.', 'wp-admin-toolkit'),
             ],
@@ -385,15 +398,25 @@ class WPAT_Image_Optimizer {
 
         try {
             $mime = get_post_mime_type($attachment_id);
-            if (!in_array($mime, $this->eligible_mimes($this->get_active_formats()), true)) {
-                return $metadata;
-            }
 
             // Upload novo: só com o toggle ligado. Anexo que já tinha sidecars (bulk
             // ou otimização anterior): refaz sempre — as miniaturas podem ter mudado
             // de nome/dimensão e os sidecars antigos não correspondem mais.
             $has_meta = $this->get_meta($attachment_id) !== null;
-            if (empty($this->options['enabled']) && !$has_meta) {
+            $optimize = in_array($mime, $this->eligible_mimes($this->get_active_formats()), true)
+                && (!empty($this->options['enabled']) || $has_meta);
+
+            if (!$optimize) {
+                // "Remover EXIF" é uma opção de privacidade: vale no upload mesmo com a
+                // otimização automática desligada ou sem nenhum formato marcado.
+                if (!empty($this->options['strip_exif']) && $mime === 'image/jpeg') {
+                    try {
+                        $metadata = $this->strip_exif_on_upload($attachment_id, $metadata);
+                    } catch (Throwable $e) {
+                        // Sem otimização em curso: nada de mark_failed (criaria um meta).
+                    }
+                    $this->flush_log();
+                }
                 return $metadata;
             }
 
@@ -417,6 +440,123 @@ class WPAT_Image_Optimizer {
 
         $this->flush_log();
         return $metadata;
+    }
+
+    /**
+     * Só a remoção de EXIF, sem gerar versões (upload com a otimização desligada).
+     * Não grava meta: quando o lote rodar, o anexo é pendente como qualquer outro e
+     * a remoção repetida não muda nada (o JPEG já está limpo).
+     */
+    private function strip_exif_on_upload($attachment_id, array $metadata) {
+        $uploads  = $this->get_upload_dir();
+        $main_rel = self::normalize_rel($metadata['file']);
+        if (!$uploads || $main_rel === '') {
+            return $metadata;
+        }
+        $names = [wp_basename($main_rel)];
+        if (!empty($metadata['original_image'])) {
+            $names[] = wp_basename($metadata['original_image']);
+        }
+        if ($this->get_exclusion_reason($attachment_id, $names) !== '') {
+            return $metadata; // mesma regra do process_attachment: excluída não é tocada
+        }
+        $dir_rel = self::rel_dirname($main_rel);
+        $files   = $this->collect_attachment_files($metadata, $main_rel, $dir_rel, true);
+        if ($this->strip_exif_files($attachment_id, $files, $uploads['basedir'])) {
+            $metadata = $this->refresh_filesizes($metadata, $uploads['basedir'], $dir_rel);
+        }
+        return $metadata;
+    }
+
+    /** Remove EXIF dos JPEGs da lista (relativos ao uploads). Devolve true se algum arquivo mudou. */
+    private function strip_exif_files($attachment_id, array $files, $basedir) {
+        $changed = false;
+        foreach ($files as $rel) {
+            if (self::mime_from_path($rel) !== 'image/jpeg') {
+                continue;
+            }
+            $abs = $basedir . '/' . $rel;
+            if (!file_exists($abs)) {
+                continue;
+            }
+            $r = $this->strip_exif_file($abs);
+            if ($r['status'] === 'exif') {
+                $changed = true;
+                $this->log_entry($attachment_id, $rel, '', $r['before'], $r['after'], 'exif', '');
+            } elseif ($r['status'] !== 'none') {
+                $this->log_entry($attachment_id, $rel, '', 0, 0, $r['status'], $r['msg']);
+            }
+        }
+        return $changed;
+    }
+
+    /**
+     * wp_update_attachment_metadata (p99): o editor de imagem do WP (cortar, girar,
+     * escalar, restaurar) troca o arquivo principal e/ou as miniaturas sem passar
+     * pelo wp_generate_attachment_metadata. Se os arquivos não batem com o meta, os
+     * sidecars antigos são apagados e o anexo volta a 'pending' para o lote.
+     */
+    public function on_update_metadata($data, $attachment_id) {
+        if ($this->updating_metadata || !is_array($data) || empty($data['file'])) {
+            return $data;
+        }
+        try {
+            $attachment_id = (int) $attachment_id;
+            $meta = $this->get_meta($attachment_id);
+            if (!$meta || $meta['status'] === 'excluded') {
+                return $data;
+            }
+            $main_rel = self::normalize_rel($data['file']);
+            if ($main_rel === '') {
+                return $data;
+            }
+            // Meta antigo (sem 'file'): o principal é sempre a 1ª chave de 'files'.
+            $known = $meta['file'];
+            if ($known === '' && $meta['files']) {
+                reset($meta['files']);
+                $known = (string) key($meta['files']);
+            }
+            $changed = $known !== '' && $known !== $main_rel;
+            if (!$changed && $meta['files']) {
+                $dir_rel = self::rel_dirname($main_rel);
+                foreach ($this->collect_attachment_files($data, $main_rel, $dir_rel, !empty($this->options['optimize_thumbnails'])) as $rel) {
+                    if (!isset($meta['files'][$rel])) {
+                        $changed = true; // miniatura nova (ex.: editada só a "thumbnail")
+                        break;
+                    }
+                }
+            }
+            if (!$changed) {
+                return $data;
+            }
+
+            $this->remove_sidecars($meta);
+            $pending = $this->build_meta('pending', $meta['formats'], [], '');
+            $pending['file']  = $main_rel;
+            $pending['names'] = [];
+            $this->write_meta($attachment_id, $pending);
+            $this->log_entry($attachment_id, $main_rel, '', 0, 0, 'removed', __('Arquivos do anexo mudaram (imagem editada?) — versões antigas apagadas; a imagem fica pendente para o lote.', 'wp-admin-toolkit'));
+            $this->flush_log();
+        } catch (Throwable $e) {
+            // Nunca atrapalhar o save do metadata.
+        }
+        return $data;
+    }
+
+    /**
+     * Grava o metadata do WP com os 'filesize' atualizados depois da remoção de EXIF
+     * no lote/"Otimizar agora" (no upload o próprio filtro devolve o metadata).
+     */
+    private function save_refreshed_metadata($attachment_id, $result) {
+        if (empty($result['metadata']) || !is_array($result['metadata'])) {
+            return;
+        }
+        $this->updating_metadata = true;
+        try {
+            wp_update_attachment_metadata((int) $attachment_id, $result['metadata']);
+        } finally {
+            $this->updating_metadata = false;
+        }
     }
 
     /** Apaga os sidecars antes de o WP apagar o anexo (o meta ainda existe aqui). */
@@ -455,13 +595,21 @@ class WPAT_Image_Optimizer {
      * ativos — o lote depende disso para não pegar o mesmo anexo para sempre.
      */
     private function process_attachment($attachment_id, array $args) {
+        try {
+            return $this->run_process_attachment($attachment_id, $args);
+        } finally {
+            $this->meta_context = null;
+        }
+    }
+
+    private function run_process_attachment($attachment_id, array $args) {
         $fresh    = !empty($args['fresh']);
         $deadline = isset($args['deadline']) ? (float) $args['deadline'] : microtime(true) + self::BATCH_BUDGET;
         $metadata = (isset($args['metadata']) && is_array($args['metadata'])) ? $args['metadata'] : wp_get_attachment_metadata($attachment_id);
         $old_meta = $this->get_meta($attachment_id);
         $formats  = $this->get_active_formats();
         $uploads  = $this->get_upload_dir();
-        $result   = ['status' => '', 'metadata' => null];
+        $result   = ['status' => '', 'metadata' => null, 'units' => 0];
 
         if (!$formats) {
             $result['status'] = 'skipped';
@@ -484,6 +632,9 @@ class WPAT_Image_Optimizer {
         if (!empty($metadata['original_image'])) {
             $names[] = wp_basename($metadata['original_image']);
         }
+        // Os nomes vão para o meta: o categorize (contagem/lote) decide a exclusão com
+        // ESTA lista, senão os dois discordam e o lote reprocessa o anexo para sempre.
+        $this->meta_context = ['id' => (int) $attachment_id, 'file' => $main_rel, 'names' => $names];
         $excluded_by = $this->get_exclusion_reason($attachment_id, $names);
         if ($excluded_by !== '') {
             if ($old_meta) {
@@ -553,23 +704,17 @@ class WPAT_Image_Optimizer {
         // 5. EXIF — antes de codificar, para o 'src' medido já ser o arquivo limpo.
         $sizes_changed = false;
         if (!empty($this->options['strip_exif']) && !$exif_done) {
-            foreach ($files as $rel) {
-                if (self::mime_from_path($rel) !== 'image/jpeg') {
-                    continue;
-                }
-                $abs = $uploads['basedir'] . '/' . $rel;
-                if (!file_exists($abs)) {
-                    continue;
-                }
-                $r = $this->strip_exif_file($abs);
-                if ($r['status'] === 'exif') {
-                    $sizes_changed = true;
-                    $this->log_entry($attachment_id, $rel, '', $r['before'], $r['after'], 'exif', '');
-                } elseif ($r['status'] !== 'none') {
-                    $this->log_entry($attachment_id, $rel, '', 0, 0, $r['status'], $r['msg']);
-                }
-            }
+            $sizes_changed = $this->strip_exif_files($attachment_id, $files, $uploads['basedir']);
             $exif_done = true;
+        }
+
+        // Retomada: arquivo que saiu da lista (ex.: "Incluir miniaturas" desmarcado
+        // entre as chamadas) leva junto os sidecars já gravados — senão ficam órfãos.
+        if ($resume) {
+            $dropped = array_diff_key($plan, array_flip($files));
+            if ($dropped) {
+                $this->remove_sidecars(['files' => $dropped]);
+            }
         }
 
         // 6. Plano: -1 = a fazer; 0 = sem sidecar (sem ganho/ignorado/erro); > 0 = bytes do sidecar.
@@ -582,6 +727,9 @@ class WPAT_Image_Optimizer {
             $entry = isset($plan[$rel]) && is_array($plan[$rel]) ? $plan[$rel] : [];
 
             if (!file_exists($abs)) {
+                if ($entry) {
+                    $this->remove_sidecars(['files' => [$rel => $entry]]); // retomada: sidecar sem origem
+                }
                 $new_plan[$rel] = ['src' => 0];
                 if (!$resume) {
                     $this->log_entry($attachment_id, $rel, '', 0, 0, 'skipped', __('Arquivo não encontrado no disco.', 'wp-admin-toolkit'));
@@ -601,8 +749,12 @@ class WPAT_Image_Optimizer {
             $file_formats = $this->file_formats($rel, $formats, $is_anim);
 
             if ($min_bytes > 0 && $src_bytes < $min_bytes) {
-                foreach ($file_formats as $format) {
-                    $entry[$format] = 0;
+                // Retomada com o mínimo aumentado: o sidecar já gravado é descartado de verdade.
+                $this->remove_sidecars(['files' => [$rel => $entry]]);
+                foreach (array_keys(self::FORMAT_MIMES) as $format) {
+                    if (isset($entry[$format]) || in_array($format, $file_formats, true)) {
+                        $entry[$format] = 0;
+                    }
                 }
                 if (!$resume && $file_formats) {
                     /* translators: %d: tamanho mínimo configurado, em KB */
@@ -719,6 +871,7 @@ class WPAT_Image_Optimizer {
         }
 
         $result['status'] = $status;
+        $result['units']  = $units_done;
         if ($sizes_changed) {
             $result['metadata'] = $this->refresh_filesizes($metadata, $uploads['basedir'], $dir_rel);
         }
@@ -985,6 +1138,9 @@ class WPAT_Image_Optimizer {
      *   exif    true se a remoção de EXIF já rodou
      *   files   { "<relativo ao uploads>": { src: bytes, webp: bytes|0|-1, avif: bytes|0|-1 } }
      *           > 0 = sidecar existe; 0 = sem sidecar; -1 = em andamento
+     *   file    arquivo principal quando foi processado (detecta edição no editor do WP)
+     *   names   nomes usados na exclusão por padrão (o categorize usa os mesmos)
+     * 'file' e 'names' são preenchidos pelo write_meta.
      */
     private function build_meta($status, array $formats, array $files, $reason) {
         return [
@@ -1003,11 +1159,13 @@ class WPAT_Image_Optimizer {
         if (!is_array($meta)) {
             return null;
         }
-        $base = $this->build_meta('pending', [], [], '');
+        $base = $this->build_meta('pending', [], [], '') + ['file' => '', 'names' => []];
         $meta = array_merge($base, array_intersect_key($meta, $base));
         $meta['formats'] = array_values(array_intersect(array_keys(self::FORMAT_MIMES), (array) $meta['formats']));
         $meta['files']   = is_array($meta['files']) ? $meta['files'] : [];
         $meta['updated'] = (int) $meta['updated'];
+        $meta['file']    = is_string($meta['file']) ? $meta['file'] : '';
+        $meta['names']   = array_values(array_filter((array) $meta['names'], 'is_string'));
         return $meta;
     }
 
@@ -1018,6 +1176,21 @@ class WPAT_Image_Optimizer {
     /** Toda gravação passa por aqui: os totais acompanham exatamente o que está no meta. */
     private function write_meta($attachment_id, array $meta) {
         $old = $this->get_meta($attachment_id);
+        $ctx = $this->meta_context;
+        if ($ctx && $ctx['id'] === (int) $attachment_id) {
+            $meta['file']  = $ctx['file'];
+            $meta['names'] = $ctx['names'];
+        }
+        // Gravações fora do process_attachment (checkbox de exclusão, falha) mantêm
+        // os valores anteriores.
+        if (!array_key_exists('file', $meta)) {
+            $meta['file'] = ($old && $old['file'] !== '')
+                ? $old['file']
+                : self::normalize_rel((string) get_post_meta((int) $attachment_id, '_wp_attached_file', true));
+        }
+        if (!array_key_exists('names', $meta)) {
+            $meta['names'] = $old ? $old['names'] : [];
+        }
         $this->apply_stats_delta($old, $meta);
         update_post_meta((int) $attachment_id, self::META, $meta);
     }
@@ -1147,6 +1320,37 @@ class WPAT_Image_Optimizer {
         return array_map('intval', array_merge($base, array_intersect_key($stats, $base)));
     }
 
+    /**
+     * Recalcula os totais a partir de TODOS os metas (inclusive anexos na lixeira e
+     * de mimes fora dos formatos atuais). O delta incremental não tem trava e duas
+     * gravações simultâneas (upload + lote) podem perder uma atualização; a aba
+     * corrige isso a cada contagem.
+     */
+    private function recompute_stats() {
+        global $wpdb;
+        $stats = ['sources' => 0, 'sidecars' => 0, 'before' => 0, 'after' => 0];
+        $last  = 0;
+        do {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- varredura paginada (por meta_id) dos metas do plugin para recalcular os totais; cache não se aplica.
+            $rows = $wpdb->get_results($wpdb->prepare(
+                "SELECT meta_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_id > %d ORDER BY meta_id ASC LIMIT %d",
+                self::META, $last, self::SCAN_CHUNK
+            ));
+            if (!$rows) {
+                break;
+            }
+            foreach ($rows as $row) {
+                $last = (int) $row->meta_id;
+                $totals = self::meta_totals($this->normalize_meta(maybe_unserialize($row->meta_value)));
+                foreach ($stats as $key => $value) {
+                    $stats[$key] = $value + $totals[$key];
+                }
+            }
+        } while (count($rows) === self::SCAN_CHUNK);
+        update_option(self::STATS_OPTION, $stats, false);
+        return $stats;
+    }
+
     private function apply_stats_delta($old_meta, $new_meta) {
         $a = self::meta_totals($old_meta);
         $b = self::meta_totals($new_meta);
@@ -1194,6 +1398,14 @@ class WPAT_Image_Optimizer {
         $flushed = $this->log_queue;
         $this->log_queue = [];
         return $flushed;
+    }
+
+    /** Entradas para o JS com a data já formatada no fuso do site (igual às linhas do PHP). */
+    private static function log_for_js(array $entries) {
+        foreach ($entries as $i => $entry) {
+            $entries[$i]['when'] = wp_date('d/m H:i', (int) ($entry['t'] ?? 0));
+        }
+        return $entries;
     }
 
     public static function get_log($limit = 50) {
@@ -1723,7 +1935,9 @@ class WPAT_Image_Optimizer {
             return null;
         }
         $rel = substr($candidate, strlen($base));
-        return self::is_safe_rel($rel) ? $rel : null;
+        // Valida também a forma decodificada: o resolver usa rawurldecode($rel) para
+        // olhar o disco, e "%2e%2e/" passaria pela checagem da forma crua.
+        return (self::is_safe_rel($rel) && self::is_safe_rel(rawurldecode($rel))) ? $rel : null;
     }
 
     /** "…/foto.jpg?ver=2" → "…/foto.jpg.webp?ver=2" (mantém host, esquema e query da URL original). */
@@ -1990,7 +2204,7 @@ class WPAT_Image_Optimizer {
 
     /** Checkbox "Não otimizar esta imagem" (modal de mídia e tela de edição do anexo). */
     public function attachment_fields_to_edit($form_fields, $post) {
-        if (!$this->is_eligible_attachment($post) || !current_user_can('manage_options')) {
+        if (!$this->is_eligible_attachment($post) || !$this->current_user_can_manage()) {
             return $form_fields;
         }
         $id      = (int) $post->ID;
@@ -2011,7 +2225,7 @@ class WPAT_Image_Optimizer {
     }
 
     public function attachment_fields_to_save($post, $attachment) {
-        if (empty($attachment['wpat_img_exclude_present']) || empty($post['ID']) || !current_user_can('manage_options')) {
+        if (empty($attachment['wpat_img_exclude_present']) || empty($post['ID']) || !$this->current_user_can_manage()) {
             return $post;
         }
         $id = (int) $post['ID'];
@@ -2187,11 +2401,14 @@ JS
      * O estado vem só do meta — o lote é retomável mesmo depois de recarregar a página.
      */
     private function categorize($attached_file, $meta, $flag_excluded, array $formats) {
-        $names = [];
-        if ($attached_file) {
+        // Mesmos nomes que o process_attachment usou (gravados no meta) — com listas
+        // diferentes os dois discordam da exclusão e o lote pega o anexo para sempre.
+        // Sem meta (nunca processado), aproxima o original_image sem ler o metadata.
+        $names = ($meta && $meta['names']) ? $meta['names'] : [];
+        if (!$names && $attached_file) {
             $base = wp_basename($attached_file);
             $names[] = $base;
-            // Sem ler o metadata: "foto-scaled.jpg" → "foto.jpg" aproxima o original_image.
+            // "foto-scaled.jpg" → "foto.jpg".
             $alt = preg_replace('/-(?:scaled|rotated)(?=\.[^.]+$)/i', '', $base);
             if ($alt !== $base) {
                 $names[] = $alt;
@@ -2215,6 +2432,18 @@ JS
         if (!$meta || in_array($meta['status'], ['pending', 'excluded'], true) || array_diff($formats, $meta['formats'])) {
             return $pending;
         }
+        // "Remover EXIF" ligado depois: JPEG já processado sem a remoção volta a pendente.
+        // Vale para 'partial' também (um formato falhou, ex.: AVIF sem suporte): a remoção
+        // roda antes de codificar e marca 'exif' na mesma gravação do meta, então o anexo
+        // não volta ao lote depois. Fora: 'partial' de crash/exceção (repetiria a falha) e
+        // 'skipped' que não seja "nada a gerar".
+        if (!empty($this->options['strip_exif']) && empty($meta['exif'])
+            && self::mime_from_path($attached_file) === 'image/jpeg'
+            && ($meta['status'] === 'optimized'
+                || ($meta['status'] === 'partial' && !in_array($meta['reason'], ['crashed', 'error'], true))
+                || ($meta['status'] === 'skipped' && $meta['reason'] === 'nothing'))) {
+            return $pending;
+        }
         if ($meta['status'] === 'skipped') {
             if ($meta['reason'] === 'animated' && $this->options['animated_gif'] === 'webp') {
                 return $pending; // modo mudou para "gerar WebP animado"
@@ -2225,22 +2454,27 @@ JS
     }
 
     /**
-     * Varre os anexos elegíveis em blocos (por ID) e devolve contadores + até
-     * $collect candidatos. $force_since > 0: modo "Re-otimizar tudo" — também são
-     * candidatos os anexos com meta mais antigo que o início da rodada.
+     * Varre os anexos elegíveis (por ID, a partir de $after_id) e devolve contadores
+     * + até $collect candidatos. $force_since > 0: modo "Re-otimizar tudo" — também
+     * são candidatos os anexos com meta mais antigo que o início da rodada.
+     *
+     * $count_all = false: só busca candidatos (consultas pequenas) e para assim que
+     * tem $collect; 'more' diz se há outro candidato depois deles. Os contadores
+     * saem parciais nesse modo.
      */
-    private function scan($collect = 0, $force_since = 0) {
+    private function scan($collect = 0, $force_since = 0, $after_id = 0, $count_all = true) {
         global $wpdb;
         $formats = $this->get_active_formats();
         $mimes   = $this->eligible_mimes($formats);
         $counts  = ['total' => 0, 'optimized' => 0, 'pending' => 0, 'excluded' => 0, 'skipped' => 0];
-        $result  = ['counts' => $counts, 'remaining' => 0, 'candidates' => []];
+        $result  = ['counts' => $counts, 'remaining' => 0, 'candidates' => [], 'more' => false];
         if (!$mimes) {
             return $result;
         }
 
-        $in   = implode(',', array_fill(0, count($mimes), '%s'));
-        $last = 0;
+        $chunk = $count_all ? self::SCAN_CHUNK : self::CANDIDATE_CHUNK;
+        $in    = implode(',', array_fill(0, count($mimes), '%s'));
+        $last  = (int) $after_id;
         do {
             // phpcs:disable WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- $in é só a lista de placeholders %s (array_fill) e todos os valores vão no array do prepare(); $sql já sai do prepare(); varredura paginada da biblioteca, cache não se aplica.
             $sql = $wpdb->prepare(
@@ -2252,7 +2486,7 @@ JS
                  WHERE p.post_type = 'attachment' AND p.post_status <> 'trash' AND p.ID > %d
                    AND p.post_mime_type IN ($in)
                  ORDER BY p.ID ASC LIMIT %d",
-                array_merge([self::META, self::META_EXCLUDE, $last], $mimes, [self::SCAN_CHUNK])
+                array_merge([self::META, self::META_EXCLUDE, $last], $mimes, [$chunk])
             );
             $rows = $wpdb->get_results($sql);
             // phpcs:enable WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
@@ -2282,10 +2516,13 @@ JS
                             'cat'   => $cat['count'],
                             'fresh' => $forced && $meta !== null,
                         ];
+                    } elseif (!$count_all) {
+                        $result['more'] = true;
+                        break 2;
                     }
                 }
             }
-        } while (count($rows) === self::SCAN_CHUNK);
+        } while (count($rows) === $chunk);
 
         return $result;
     }
@@ -2310,12 +2547,18 @@ JS
         $this->verify_ajax();
         $scan = $this->scan(0, 0);
         wp_send_json_success([
-            'counts'  => $scan['counts'],
-            'stats'   => self::get_stats(),
-            'formats' => $this->get_active_formats(),
+            'counts'     => $scan['counts'],
+            'stats'      => $this->recompute_stats(),
+            'formats'    => $this->get_active_formats(),
+            'forceSince' => (int) get_option(self::FORCE_OPTION, 0),
         ]);
     }
 
+    /**
+     * Um lote. A contagem completa da biblioteca só roda na 1ª chamada de cada
+     * rodada (cursor 0) e fica em transient; as seguintes buscam candidatos a partir
+     * do cursor (último ID resolvido) em consultas pequenas.
+     */
     public function ajax_process_batch() {
         $this->verify_ajax();
 
@@ -2324,37 +2567,68 @@ JS
         }
 
         // phpcs:disable WordPress.Security.NonceVerification.Missing -- nonce já verificado por verify_ajax() no início do método.
-        $force = !empty($_POST['force']);
-        $since = isset($_POST['since']) ? absint($_POST['since']) : 0;
+        $force  = !empty($_POST['force']);
+        $since  = isset($_POST['since']) ? absint($_POST['since']) : 0;
+        $cursor = isset($_POST['cursor']) ? absint($_POST['cursor']) : 0;
         // phpcs:enable WordPress.Security.NonceVerification.Missing
+        $saved_since = (int) get_option(self::FORCE_OPTION, 0);
         if ($force && !$since) {
-            $since = time(); // início da rodada "Re-otimizar tudo" (o JS devolve nas chamadas seguintes)
+            // Início da rodada "Re-otimizar tudo". Persistido para a rodada sobreviver
+            // a fechar a aba: "Otimizar pendentes" continua dela.
+            $since = time();
+            update_option(self::FORCE_OPTION, $since, false);
+        } elseif (!$force && $saved_since > 0) {
+            $force = true;
+            $since = $saved_since;
         }
+        $force_since = $force ? $since : 0;
 
         $this->raise_limits(self::BATCH_BUDGET);
         $started  = microtime(true);
         $deadline = $started + self::BATCH_BUDGET;
-        $scan     = $this->scan(self::BATCH_SIZE, $force ? $since : 0);
-        $counts   = $scan['counts'];
-        $remaining = $scan['remaining'];
-        $processed = [];
         $formats  = $this->get_active_formats();
 
-        foreach ($scan['candidates'] as $candidate) {
+        $state_key = 'wpat_images_batch_' . get_current_user_id();
+        $signature = md5((string) wp_json_encode([
+            $formats,
+            $this->options['exclude_patterns'],
+            $this->options['animated_gif'],
+            !empty($this->options['strip_exif']),
+            $force_since,
+        ]));
+        $state = $cursor > 0 ? get_transient($state_key) : false;
+        if (!is_array($state) || ($state['sig'] ?? '') !== $signature || !isset($state['counts'], $state['remaining'])) {
+            $full  = $this->scan(0, $force_since);
+            $state = ['sig' => $signature, 'counts' => $full['counts'], 'remaining' => $full['remaining']];
+        }
+        $counts    = $state['counts'];
+        $remaining = (int) $state['remaining'];
+
+        $found       = $this->scan(self::BATCH_SIZE, $force_since, $cursor, false);
+        $processed   = [];
+        $next_cursor = $cursor;
+        $blocked     = false; // um candidato continua pendente: o cursor não passa dele
+
+        foreach ($found['candidates'] as $candidate) {
             if ($processed && microtime(true) >= $deadline) {
                 break;
             }
             $id = $candidate['id'];
+            $units = 0;
             try {
                 $r = $this->process_attachment($id, ['fresh' => $candidate['fresh'], 'deadline' => $deadline]);
                 $status = $r['status'];
+                $units  = (int) $r['units'];
+                $this->save_refreshed_metadata($id, $r);
             } catch (Throwable $e) {
                 /* translators: %s: mensagem de erro da exceção capturada */
                 $this->log_entry($id, $candidate['file'], '', 0, 0, 'error', sprintf(__('Falha inesperada: %s', 'wp-admin-toolkit'), $e->getMessage()));
                 $this->mark_failed($id);
                 $status = 'partial';
             }
-            $processed[] = ['id' => $id, 'status' => $status];
+            // 'progress': anexo grande que volta 'pending' por tempo, mas codificou algo —
+            // o JS não conta como repetição.
+            $processed[] = ['id' => $id, 'status' => $status, 'progress' => $status === 'pending' && $units > 0];
 
             // Contadores atualizados sem varrer tudo de novo: reclassifica só este anexo.
             $meta  = $this->get_meta($id);
@@ -2363,20 +2637,39 @@ JS
                 $counts[$candidate['cat']] = max(0, $counts[$candidate['cat']] - 1);
                 $counts[$after['count']]++;
             }
-            $still = $after['needs'] || ($force && !$after['excluded'] && (!$meta || $meta['updated'] < $since));
-            if (!$still) {
+            $still = $after['needs'] || ($force_since && !$after['excluded'] && (!$meta || $meta['updated'] < $force_since));
+            if ($still) {
+                $blocked = true;
+            } else {
                 $remaining = max(0, $remaining - 1);
+                if (!$blocked) {
+                    $next_cursor = $id;
+                }
             }
+        }
+
+        $done = !$found['more'] && !$blocked && count($processed) === count($found['candidates']);
+        if ($done) {
+            $remaining = 0;
+            delete_transient($state_key);
+            if ($force_since && (int) get_option(self::FORCE_OPTION, 0) === $force_since) {
+                delete_option(self::FORCE_OPTION); // rodada forçada concluída
+            }
+        } else {
+            // A contagem em cache pode ter ficado para trás (upload durante o lote).
+            $remaining = max(1, $remaining);
+            set_transient($state_key, ['sig' => $signature, 'counts' => $counts, 'remaining' => $remaining], self::BATCH_STATE_TTL);
         }
 
         wp_send_json_success([
             'processed' => $processed,
             'counts'    => $counts,
             'remaining' => $remaining,
-            'done'      => $remaining === 0,
-            'since'     => $since,
+            'done'      => $done,
+            'since'     => $force_since,
+            'cursor'    => $next_cursor,
             'stats'     => self::get_stats(),
-            'log'       => array_reverse($this->flush_log()),
+            'log'       => self::log_for_js(array_reverse($this->flush_log())),
         ]);
     }
 
@@ -2415,6 +2708,8 @@ JS
         if ($remaining === 0) {
             // Fim da remoção: zera os totais (corrige qualquer desvio acumulado).
             update_option(self::STATS_OPTION, ['sources' => 0, 'sidecars' => 0, 'before' => 0, 'after' => 0], false);
+            // Sem nenhuma versão no disco, uma rodada "Re-otimizar tudo" pendente não tem o que refazer.
+            delete_option(self::FORCE_OPTION);
         }
         if ($files > 0) {
             /* translators: 1: número de arquivos .webp/.avif removidos, 2: número de anexos */
@@ -2429,7 +2724,7 @@ JS
             'remaining'     => $remaining,
             'done'          => $remaining === 0,
             'stats'         => self::get_stats(),
-            'log'           => array_reverse($this->flush_log()),
+            'log'           => self::log_for_js(array_reverse($this->flush_log())),
         ]);
     }
 
@@ -2456,6 +2751,7 @@ JS
                 'deadline' => microtime(true) + self::UPLOAD_BUDGET,
             ]);
             $status = $r['status'];
+            $this->save_refreshed_metadata($id, $r);
         } catch (Throwable $e) {
             /* translators: %s: mensagem de erro da exceção capturada */
             $this->log_entry($id, (string) get_post_meta($id, '_wp_attached_file', true), '', 0, 0, 'error', sprintf(__('Falha inesperada: %s', 'wp-admin-toolkit'), $e->getMessage()));
@@ -2468,7 +2764,7 @@ JS
             'status'  => $status,
             'pending' => $status === 'pending',
             'html'    => $this->column_html($id),
-            'log'     => array_reverse($log),
+            'log'     => self::log_for_js(array_reverse($log)),
         ]);
     }
 

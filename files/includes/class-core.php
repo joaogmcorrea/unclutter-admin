@@ -171,8 +171,9 @@ class WPAT_Core {
         // Modo "apenas usuário atual" — mais restritivo, sobrescreve a lista de roles.
         if (!empty($utilities['restrict_access_only_current_user'])) {
             $allowed_user_id = (int) ($utilities['restrict_access_user_id'] ?? 0);
-            // Fail-open quando o user_id não foi salvo (não bloqueamos por config corrompida).
-            if ($allowed_user_id <= 0) {
+            // Fail-open quando o user_id não foi salvo (não bloqueamos por config corrompida)
+            // ou quando o usuário foi excluído — senão ninguém mais entraria no plugin.
+            if ($allowed_user_id <= 0 || !get_userdata($allowed_user_id)) {
                 return true;
             }
             return get_current_user_id() === $allowed_user_id;
@@ -253,6 +254,9 @@ class WPAT_Core {
                     'noItems' => __('Nenhum item encontrado.', 'wp-admin-toolkit'),
                     'noItemsFound' => __('Nenhum item encontrado. Navegue pelo admin para capturar os itens.', 'wp-admin-toolkit'),
                     'loadError' => __('Erro ao carregar itens.', 'wp-admin-toolkit'),
+                    'activated' => __('Ativado!', 'wp-admin-toolkit'),
+                    'deactivated' => __('Desativado!', 'wp-admin-toolkit'),
+                    'save' => __('Salvar', 'wp-admin-toolkit'),
                 ],
             ]);
 
@@ -267,6 +271,11 @@ class WPAT_Core {
                     $this->asset_version('assets/js/snippets-list.js'),
                     true
                 );
+                // Textos vêm do módulo: na edição do WordPress.org ele não existe e esta
+                // linha nem roda (has_snippets() falso).
+                wp_localize_script('wpat-snippets-list', 'wpatSnippetsList', [
+                    'strings' => WPAT_Snippets::get_list_js_strings(),
+                ]);
             }
 
             // Aba Imagens — CSS/JS próprios (lote, progresso, log) só nesta aba.
@@ -396,9 +405,12 @@ class WPAT_Core {
         
         if (!self::has_snippets()) {
             unset($tabs['snippets']);
-            if ($current_tab === 'snippets') {
-                $current_tab = 'admin-panel';
-            }
+        }
+
+        // ?tab= desconhecido (ou snippets na edição sem o módulo) cai na aba padrão;
+        // sem isto o template lia $tabs[$current_tab] inexistente (warning + página vazia).
+        if (!isset($tabs[$current_tab])) {
+            $current_tab = 'admin-panel';
         }
 
         // Menu Editor respeita a convenção do projeto: option depende do flag
@@ -466,7 +478,16 @@ class WPAT_Core {
             case 'admin_panel':
                 $sanitized['custom_interface_enabled'] = !empty($settings['custom_interface_enabled']);
                 $sanitized['admin_bar_logo'] = absint($settings['admin_bar_logo'] ?? 0);
-                $sanitized['admin_bar_items'] = array_map('sanitize_text_field', (array)($settings['admin_bar_items'] ?? []));
+                // admin_bar_items só é regravado quando a lista de itens chegou a ser
+                // carregada na tela (flag do admin.js). Um auto-save disparado antes do
+                // AJAX da lista responder (ou com ele falhando) mandaria a lista vazia
+                // e apagaria os itens ocultos salvos.
+                if (!empty($settings['admin_bar_items_loaded'])) {
+                    $sanitized['admin_bar_items'] = array_values(array_map('sanitize_text_field', (array)($settings['admin_bar_items'] ?? [])));
+                } else {
+                    $existing_admin_panel = get_option('wpat_admin_panel', []);
+                    $sanitized['admin_bar_items'] = (array) ($existing_admin_panel['admin_bar_items'] ?? []);
+                }
                 $sanitized['admin_bar_roles'] = array_map('sanitize_key', (array)($settings['admin_bar_roles'] ?? []));
                 break;
                 
@@ -476,6 +497,12 @@ class WPAT_Core {
                 // chaves antigas somem da option no próximo save desta aba.
                 $sanitized['hide_admin_nags'] = !empty($settings['hide_admin_nags']);
                 $sanitized['hide_nags_roles'] = array_map('sanitize_key', (array)($settings['hide_nags_roles'] ?? []));
+                // Lista vazia significa "todas as roles" (contrato antigo, mantido para
+                // não mudar sites já salvos assim). Desmarcar todas as roles com o recurso
+                // ligado gravaria o OPOSTO do que a tela mostra — então é recusado.
+                if ($sanitized['hide_admin_nags'] && empty($sanitized['hide_nags_roles'])) {
+                    wp_send_json_error(['message' => __('Admin Notices: selecione ao menos uma role. Para não ocultar os avisos de ninguém, desligue "Ocultar Admin Notices".', 'wp-admin-toolkit')]);
+                }
 
                 // Disable Comments — toggle simples; os filtros pre_option_* fazem o resto.
                 $sanitized['disable_comments_enabled'] = !empty($settings['disable_comments_enabled']);
@@ -497,6 +524,23 @@ class WPAT_Core {
                 } else {
                     $existing_utilities = get_option('wpat_utilities', []);
                     $sanitized['restrict_access_user_id'] = (int) ($existing_utilities['restrict_access_user_id'] ?? 0);
+                }
+
+                // Recusa a config que trancaria quem está salvando: depois dela o próprio
+                // endpoint responderia 403 e não haveria como desfazer pela tela.
+                if ($sanitized['restrict_access_enabled'] && !$sanitized['restrict_access_only_current_user']) {
+                    $own_roles = array_intersect((array) wp_get_current_user()->roles, $sanitized['restrict_access_roles']);
+                    if (!empty($own_roles)) {
+                        $role_names = wp_roles()->get_names();
+                        $labels = array_map(function ($role) use ($role_names) {
+                            return isset($role_names[$role]) ? translate_user_role($role_names[$role]) : $role;
+                        }, array_values($own_roles));
+                        wp_send_json_error(['message' => sprintf(
+                            /* translators: %s: role name(s) */
+                            __('Restringir Acesso: você tem a role %s e perderia o acesso ao plugin. Desmarque-a ou use "Mostrar apenas para o usuário logado neste momento".', 'wp-admin-toolkit'),
+                            implode(', ', $labels)
+                        )]);
+                    }
                 }
 
                 // Search Engine Visibility é um atalho para a option `blog_public` do WP —

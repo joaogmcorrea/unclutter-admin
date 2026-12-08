@@ -19,7 +19,7 @@ Plugin WordPress que consolida, numa única ferramenta, as customizações de UX
 
 ### Módulos (abas)
 - **Admin Panel:** Custom UI (CSS do admin, accent do plugin), logo na admin bar, ocultar itens da admin bar por role.
-- **Menu Editor:** reordenar, renomear, ocultar por role e trocar ícone dos itens do menu; links customizados; modo Smart Rename (grupos LOJA/BLOG/SITE/PLUGINS/CONFIGURAÇÕES, A-Z por grupo) ou modo flat.
+- **Menu Editor:** reordenar, renomear, ocultar por role e trocar ícone dos itens do menu; links customizados; modo Smart Rename (grupos SITE/LOJA/BLOG/PLUGINS/CONFIGURAÇÕES, recolhíveis, A-Z opcional por grupo; itens novos entram no grupo certo sozinhos) ou modo flat.
 - **Utilities:** upload de SVG com sanitização por allowlist, ocultar avisos do admin por role, desabilitar comentários, visibilidade em buscadores, URL de login customizada, restringir o acesso ao próprio plugin.
 - **Snippets:** PHP, CSS e JS por escopo (todo lugar, frontend, admin, uso único), com validação de sintaxe, proteção contra fatal, safe mode e import/export JSON.
 - **Imagens:** versões WebP/AVIF paralelas (o original nunca muda) entregues por `<picture>`, remoção de EXIF, exclusões, GIF animado, conversão em lote com desfazer.
@@ -32,7 +32,7 @@ Plugin WordPress que consolida, numa única ferramenta, as customizações de UX
 ## Decisões Técnicas
 
 ### Stack
-- **Core:** PHP 7.4+ com classes e módulos; WordPress 5.8+ (`Requires at least`), testado no WP 7.1 / PHP 8.3 (Playground).
+- **Core:** PHP 7.4+ com classes e módulos; WordPress 6.0+ (`Requires at least`; `wp_content_img_tag` e `wp_mail_succeeded` exigem), testado no WP 7.1 / PHP 8.3 (Playground).
 - **Banco:** API de `options`, `transients`, post/user/attachment meta e a tabela `{prefix}wpat_logs`.
 - **Frontend:** CSS puro e jQuery (jQuery UI Sortable no Menu Editor, CodeMirror do core nos Snippets). Sem build, sem dependências externas; QR code do 2FA gerado por código próprio.
 

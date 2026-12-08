@@ -119,7 +119,8 @@ class WPAT_Utilities {
      * Verifica tipo de arquivo SVG
      */
     public function check_svg_filetype($data, $file, $filename, $mimes) {
-        $ext = pathinfo($filename, PATHINFO_EXTENSION);
+        // strtolower: "logo.SVG" também é SVG (o WP compara extensões sem caixa).
+        $ext = strtolower((string) pathinfo($filename, PATHINFO_EXTENSION));
         
         if ($ext === 'svg') {
             $data['ext'] = 'svg';
@@ -134,11 +135,15 @@ class WPAT_Utilities {
      * Remove scripts, iframes, eventos JS e URLs maliciosas.
      */
     public function sanitize_svg_content($file) {
-        if ($file['type'] !== 'image/svg+xml' && $file['type'] !== 'text/xml') {
-            // Verificação extra pela extensão caso o type falhe
-            if (pathinfo($file['name'], PATHINFO_EXTENSION) !== 'svg') {
-                return $file;
-            }
+        // A extensão manda: o type vem do navegador (o cliente escolhe), então um
+        // "logo.SVG" enviado como application/octet-stream escapava da sanitização e
+        // ainda passava no wp_check_filetype (que ignora caixa). Extensão svg em
+        // qualquer caixa → sanitiza sempre; type SVG/XML também sanitiza, como antes.
+        $ext    = strtolower((string) pathinfo((string) ($file['name'] ?? ''), PATHINFO_EXTENSION));
+        $type   = (string) ($file['type'] ?? '');
+        $is_svg = ($ext === 'svg') || $type === 'image/svg+xml' || $type === 'text/xml';
+        if (!$is_svg) {
+            return $file;
         }
 
         $file_path = $file['tmp_name'];
@@ -417,8 +422,10 @@ class WPAT_Utilities {
         remove_all_actions('admin_notices');
         remove_all_actions('all_admin_notices');
 
+        // .wpat-notice escapa de TODOS os seletores (não só do .notice): avisos do
+        // próprio plugin (crash de snippet, senha vazada, 2FA) precisam aparecer.
         add_action('admin_head', function() {
-            echo '<style>.notice:not(.wpat-notice), .update-nag, .updated, .error, .is-dismissible { display: none !important; }</style>';
+            echo '<style>.notice:not(.wpat-notice), .update-nag:not(.wpat-notice), .updated:not(.wpat-notice), .error:not(.wpat-notice), .is-dismissible:not(.wpat-notice) { display: none !important; }</style>';
         });
     }
 
@@ -489,16 +496,28 @@ class WPAT_Utilities {
 
         $request_path = trim($request_path, '/');
 
-        // Normaliza removendo o caminho da instalação (instalação em subdiretório).
-        $home_url_path = wp_parse_url(home_url('/'), PHP_URL_PATH);
-        $home_path = is_string($home_url_path) ? trim($home_url_path, '/') : '';
-        if ($home_path !== '' && strpos($request_path, $home_path . '/') === 0) {
-            $request_path = substr($request_path, strlen($home_path) + 1);
-        } elseif ($home_path !== '' && $request_path === $home_path) {
-            $request_path = '';
+        // Normaliza removendo o caminho da instalação. Aceita o caminho do home E o
+        // do siteurl: com o WordPress no próprio diretório (siteurl /wp, home /), o
+        // login_url() vira /wp/<slug> (site_url + filtro) enquanto o usuário também
+        // pode digitar /<slug> — os dois precisam cair no login.
+        $matched = false;
+        foreach ($this->get_install_paths() as $base_path) {
+            if ($base_path === '') {
+                $candidate = $request_path;
+            } elseif (strpos($request_path, $base_path . '/') === 0) {
+                $candidate = substr($request_path, strlen($base_path) + 1);
+            } elseif ($request_path === $base_path) {
+                $candidate = '';
+            } else {
+                continue;
+            }
+            if ($candidate === $slug) {
+                $matched = true;
+                break;
+            }
         }
 
-        if ($request_path === $slug) {
+        if ($matched) {
             $this->is_custom_login_request = true;
             global $pagenow;
             $pagenow = 'wp-login.php';
@@ -509,6 +528,23 @@ class WPAT_Utilities {
             // módulos criados depois do Utilities nunca registravam seus hooks de login.
             add_action('wp_loaded', [$this, 'load_custom_login_page'], PHP_INT_MAX);
         }
+    }
+
+    /**
+     * Caminhos (sem barras) do home e do siteurl, o mais longo primeiro e sem repetir.
+     * '' = instalação na raiz.
+     */
+    private function get_install_paths() {
+        $paths = [];
+        foreach ([home_url('/'), site_url('/')] as $url) {
+            $path = wp_parse_url($url, PHP_URL_PATH);
+            $paths[] = is_string($path) ? trim($path, '/') : '';
+        }
+        $paths = array_values(array_unique($paths));
+        usort($paths, function ($a, $b) {
+            return strlen($b) - strlen($a);
+        });
+        return $paths;
     }
 
     /**

@@ -75,6 +75,35 @@
     color: #573b00;
 }
 
+.wpat-banner-warning a {
+    color: inherit;
+    font-weight: 600;
+}
+
+/* Botões: classes nativas do WP (.button / .button-primary); o primário segue o accent. */
+.wpat-wrap .button.button-primary.wpat-snippets-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--wpat-accent, #2271b1);
+    border-color: var(--wpat-accent, #2271b1);
+    color: #fff;
+    white-space: nowrap;
+}
+
+.wpat-wrap .button.button-primary.wpat-snippets-add:hover,
+.wpat-wrap .button.button-primary.wpat-snippets-add:focus {
+    background: var(--wpat-accent-hover, #135e96);
+    border-color: var(--wpat-accent-hover, #135e96);
+    color: #fff;
+}
+
+.wpat-snippets-add .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+}
+
 /* ============================================
    Empty state
    ============================================ */
@@ -157,13 +186,14 @@
     text-align: center;
 }
 
-.wpat-snippet-name strong a {
+/* Markup é <a><strong>nome</strong></a> (o seletor antigo "strong a" não casava). */
+.wpat-snippet-name > a {
     color: #1d2327;
     text-decoration: none;
     font-size: 14px;
 }
 
-.wpat-snippet-name strong a:hover {
+.wpat-snippet-name > a:hover {
     color: var(--wpat-accent, #2271b1);
 }
 
@@ -334,7 +364,8 @@
     background: #e0f2e9;
 }
 
-.wpat-import-result.error {
+/* "is-failed" e não "error": o CSS do "Ocultar Admin Notices" esconde todo .error. */
+.wpat-import-result.is-failed {
     color: #842029;
     background: #fef1f1;
 }

@@ -24,6 +24,8 @@
     }
 
     var S = cfg.strings || {};
+    // Idioma do admin (lang do <html>, vindo do WP); vazio = padrão do navegador.
+    var LOCALE = document.documentElement.lang || undefined;
     var STATUS_ICONS = {
         ok: 'dashicons-yes-alt',
         warn: 'dashicons-warning',
@@ -59,7 +61,7 @@
     function num(value) {
         var n = parseInt(value, 10) || 0;
         try {
-            return n.toLocaleString('pt-BR');
+            return n.toLocaleString(LOCALE);
         } catch (e) {
             return String(n);
         }
@@ -447,7 +449,7 @@
         }
         var seconds = parseFloat(r.duration) || 0;
         try {
-            seconds = seconds.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+            seconds = seconds.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
         } catch (e) {
             seconds = String(Math.round(seconds * 10) / 10);
         }

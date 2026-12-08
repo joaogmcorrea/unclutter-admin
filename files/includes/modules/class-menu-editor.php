@@ -41,39 +41,12 @@ class WPAT_Menu_Editor {
     // (loja|blog|site|plugins|configuracoes) nem com os do editor (group_<ts>).
     const UNGROUPED_GROUP_ID = 'wpat-outros';
 
-    // Estrutura predefinida do Smart Renaming
+    // Estrutura predefinida do Smart Renaming. Ordem dos grupos = ordem no sidebar: SITE
+    // primeiro, para o Painel (tela inicial do admin) ficar no topo do menu.
+    // items: slug => rótulo (null = entra no grupo sem renomear). Slug de 1º nível entra no
+    // grupo; slug que só existe como submenu (Pedidos, Clientes… do WooCommerce) só ganha o
+    // renome, gravado como "pai::sub" (formato de rename_menu_items).
     private $smart_rename_structure = [
-        'loja' => [
-            'label' => 'LOJA',
-            'icon' => 'dashicons-store',
-            'requires' => 'woocommerce',
-            'items' => [
-                'woocommerce' => 'WooCommerce',
-                'edit.php?post_type=product' => 'Produtos',
-                'edit.php?post_type=shop_order' => 'Pedidos',
-                'wc-admin&path=/customers' => 'Clientes',
-                'edit.php?post_type=shop_coupon' => 'Cupons',
-                'wc-reports' => 'Relatórios',
-                'wc-settings' => 'Configurações',
-                'wc-admin&path=/payments/overview' => 'Pagamentos',
-                'wc-admin&path=/marketing' => 'Marketing',
-                'woocommerce-marketing' => 'Marketing',
-                'wc-admin&path=/analytics/overview' => 'Análises',
-            ],
-            // Além dos itens acima, entra na LOJA todo item de 1º nível que seja da loja
-            // (ver is_store_menu_item): menus próprios do WooCommerce (Pagamentos,
-            // Marketing) e de plugins de pedidos. Antes eles ficavam sem grupo.
-            'include_store_items' => true,
-            'hide' => [],
-        ],
-        'blog' => [
-            'label' => 'BLOG',
-            'icon' => 'dashicons-admin-post',
-            'items' => [
-                'edit.php' => 'Posts',
-                'edit-comments.php' => 'Comentários',
-            ],
-        ],
         'site' => [
             'label' => 'SITE',
             'icon' => 'dashicons-admin-home',
@@ -83,6 +56,43 @@ class WPAT_Menu_Editor {
                 'upload.php' => 'Arquivos',
                 'edit.php?post_type=wp_template' => 'Templates',
                 'edit.php?post_type=page' => 'Páginas',
+            ],
+            // Tipos de conteúdo (CPT) de plugin ou tema também são conteúdo do site
+            // (ver is_content_type_item). Antes caíam em PLUGINS.
+            'include_post_types' => true,
+        ],
+        'loja' => [
+            'label' => 'LOJA',
+            'icon' => 'dashicons-store',
+            'requires' => 'woocommerce',
+            'items' => [
+                'woocommerce' => null,
+                'edit.php?post_type=product' => 'Produtos',
+                'admin.php?page=wc-settings&tab=checkout&from=PAYMENTS_MENU_ITEM' => 'Pagamentos',
+                'wc-admin&path=/payments/overview' => 'Pagamentos',
+                'wc-admin&path=/analytics/overview' => 'Análises',
+                'woocommerce-marketing' => 'Marketing',
+                'wc-admin&path=/marketing' => 'Marketing',
+                // Submenus (só renome):
+                'wc-orders' => 'Pedidos',
+                'edit.php?post_type=shop_order' => 'Pedidos',
+                'wc-admin&path=/customers' => 'Clientes',
+                'edit.php?post_type=shop_coupon' => 'Cupons',
+                'coupons-moved' => 'Cupons',
+                'wc-reports' => 'Relatórios',
+                'wc-settings' => 'Configurações',
+            ],
+            // Além dos itens acima, entra na LOJA todo item de 1º nível que seja da loja
+            // (ver is_store_menu_item): menus próprios do WooCommerce e de plugins de pedidos.
+            'include_store_items' => true,
+            'hide' => [],
+        ],
+        'blog' => [
+            'label' => 'BLOG',
+            'icon' => 'dashicons-admin-post',
+            'items' => [
+                'edit.php' => 'Posts',
+                'edit-comments.php' => 'Comentários',
             ],
         ],
         'plugins' => [
@@ -101,9 +111,15 @@ class WPAT_Menu_Editor {
                 'tools.php' => 'Ferramentas',
                 'users.php' => 'Usuários',
             ],
+            // Renomes de itens que o snapshot do admin não tem: quem não lista usuários
+            // (Editor, Autor…) vê "Profile" no 1º nível. O item entra no grupo na hora,
+            // pela classificação de itens novos (ver auto_grouped_refs).
+            'extra_renames' => [
+                'profile.php' => 'Perfil',
+            ],
         ],
     ];
-    
+
     public function __construct() {
         // Verificar se Smart Rename está habilitado
         $this->is_smart_enabled = get_option('wpat_smart_rename_enabled', false);
@@ -223,6 +239,8 @@ class WPAT_Menu_Editor {
         }
 
         set_transient('wpat_original_menu', $captured, DAY_IN_SECONDS);
+
+        $this->upgrade_smart_option($captured);
     }
 
     /**
@@ -769,6 +787,14 @@ class WPAT_Menu_Editor {
         return $group_id === '' ? '' : 'wpat-group-' . $group_id;
     }
 
+    /**
+     * O usuário atual está em "Aplicar Para" (ou a lista está vazia)? O Core usa para não
+     * carregar os grupos do sidebar para quem vê o menu padrão.
+     */
+    public function applies_to_current_user() {
+        return $this->is_enabled() && $this->should_apply_customizations();
+    }
+
     private function should_apply_customizations() {
         $apply_to_roles = $this->options['apply_to_roles'] ?? [];
         if (empty($apply_to_roles)) return true;
@@ -885,6 +911,14 @@ class WPAT_Menu_Editor {
             $legacy_custom_by_group[$ci_group][] = $ci_id;
         }
 
+        // Itens novos entram no fim do grupo padrão deles (ver auto_grouped_refs).
+        $menu_caps = [];
+        foreach ($by_ref as $ref => $menu_item) {
+            if ($this->is_native_separator($menu_item)) continue;
+            $menu_caps[$ref] = isset($menu_item[1]) ? $menu_item[1] : '';
+        }
+        $auto_by_group = $this->auto_grouped_refs($groups, $menu_caps, $this->options['known_items'] ?? null);
+
         foreach ($groups as $group) {
             // Hide group inteiro pra roles especificadas (espelha a lógica de hide_menu_items
             // por item). Quando o grupo é ocultado, seus itens NÃO entram no new_menu e
@@ -895,6 +929,9 @@ class WPAT_Menu_Editor {
             $group_refs = array_map('strval', (array) ($group['items'] ?? []));
             if ($group_id !== '' && !empty($legacy_custom_by_group[$group_id])) {
                 $group_refs = array_merge($group_refs, $legacy_custom_by_group[$group_id]);
+            }
+            if ($group_id !== '' && !empty($auto_by_group[$group_id])) {
+                $group_refs = array_merge($group_refs, $auto_by_group[$group_id]);
             }
 
             if ($this->should_hide_group($group)) {
@@ -923,9 +960,11 @@ class WPAT_Menu_Editor {
             // O título considera renomeação aplicada via Smart Renaming (ou WP default).
             if (!empty($group['sort_alpha'])) {
                 $self = $this;
+                // Sem acento na comparação: strcasecmp compara bytes e punha "Painel" antes
+                // de "Páginas"; o editor (localeCompare) faz o contrário.
                 usort($resolved, function ($a, $b) use ($self) {
-                    $titleA = $self->clean_title($a['item'][0] ?? '');
-                    $titleB = $self->clean_title($b['item'][0] ?? '');
+                    $titleA = remove_accents($self->clean_title($a['item'][0] ?? ''));
+                    $titleB = remove_accents($self->clean_title($b['item'][0] ?? ''));
                     return strcasecmp($titleA, $titleB);
                 });
             }
@@ -1055,6 +1094,23 @@ class WPAT_Menu_Editor {
             $clean_groups[] = $group;
         }
 
+        // Mesma classificação de itens novos do sidebar (apply_group_structure): o editor
+        // mostra o item no grupo onde ele aparece, e o próximo save o grava lá.
+        if ($is_smart_enabled) {
+            $menu_caps = [];
+            foreach ($original_menu as $menu_item) {
+                if (($menu_item['type'] ?? '') !== 'menu') continue;
+                $menu_caps[$menu_item['slug']] = $menu_item['capability'] ?? '';
+            }
+            $auto_by_group = $this->auto_grouped_refs($clean_groups, $menu_caps, $options['known_items'] ?? null);
+            foreach ($clean_groups as $i => $group) {
+                $gid = (string) ($group['id'] ?? '');
+                if ($gid !== '' && !empty($auto_by_group[$gid])) {
+                    $clean_groups[$i]['items'] = array_merge($group['items'], $auto_by_group[$gid]);
+                }
+            }
+        }
+
         wp_send_json_success([
             'menu' => $original_menu,
             'groups' => $clean_groups,
@@ -1121,6 +1177,24 @@ class WPAT_Menu_Editor {
             'menu_order' => $menu_order,
             'last_modified' => current_time('mysql'),
         ];
+
+        // Smart: o menu que o editor mostrou passa a ser o "conhecido" — o que ficou fora
+        // dos grupos foi escolha do usuário e não é mais classificado sozinho.
+        if ($this->is_smart_enabled) {
+            $snapshot = get_transient('wpat_original_menu');
+            if (is_array($snapshot) && !empty($snapshot)) {
+                $known = [];
+                foreach ($snapshot as $snap_item) {
+                    if (($snap_item['type'] ?? '') === 'menu') $known[] = (string) $snap_item['slug'];
+                }
+                $options['known_items'] = $known;
+            } else {
+                $previous = get_option('wpat_menu_editor_smart', []);
+                if (isset($previous['known_items'])) {
+                    $options['known_items'] = (array) $previous['known_items'];
+                }
+            }
+        }
 
         // Salvar na option correta baseado no modo atual
         $option_name = $this->is_smart_enabled ? 'wpat_menu_editor_smart' : 'wpat_menu_editor';
@@ -1510,114 +1584,95 @@ class WPAT_Menu_Editor {
         // Slugs já postos num grupo (vale entre grupos): um item que a LOJA pegou pela
         // capability não pode entrar também em PLUGINS.
         $assigned = [];
-        
-        // Mapear slugs
-        $available_slugs = [];
+
+        // Itens de 1º nível (entram em grupos) e submenus (só ganham renome "pai::sub").
+        // Antes os dois iam pra mesma lista: Pedidos, Clientes, Relatórios… do WooCommerce
+        // eram gravados como item de grupo e renome sem o pai — nunca resolviam.
+        $top = [];
+        $sub_parent = [];
         foreach ($original_menu as $item) {
-            if ($item['type'] !== 'separator') {
-                $available_slugs[$item['slug']] = $item;
-                foreach ($item['submenu'] as $sub) {
-                    $available_slugs[$sub['slug']] = $sub;
+            if (($item['type'] ?? '') === 'separator' || !isset($item['slug'])) continue;
+            $top[$item['slug']] = $item;
+            foreach ((array) ($item['submenu'] ?? []) as $sub) {
+                if (isset($sub['slug']) && !isset($sub_parent[$sub['slug']])) {
+                    $sub_parent[$sub['slug']] = $item['slug'];
                 }
             }
         }
-        
+        $top_slugs = array_keys($top);
+        $sub_slugs = array_keys($sub_parent);
+
+        $core_slugs = ['index.php', 'edit.php', 'upload.php', 'edit-comments.php', 'themes.php',
+            'plugins.php', 'users.php', 'tools.php', 'options-general.php', 'profile.php',
+            'edit.php?post_type=page', 'woocommerce'];
+
         foreach ($this->smart_rename_structure as $group_id => $config) {
             if (!empty($config['requires']) && $config['requires'] === 'woocommerce' && !$woo_active) {
                 continue;
             }
-            
+
             $group_items = [];
-            $used_slugs = [];
-            
+
             foreach ($config['items'] as $slug => $label) {
-                $found = null;
-
-                // Match exato (preferido).
-                foreach ($available_slugs as $avail => $data) {
-                    if (in_array($avail, $used_slugs)) continue;
-                    if ($avail === $slug) {
-                        $found = $avail;
-                        break;
-                    }
-                }
-
-                // Match por parâmetro `page=` (admin.php?page=…, com `path=` opcional para wc-admin).
-                // O strpos solto que existia antes casava falsos positivos como
-                // `edit.php?post_type=wp_template` ⊃ `edit.php`, fazendo Posts virar "Templates".
-                if (!$found) {
-                    $slugPage = preg_match('/[?&]page=([^&]+)/', $slug, $sp) ? $sp[1] : null;
-                    if ($slugPage) {
-                        foreach ($available_slugs as $avail => $data) {
-                            if (in_array($avail, $used_slugs)) continue;
-                            $availPage = preg_match('/[?&]page=([^&]+)/', $avail, $ap) ? $ap[1] : null;
-                            if ($availPage !== $slugPage) continue;
-
-                            $slugPath  = preg_match('/path=([^&]+)/', $slug, $sPath) ? $sPath[1] : '';
-                            $availPath = preg_match('/path=([^&]+)/', $avail, $aPath) ? $aPath[1] : '';
-
-                            if ($slugPath && $availPath && strpos($availPath, $slugPath) !== false) {
-                                $found = $avail;
-                                break;
-                            } elseif (!$slugPath && !$availPath) {
-                                $found = $avail;
-                                break;
-                            }
-                        }
-                    }
-                }
-
-                if ($found && !isset($assigned[$found])) {
+                $found = $this->match_menu_slug($slug, $top_slugs);
+                if ($found !== null) {
+                    if (isset($assigned[$found])) continue;
                     $group_items[] = $found;
-                    $used_slugs[] = $found;
                     $assigned[$found] = true;
-                    $renamed_items[$found] = $label;
+                    if ($label !== null) {
+                        $renamed_items[$found] = $label;
+                    }
+                    continue;
+                }
+                $found_sub = $label !== null ? $this->match_menu_slug($slug, $sub_slugs) : null;
+                if ($found_sub !== null) {
+                    $key = $sub_parent[$found_sub] . '::' . $found_sub;
+                    if (!isset($renamed_items[$key])) {
+                        $renamed_items[$key] = $label;
+                    }
+                }
+            }
+
+            foreach ((array) ($config['extra_renames'] ?? []) as $slug => $label) {
+                $renamed_items[$slug] = $label;
+            }
+
+            // Tipos de conteúdo (CPT) de plugin/tema → SITE. Os da loja (produto, pedido,
+            // cupom) ficam para a LOJA.
+            if (!empty($config['include_post_types'])) {
+                foreach ($top as $slug => $item) {
+                    if (isset($assigned[$slug])) continue;
+                    if (!$this->is_content_type_item($item) || $this->is_store_menu_item($item)) continue;
+                    $group_items[] = $slug;
+                    $assigned[$slug] = true;
                 }
             }
 
             if (!empty($config['include_store_items'])) {
-                foreach ($original_menu as $item) {
-                    if ($item['type'] === 'separator' || isset($assigned[$item['slug']])) continue;
-                    if (!$this->is_store_menu_item($item)) continue;
-                    $group_items[] = $item['slug'];
-                    $used_slugs[] = $item['slug'];
-                    $assigned[$item['slug']] = true;
+                foreach ($top as $slug => $item) {
+                    if (isset($assigned[$slug]) || !$this->is_store_menu_item($item)) continue;
+                    $group_items[] = $slug;
+                    $assigned[$slug] = true;
                 }
             }
-            
+
             if (!empty($config['include_all_plugins'])) {
-                $core_slugs = ['index.php','edit.php','upload.php','edit-comments.php','themes.php',
-                    'plugins.php','users.php','tools.php','options-general.php','edit.php?post_type=page','woocommerce'];
-                
-                // Também excluir itens WooCommerce do grupo PLUGINS
-                $woo_related = ['wc-', 'woocommerce', 'product', 'shop_order', 'shop_coupon'];
-                
-                foreach ($original_menu as $item) {
-                    if ($item['type'] !== 'separator' && !in_array($item['slug'], $group_items) && !in_array($item['slug'], $core_slugs)) {
-                        // Verificar se é item WooCommerce
-                        $is_woo = false;
-                        foreach ($woo_related as $woo_check) {
-                            if (strpos($item['slug'], $woo_check) !== false) {
-                                $is_woo = true;
-                                break;
-                            }
-                        }
-                        
-                        if (!$is_woo && !in_array($item['slug'], $used_slugs) && !isset($assigned[$item['slug']])) {
-                            $group_items[] = $item['slug'];
-                            $used_slugs[] = $item['slug'];
-                            $assigned[$item['slug']] = true;
-                        }
-                    }
+                foreach ($top as $slug => $item) {
+                    if (isset($assigned[$slug]) || in_array($slug, $core_slugs, true)) continue;
+                    // Sem WooCommerce ativo a LOJA não existe: item da loja fica de fora
+                    // (vai para OUTROS) em vez de virar "plugin".
+                    if ($this->is_store_menu_item($item)) continue;
+                    $group_items[] = $slug;
+                    $assigned[$slug] = true;
                 }
             }
-            
+
             if (!empty($config['hide'])) {
                 foreach ($config['hide'] as $h) {
                     $hidden_items[$h] = [];
                 }
             }
-            
+
             if (!empty($group_items)) {
                 $groups[] = [
                     'id' => $group_id,
@@ -1628,7 +1683,7 @@ class WPAT_Menu_Editor {
                 ];
             }
         }
-        
+
         // Operador + (não array_merge): preserva chaves numéricas e dá prioridade ao lado
         // esquerdo (customizações do usuário).
         return [
@@ -1639,10 +1694,163 @@ class WPAT_Menu_Editor {
             'icon_changes' => (array) ($existing['icon_changes'] ?? []),
             'apply_to_roles' => (array) ($existing['apply_to_roles'] ?? []),
             'custom_items' => (array) ($existing['custom_items'] ?? []),
+            'known_items' => $top_slugs,
             'last_modified' => current_time('mysql'),
         ];
     }
-    
+
+    /**
+     * Acha em $candidates o slug do menu que corresponde a $slug da estrutura Smart:
+     * igual, ou mesma página (`page=`) com o mesmo `tab=` e o `path=` contido. O strpos
+     * solto de antes casava `edit.php?post_type=wp_template` com `edit.php`.
+     */
+    private function match_menu_slug($slug, $candidates) {
+        if (in_array($slug, $candidates, true)) {
+            return $slug;
+        }
+        $page = $this->slug_query_arg($slug, 'page');
+        if ($page === '') {
+            return null;
+        }
+        $path = $this->slug_query_arg($slug, 'path');
+        $tab  = $this->slug_query_arg($slug, 'tab');
+        foreach ($candidates as $candidate) {
+            if ($this->slug_query_arg($candidate, 'page') !== $page) continue;
+            if ($this->slug_query_arg($candidate, 'tab') !== $tab) continue;
+            $candidate_path = $this->slug_query_arg($candidate, 'path');
+            if ($path === '' && $candidate_path === '') return $candidate;
+            if ($path !== '' && $candidate_path !== '' && strpos($candidate_path, $path) !== false) return $candidate;
+        }
+        return null;
+    }
+
+    private function slug_query_arg($slug, $arg) {
+        return preg_match('/(?:^|[?&])' . preg_quote($arg, '/') . '=([^&]*)/', (string) $slug, $m) ? $m[1] : '';
+    }
+
+    /**
+     * Tipo de conteúdo registrado por plugin ou tema (edit.php?post_type=…), fora os do
+     * núcleo que já têm lugar fixo na estrutura.
+     */
+    private function is_content_type_item($item) {
+        $slug = (string) ($item['slug'] ?? '');
+        if (strpos($slug, 'edit.php?post_type=') !== 0) return false;
+        return !in_array($slug, ['edit.php?post_type=page', 'edit.php?post_type=wp_template'], true);
+    }
+
+    /**
+     * Grupo padrão do Smart para um item de 1º nível, com as mesmas regras da geração:
+     * item da lista fixa → o grupo dela; da loja → LOJA; CPT → SITE; resto → PLUGINS.
+     */
+    private function default_group_for_item($slug, $capability) {
+        foreach ($this->smart_rename_structure as $group_id => $config) {
+            if (array_key_exists($slug, $config['items']) || isset($config['extra_renames'][$slug])) {
+                return $group_id;
+            }
+        }
+        $item = ['slug' => $slug, 'capability' => $capability];
+        if ($this->is_store_menu_item($item)) return 'loja';
+        if ($this->is_content_type_item($item)) return 'site';
+        return 'plugins';
+    }
+
+    /**
+     * Itens novos (fora de todos os grupos e fora de known_items — o menu que existia
+     * quando a estrutura foi gerada ou salva pela última vez) vão para o grupo padrão
+     * deles, se esse grupo existe e está visível para o usuário. Plugin instalado depois
+     * de ligar o Smart (e o "Perfil" de quem não é admin) caía em OUTROS. Item que o
+     * usuário deixou fora dos grupos no editor está em known_items e continua em OUTROS.
+     *
+     * @param array $groups       grupos da option.
+     * @param array $menu_items   [ref => capability] dos itens de 1º nível, na ordem do menu.
+     * @return array [group_id => [refs]]
+     */
+    private function auto_grouped_refs($groups, $menu_items, $known_items) {
+        if (!is_array($known_items)) {
+            return [];
+        }
+        $known = array_flip(array_map('strval', $known_items));
+        $listed = [];
+        $visible_groups = [];
+        foreach ((array) $groups as $group) {
+            foreach ((array) ($group['items'] ?? []) as $ref) {
+                $listed[(string) $ref] = true;
+            }
+            if (!empty($group['id']) && !$this->should_hide_group($group)) {
+                $visible_groups[(string) $group['id']] = true;
+            }
+        }
+        foreach ((array) ($this->options['custom_items'] ?? []) as $ci) {
+            if (!empty($ci['id'])) $listed[(string) $ci['id']] = true;
+        }
+
+        $auto = [];
+        foreach ($menu_items as $ref => $capability) {
+            $ref = (string) $ref;
+            if ($ref === '' || isset($listed[$ref]) || isset($known[$ref])) continue;
+            if ($this->is_phantom_separator_slug($ref) || $this->looks_like_custom_item_id($ref)) continue;
+            $target = $this->default_group_for_item($ref, (string) $capability);
+            if (isset($visible_groups[$target])) {
+                $auto[$target][] = $ref;
+            }
+        }
+        return $auto;
+    }
+
+    /**
+     * Uma vez por instalação (chamada no capture_menu, com o snapshot do admin):
+     * - known_items ausente (option de versão anterior) → o menu de agora. Assim só item
+     *   que surgir daqui pra frente é classificado sozinho; o que o usuário deixou em
+     *   OUTROS fica lá.
+     * - renomes de submenu gravados sem o pai (geração antiga do Smart: "wc-reports" em vez
+     *   de "woocommerce::wc-reports") viram "pai::sub", e esses slugs saem dos grupos.
+     */
+    private function upgrade_smart_option($captured) {
+        $options = get_option('wpat_menu_editor_smart', null);
+        if (!is_array($options) || isset($options['known_items'])) {
+            return;
+        }
+
+        $top = [];
+        $sub_parent = [];
+        foreach ($captured as $item) {
+            if (($item['type'] ?? '') !== 'menu') continue;
+            $top[$item['slug']] = true;
+            foreach ((array) $item['submenu'] as $sub) {
+                if (!isset($sub_parent[$sub['slug']])) {
+                    $sub_parent[$sub['slug']] = $item['slug'];
+                }
+            }
+        }
+
+        $renamed = [];
+        foreach ((array) ($options['renamed_items'] ?? []) as $key => $label) {
+            $key = (string) $key;
+            if (strpos($key, '::') === false && !isset($top[$key]) && isset($sub_parent[$key])) {
+                $new_key = $sub_parent[$key] . '::' . $key;
+                if (!isset($options['renamed_items'][$new_key])) {
+                    $renamed[$new_key] = $label;
+                }
+                continue;
+            }
+            $renamed[$key] = $label;
+        }
+        $options['renamed_items'] = $renamed;
+
+        foreach ((array) ($options['groups'] ?? []) as $i => $group) {
+            if (!is_array($group)) continue;
+            $options['groups'][$i]['items'] = array_values(array_filter((array) ($group['items'] ?? []), function ($ref) use ($top, $sub_parent) {
+                return isset($top[$ref]) || !isset($sub_parent[$ref]);
+            }));
+        }
+
+        $options['known_items'] = array_keys($top);
+        update_option('wpat_menu_editor_smart', $options);
+        if ($this->is_smart_enabled) {
+            $this->options = $options;
+        }
+    }
+
     /**
      * Item de 1º nível que pertence à loja: slug do WooCommerce (wc-*, woocommerce*,
      * produtos, pedidos, cupons) ou capability de loja (plugins de pedidos costumam usar

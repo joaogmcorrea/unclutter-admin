@@ -81,12 +81,44 @@
     transition: opacity 0.15s ease, max-height 0.2s ease;
 }
 
+/* Foco por teclado (o header é role=button com tabindex). */
+#adminmenu .menu-group-header:focus {
+    outline: none;
+}
+#adminmenu .menu-group-header:focus-visible {
+    color: #fff;
+    background: #2c3338;
+    box-shadow: inset 0 0 0 2px #72aee6;
+}
+
 /* =========================================================
-   HEADER DE GRUPO — estado colapsado (sidebar minimizado, 36px)
-   No folded, o header LI some completamente. Sem separadores
-   entre grupos (a pedido do user em v0.5.0+); os ícones fluem
-   contínuos no sidebar minimizado.
+   MENU MINIMIZADO (36px): body.folded (botão "Recolher menu") e
+   body.auto-fold entre 783 e 960px (o WP minimiza sozinho).
+   O header some (não cabe: o label saía cortado e a seta caía sobre
+   o conteúdo) e TODOS os itens aparecem, inclusive os de grupos
+   recolhidos — sem o header não haveria como abri-los.
    ========================================================= */
 body.folded #adminmenu .menu-group-header {
     display: none !important;
+}
+body.folded #adminmenu .menu-group-item.collapsed {
+    display: list-item !important;
+}
+
+@media only screen and (min-width: 783px) and (max-width: 960px) {
+    body.auto-fold #adminmenu .menu-group-header {
+        display: none !important;
+    }
+    body.auto-fold #adminmenu .menu-group-item.collapsed {
+        display: list-item !important;
+    }
+}
+
+/* Celular (menu por cima da página): alvo de toque de 44px. */
+@media screen and (max-width: 782px) {
+    #adminmenu .menu-group-header {
+        min-height: 44px;
+        box-sizing: border-box;
+        font-size: 12px;
+    }
 }

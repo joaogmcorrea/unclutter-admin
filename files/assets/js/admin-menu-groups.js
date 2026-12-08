@@ -67,14 +67,21 @@
 
                 if (!$groupItems.length) return;
 
-                // Criar header do grupo. No expanded mostra label + arrow; no folded o header
-                // inteiro é escondido via CSS (display:none) e o wp-menu-separator que vem
-                // depois do grupo vira o divisor visual (linha verde de 1px).
-                var isCollapsed = self.collapsedGroups.indexOf(group.id) !== -1;
-                var $header = $('<li class="menu-group-header' + (isCollapsed ? ' collapsed' : '') + '" data-group-id="' + group.id + '">' +
-                    '<span class="group-label">' + group.label + '</span>' +
-                    '<span class="group-arrow dashicons dashicons-arrow-down-alt2"></span>' +
-                '</li>');
+                // Grupo da página atual nunca começa recolhido: senão o item ativo some
+                // do menu (ex.: abrir Produtos com a LOJA recolhida). Não mexe no estado
+                // salvo — ao sair da página o grupo volta a abrir recolhido.
+                var hasCurrent = $groupItems.filter('.current, .wp-has-current-submenu, .wp-menu-open').length > 0;
+                var isCollapsed = self.collapsedGroups.indexOf(group.id) !== -1 && !hasCurrent;
+
+                // Header: label + seta. No menu minimizado (folded/auto-fold) o CSS o
+                // esconde e mostra todos os itens. role=button + tabindex: recolhe pelo
+                // teclado (Enter/Espaço) e o leitor de tela anuncia o estado.
+                var $header = $('<li class="menu-group-header" role="button" tabindex="0"></li>')
+                    .attr('data-group-id', group.id)
+                    .attr('aria-expanded', isCollapsed ? 'false' : 'true')
+                    .toggleClass('collapsed', isCollapsed)
+                    .append($('<span class="group-label"></span>').text(group.label))
+                    .append('<span class="group-arrow dashicons dashicons-arrow-down-alt2" aria-hidden="true"></span>');
 
                 // Inserir header antes do primeiro item
                 $groupItems.first().before($header);
@@ -86,7 +93,7 @@
                 }
             });
         },
-        
+
         // Mesmo nome que WPAT_Menu_Editor::group_css_class() grava no $menu[4]
         // (sanitize_html_class: tira %XX e tudo fora de A-Za-z0-9_-).
         groupClass: function(groupId) {
@@ -98,34 +105,38 @@
         
         bindEvents: function() {
             var self = this;
-            
-            // Click no header do grupo para colapsar/expandir
-            $(document).on('click', '.menu-group-header', function(e) {
+
+            $(document).on('click', '#adminmenu .menu-group-header', function(e) {
                 e.preventDefault();
                 e.stopPropagation();
-                
-                var $header = $(this);
-                var groupId = $header.data('group-id');
-                var isCollapsed = $header.hasClass('collapsed');
-                
-                if (isCollapsed) {
-                    // Expandir
-                    $header.removeClass('collapsed');
-                    $('#adminmenu .menu-group-item[data-group="' + groupId + '"]').removeClass('collapsed');
-                    self.collapsedGroups = self.collapsedGroups.filter(function(id) {
-                        return id !== groupId;
-                    });
-                } else {
-                    // Colapsar
-                    $header.addClass('collapsed');
-                    $('#adminmenu .menu-group-item[data-group="' + groupId + '"]').addClass('collapsed');
-                    if (self.collapsedGroups.indexOf(groupId) === -1) {
-                        self.collapsedGroups.push(groupId);
-                    }
-                }
-                
-                self.saveCollapsedState();
+                self.toggle($(this));
             });
+
+            $(document).on('keydown', '#adminmenu .menu-group-header', function(e) {
+                if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+                    e.preventDefault();
+                    self.toggle($(this));
+                }
+            });
+        },
+
+        toggle: function($header) {
+            var groupId = String($header.attr('data-group-id'));
+            var collapse = !$header.hasClass('collapsed');
+            var $items = $('#adminmenu .menu-group-item').filter(function() {
+                return $(this).attr('data-group') === groupId;
+            });
+
+            $header.toggleClass('collapsed', collapse).attr('aria-expanded', collapse ? 'false' : 'true');
+            $items.toggleClass('collapsed', collapse);
+
+            this.collapsedGroups = this.collapsedGroups.filter(function(id) {
+                return String(id) !== groupId;
+            });
+            if (collapse) {
+                this.collapsedGroups.push(groupId);
+            }
+            this.saveCollapsedState();
         }
     };
     

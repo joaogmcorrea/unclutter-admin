@@ -96,6 +96,12 @@ class WPAT_Core {
             return;
         }
 
+        // Fora do "Aplicar Para" o usuário vê o menu padrão: sem grupos, nada a carregar.
+        $menu_editor = $this->get_module('menu_editor');
+        if ($menu_editor && method_exists($menu_editor, 'applies_to_current_user') && !$menu_editor->applies_to_current_user()) {
+            return;
+        }
+
         $css_version = $this->asset_version('assets/css/admin-menu-groups.css');
         $js_version  = $this->asset_version('assets/js/admin-menu-groups.js');
 
@@ -116,7 +122,6 @@ class WPAT_Core {
 
         // O módulo acrescenta o grupo virtual "OUTROS" quando há itens sem grupo no sidebar.
         $groups = $menu_options['groups'];
-        $menu_editor = $this->get_module('menu_editor');
         if ($menu_editor && method_exists($menu_editor, 'get_sidebar_groups')) {
             $groups = $menu_editor->get_sidebar_groups($groups);
         }

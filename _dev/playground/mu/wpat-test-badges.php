@@ -42,3 +42,21 @@ add_action( 'admin_menu', function () {
 		82
 	);
 } );
+
+// Menus "instalados depois" (teste da classificação de itens novos do Smart Renaming).
+// Liga com ?wpat_test_dump=setopt&name=wpat_test_extra&key=cpt&val=1 (ou key=plugin).
+add_action( 'init', function () {
+	$o = (array) get_option( 'wpat_test_extra', [] );
+	if ( ! empty( $o['cpt'] ) ) {
+		register_post_type( 'portfolio', [ 'label' => 'Portfólio', 'public' => true, 'show_ui' => true, 'menu_icon' => 'dashicons-portfolio' ] );
+	}
+} );
+add_action( 'admin_menu', function () {
+	$o = (array) get_option( 'wpat_test_extra', [] );
+	if ( ! empty( $o['plugin'] ) ) {
+		add_menu_page( 'Formulários', 'Formulários', 'manage_options', 'formularios-teste', '__return_null', 'dashicons-feedback' );
+	}
+	if ( ! empty( $o['editor_menu'] ) ) {
+		add_menu_page( 'Só Editor', 'Só Editor', 'edit_others_posts', 'so-editor-teste', '__return_null', 'dashicons-edit' );
+	}
+} );

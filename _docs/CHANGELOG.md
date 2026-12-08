@@ -14,6 +14,13 @@
 
 ---
 
+## [0.9.6] - 08/12/2026
+
+### Alterado
+- `Plugin URI` aponta para o repositório no GitHub. O diretório do WordPress.org recusa o envio quando ele é igual ao `Author URI`.
+
+---
+
 ## [0.9.5] - 08/12/2026
 
 ### Adicionado

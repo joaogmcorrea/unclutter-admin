@@ -13,6 +13,7 @@
 - A página de envio lista como recusa automática: "plugins that allow arbitrary code insertion/execution… PHP, JavaScript editors". A aba Snippets cai nisso; o CSS do Custom UI não (é CSS fixo do plugin, sem campo livre).
 - Em vez de tirar Snippets do plugin dos clientes, o core só carrega o módulo se `class-snippets.php` existir (`WPAT_Core::has_snippets`), e `_docs/empacotar-wporg.sh` gera a edição sem esses arquivos.
 - O slug sai do `Plugin Name` e não muda depois de aprovado. O text domain precisa ser igual ao slug: o script troca `'wp-admin-toolkit'` só nas chamadas de tradução (`, 'wp-admin-toolkit')`), porque o mesmo texto é o slug da página `admin.php?page=wp-admin-toolkit`, que fica igual. O arquivo principal continua `wp-admin-toolkit.php` (o guard de cópias depende dele) e o guard reconhece os dois nomes, para avisar se as duas edições estiverem no mesmo site.
+- O upload da 0.9.5 foi recusado na hora: `Plugin URI` igual ao `Author URI` (os dois `joaocorrea.design`). O `Plugin URI` passou a ser o repositório no GitHub (v0.9.6) — tag não se reescreve.
 - `readme.txt` (em inglês) mora em `_docs/wporg/`; a seção "External services" é exigida: HIBP Pwned Passwords (k-anonimato, 5 caracteres do SHA-1) e a API de checksums do WordPress.org.
 
 ## Plugin Check

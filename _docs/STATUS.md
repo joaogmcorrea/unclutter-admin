@@ -8,17 +8,17 @@
 
 | | versão | como se sabe |
 |---|---|---|
-| **Última release** | **v0.9.5** — edição WordPress.org ("Site Admin Toolkit", sem Snippets) e código limpo no Plugin Check | tag `v0.9.5` no git e Release no GitHub; zips `files/wp-admin-toolkit-0.9.5.zip` (`empacotar.sh`) e `files/site-admin-toolkit-0.9.5.zip` (`empacotar-wporg.sh`) |
+| **Última release** | **v0.9.6** — `Plugin URI` no GitHub (o WordPress.org recusou URIs iguais); a 0.9.5 trouxe a edição WordPress.org e o código limpo no Plugin Check | tag `v0.9.6` no git e Release no GitHub; zips `files/wp-admin-toolkit-0.9.6.zip` (`empacotar.sh`) e `files/site-admin-toolkit-0.9.6.zip` (`empacotar-wporg.sh`) |
 | **Em desenvolvimento** | nada em `[Unreleased]` | `_docs/CHANGELOG.md` |
 
 Histórico no git: tags `v0.4.0`–`v0.8.0` importadas dos snapshots de `versions/` (só o código); `v0.9.0` em diante com o projeto completo. Não há snapshot de 0.1.0–0.3.1, 0.5.0 e 0.7.0.
 
 ## Frentes em andamento
 
-- **Diretório do WordPress.org** — "Site Admin Toolkit" (slug `site-admin-toolkit`, conta `joaogcorrea`) a submeter com a 0.9.5; a revisão leva de 1 a 10 dias e responde por e-mail. Resposta da revisão volta para cá. Depois de aprovado, atualizações vão por SVN.
+- **Diretório do WordPress.org** — "Site Admin Toolkit" (slug `site-admin-toolkit`, conta `joaogcorrea`) a submeter com a 0.9.6; a revisão leva de 1 a 10 dias e responde por e-mail. Resposta da revisão volta para cá. Depois de aprovado, atualizações vão por SVN.
 
 - **Menu Editor no Contei (produção)** — a 0.9.3 está no ar e passou no reteste; a sessão do projeto Contei sobe a 0.9.4 e retesta. Bugs novos voltam para cá até não sobrar nenhum.
-- **Atualizar os demais sites de clientes para a 0.9.5** — os instalados por zip do Finder ganham uma segunda cópia na primeira atualização: seguir a ordem segura do CONTEXTO (desativar a antiga → ativar a nova → excluir a antiga).
+- **Atualizar os demais sites de clientes para a 0.9.6** — os instalados por zip do Finder ganham uma segunda cópia na primeira atualização: seguir a ordem segura do CONTEXTO (desativar a antiga → ativar a nova → excluir a antiga).
 
 
 ## Decisões do owner em aberto

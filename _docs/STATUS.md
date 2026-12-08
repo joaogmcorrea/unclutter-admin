@@ -2,23 +2,23 @@
 
 > **Para Agentes de IA:** este é o ESTADO do projeto — a última release, o que está em andamento, o que depende do owner, o que só se valida fora do ambiente de teste e a dívida técnica. É **reescrito** a cada fechamento de sessão: item resolvido **sai** daqui (a sessão registra a resolução; aqui nada se acumula). Orçamento: 12 KB (`python3 _docs/docs-check.py`). História em `_docs/sessoes/`; regras vigentes no `CONTEXTO.md`; o que cada arquivo faz, no `SCRIPTS-LOGIC.md`.
 
-**Atualizado em:** 08/12/2026 — Sessão 27 (GitHub público, edição WordPress.org e Plugin Check na v0.9.5).
+**Atualizado em:** 08/12/2026 — Sessão 27 (GitHub público, edição WordPress.org e Plugin Check; v1.0.0, primeira estável).
 
 ## Versões
 
 | | versão | como se sabe |
 |---|---|---|
-| **Última release** | **v0.9.6** — `Plugin URI` no GitHub (o WordPress.org recusou URIs iguais); a 0.9.5 trouxe a edição WordPress.org e o código limpo no Plugin Check | tag `v0.9.6` no git e Release no GitHub; zips `files/wp-admin-toolkit-0.9.6.zip` (`empacotar.sh`) e `files/site-admin-toolkit-0.9.6.zip` (`empacotar-wporg.sh`) |
+| **Última release** | **v1.0.0** — primeira estável, mesmo código da 0.9.6 (edição WordPress.org, Plugin Check limpo, `Plugin URI` no GitHub) | tag `v1.0.0` no git **local** (sem push nem Release no GitHub, por pedido do owner); zip `files/wp-admin-toolkit-1.0.0.zip` (`empacotar.sh`). No GitHub a última Release é a v0.9.6. A edição do diretório segue a 0.9.6 em revisão (`files/site-admin-toolkit-0.9.6.zip`) |
 | **Em desenvolvimento** | nada em `[Unreleased]` | `_docs/CHANGELOG.md` |
 
 Histórico no git: tags `v0.4.0`–`v0.8.0` importadas dos snapshots de `versions/` (só o código); `v0.9.0` em diante com o projeto completo. Não há snapshot de 0.1.0–0.3.1, 0.5.0 e 0.7.0.
 
 ## Frentes em andamento
 
-- **Diretório do WordPress.org** — "Site Admin Toolkit" (slug `site-admin-toolkit`, conta `joaogcorrea`) submetido em 08/12/2026 com a 0.9.6 (varredura automática: Pass; 85 plugins na fila). A revisão manual leva de 1 a 10 dias e responde por e-mail para contato@hodesign.com.br — não reenviar; correções vão respondendo o e-mail. Resposta da revisão volta para cá. Depois de aprovado, atualizações vão por SVN.
+- **Diretório do WordPress.org** — "Site Admin Toolkit" (slug `site-admin-toolkit`, conta `joaogcorrea`) submetido em 08/12/2026 com a 0.9.6 (varredura automática: Pass; 85 plugins na fila). A revisão manual leva de 1 a 10 dias e responde por e-mail para contato@hodesign.com.br — não reenviar; correções vão respondendo o e-mail. Resposta da revisão volta para cá. Depois de aprovado, atualizações vão por SVN; a primeira atualização leva a edição para a 1.0.x (`bash _docs/empacotar-wporg.sh <versão>`).
 
-- **Menu Editor no Contei (produção)** — a 0.9.3 está no ar e passou no reteste; a sessão do projeto Contei sobe a 0.9.4 e retesta. Bugs novos voltam para cá até não sobrar nenhum.
-- **Atualizar os demais sites de clientes para a 0.9.6** — os instalados por zip do Finder ganham uma segunda cópia na primeira atualização: seguir a ordem segura do CONTEXTO (desativar a antiga → ativar a nova → excluir a antiga).
+- **Menu Editor no Contei (produção)** — a 0.9.3 está no ar e passou no reteste; a sessão do projeto Contei sobe a versão nova (hoje a 1.0.0) e retesta. Bugs novos voltam para cá até não sobrar nenhum.
+- **Atualizar os demais sites de clientes para a 1.0.0** — os instalados por zip do Finder ganham uma segunda cópia na primeira atualização: seguir a ordem segura do CONTEXTO (desativar a antiga → ativar a nova → excluir a antiga).
 
 
 ## Decisões do owner em aberto

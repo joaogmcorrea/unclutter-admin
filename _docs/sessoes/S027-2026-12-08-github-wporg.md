@@ -22,3 +22,8 @@
 - Correções reais: escape (`wp_kses` com allowlist no aviso de cópias e na coluna de mídia), `wp_unslash` + `sanitize_text_field` em `$_SERVER`, `wp_delete_file`/`wp_parse_url`/`wp_is_writable`, comentários `translators:`, `Domain Path` removido (não há pasta `languages`), variáveis do `uninstall.php` com prefixo `wpat_`.
 - Ignorados com justificativa (o revisor lê): consultas na tabela própria de logs (o `%i` exige WP 6.2+), hooks do núcleo reproduzidos (`menu_order`, `wp_login`, `login_redirect`, `login_footer`), redirect do link externo do Menu Editor (externo por definição), senhas/códigos TOTP nunca passam por `sanitize_text_field`, templates incluídos dentro de método (variáveis locais), segunda etapa do 2FA protegida por token próprio em vez de nonce.
 - Conferido depois no Playground: as 7 abas abrem nas duas edições, a lista e o detalhe dos Logs funcionam, o Menu Editor salva um título com aspas e `&` sem barras, `debug.log` vazio.
+
+## v1.0.0
+
+- O owner pediu "só empacote o plugin como 1.0.0": mesmo código da 0.9.6, sem a revisão completa que a skill propõe para major. Ficou só local (commit, tag `v1.0.0`, zip): o push e a Release no GitHub foram bloqueados como fora do pedido, e "só empacote" confirma isso. No GitHub a última Release continua a v0.9.6.
+- A edição do diretório não foi regerada: a 0.9.6 está em revisão e não se reenvia; a próxima atualização dela já sai como 1.0.x.

@@ -14,6 +14,13 @@
 
 ---
 
+## [1.0.0] - 08/12/2026
+
+### Alterado
+- Primeira versão estável: o mesmo código da 0.9.6, que passou no Plugin Check e foi submetido ao diretório do WordPress.org. Sem mudança de funcionalidade.
+
+---
+
 ## [0.9.6] - 08/12/2026
 
 ### Alterado

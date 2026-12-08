@@ -9,9 +9,9 @@ description: Use when releasing a new version of the plugin - bumps the version,
 
 ## SemVer
 
-- **Patch** (bugfix): 0.9.0 → 0.9.1 … 0.9.9
-- **Minor** (feature): 0.8.0 → 0.9.0 (depois da 0.9.x, a próxima minor é 1.0.0)
-- **Major** (quebra de compatibilidade): 0.9.9 → 1.0.0
+- **Patch** (bugfix): 1.0.0 → 1.0.1 … 1.0.9
+- **Minor** (feature): 1.0.x → 1.1.0 (depois da 1.9.x, a próxima minor é 2.0.0)
+- **Major** (quebra de compatibilidade): 1.9.9 → 2.0.0
 - ⚠️ Não existe `X.10.0`: depois de `X.9.9` vem `(X+1).0.0`.
 
 Versão atual: `define('WPAT_VERSION', …)` em `files/wp-admin-toolkit.php` (ou `git describe --tags --abbrev=0`).
@@ -74,7 +74,7 @@ Repositório: **https://github.com/joaogmcorrea/wpadmintoolkit.git** (remoto `or
 
 ## Major version (X.0.0)
 
-Ao ir para uma major (ex.: 0.9.9 → 1.0.0), proponha antes:
+Ao ir para uma major (ex.: 1.9.9 → 2.0.0), proponha antes:
 
 > Estamos indo para uma major version (X.0.0). Recomendo uma revisão completa antes de fechar: CONTEXTO, STATUS, SCRIPTS-LOGIC e REGRAS_CONDUTA, e rodar o fiscal. Quer que eu faça?
 

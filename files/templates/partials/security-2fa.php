@@ -99,14 +99,20 @@ $wpat_2fa_stats_text = sprintf(
         <div class="wpat-row">
             <div class="wpat-col-left">
                 <h4><?php esc_html_e('Funções obrigatórias', 'unclutter-admin'); ?></h4>
-                <p><?php esc_html_e('Usuários destas funções precisam configurar o 2FA. Eles não podem desativá-lo, só reconfigurar.', 'unclutter-admin'); ?></p>
+                <p><?php esc_html_e('Usuários destas funções precisam configurar o 2FA. Eles não podem desativá-lo, só reconfigurar. "Todos" inclui clientes, assinantes e funções criadas depois.', 'unclutter-admin'); ?></p>
             </div>
             <div class="wpat-col-right">
                 <div class="wpat-checkbox-grid wpat-2fa-roles">
+                    <label class="wpat-checkbox wpat-checkbox-all">
+                        <input type="checkbox" data-wpat-2fa-setting="required_all" data-wpat-2fa-role-all value="1"
+                            <?php checked(!empty($wpat_2fa_settings['required_all'])); ?>>
+                        <span class="wpat-checkbox-mark"></span>
+                        <span class="wpat-checkbox-label"><strong><?php esc_html_e('Todos', 'unclutter-admin'); ?></strong></span>
+                    </label>
                     <?php foreach ($wpat_2fa_roles as $wpat_2fa_role_key => $wpat_2fa_role_name) : ?>
                         <label class="wpat-checkbox">
                             <input type="checkbox" data-wpat-2fa-role="<?php echo esc_attr($wpat_2fa_role_key); ?>" value="1"
-                                <?php checked(in_array($wpat_2fa_role_key, $wpat_2fa_settings['required_roles'], true)); ?>>
+                                <?php checked(!empty($wpat_2fa_settings['required_all']) || in_array($wpat_2fa_role_key, $wpat_2fa_settings['required_roles'], true)); ?>>
                             <span class="wpat-checkbox-mark"></span>
                             <span class="wpat-checkbox-label"><?php echo esc_html(translate_user_role($wpat_2fa_role_name)); ?></span>
                         </label>

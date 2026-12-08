@@ -3,7 +3,7 @@
  * Plugin Name: Unclutter Admin
  * Plugin URI: https://github.com/joaogmcorrea/unclutter-admin
  * Description: Ferramenta unificada para customização do painel administrativo do WordPress.
- * Version: 1.2.0
+ * Version: 1.3.0
  * Author: João Correa
  * Author URI: https://joaocorrea.design
  * License: GPL v2 or later
@@ -70,7 +70,7 @@ if (defined('WPAT_VERSION')) {
     return;
 }
 
-define('WPAT_VERSION', '1.2.0');
+define('WPAT_VERSION', '1.3.0');
 define('WPAT_FILE', __FILE__);
 define('WPAT_PATH', plugin_dir_path(__FILE__));
 define('WPAT_URL', plugin_dir_url(__FILE__));
@@ -106,6 +106,7 @@ register_activation_hook(__FILE__, function() {
             'admin_bar_logo' => 0,
             'admin_bar_items' => [],
             'admin_bar_roles' => [],
+            'admin_bar_roles_all' => false,
         ],
         'menu_editor' => [
             'enabled' => false,

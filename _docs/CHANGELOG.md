@@ -14,6 +14,14 @@
 
 ---
 
+## [1.3.0] - 08/12/2026
+
+### Adicionado
+- Opção **"Todos"** em toda configuração por tipo de usuário: Menu Editor (ocultar item ou grupo e "Aplicar Para"), itens da admin bar, Admin Notices e funções obrigatórias do 2FA. "Todos" vale para todo mundo, inclusive tipos de usuário criados depois (na admin bar, também visitantes). Desmarcar um tipo desmarca "Todos"; marcar todos marca "Todos". Configurações já salvas continuam valendo como estão.
+
+### Corrigido
+- Ícones de botões (Menu Editor: Novo Grupo, Novo Link, expandir/colapsar; Imagens: Otimizar, Re-otimizar, Remover; Snippets: Adicionar) ficavam abaixo do texto: o WordPress dá `line-height: 1.9` aos dashicons dentro de `.button`. Uma regra única centraliza ícone e texto em todas as telas.
+
 ## [1.2.0] - 08/12/2026
 
 ### Alterado

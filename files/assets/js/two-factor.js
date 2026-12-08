@@ -652,6 +652,19 @@
         // stopPropagation: o admin.js tem handlers delegados no document para inputs do
         // #wpat-form; se esta seção for parar dentro dele, o evento não chega lá.
         root.addEventListener('change', function (e) {
+            // "Todos" x funções: o master marca/desmarca todas; cada função mantém o
+            // master igual a "todas marcadas". Antes do schedule(): o save lê o estado final.
+            if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-wpat-2fa-role-all')) {
+                qsa(root, '[data-wpat-2fa-role]').forEach(function (el) {
+                    el.checked = e.target.checked;
+                });
+            } else if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-wpat-2fa-role')) {
+                var all = qs(root, '[data-wpat-2fa-role-all]');
+                var boxes = qsa(root, '[data-wpat-2fa-role]');
+                if (all) {
+                    all.checked = boxes.length > 0 && boxes.every(function (el) { return el.checked; });
+                }
+            }
             if (e.target && (e.target.hasAttribute('data-wpat-2fa-setting') || e.target.hasAttribute('data-wpat-2fa-role'))) {
                 e.stopPropagation();
                 schedule();

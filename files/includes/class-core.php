@@ -541,6 +541,9 @@ class WPAT_Core {
                     $sanitized['admin_bar_items'] = (array) ($existing_admin_panel['admin_bar_items'] ?? []);
                 }
                 $sanitized['admin_bar_roles'] = array_map('sanitize_key', (array)($settings['admin_bar_roles'] ?? []));
+                // "Todos" marcado = vale para todas as roles, visitantes e roles criadas
+                // depois. A lista continua gravada (com as roles de hoje) só como espelho.
+                $sanitized['admin_bar_roles_all'] = !empty($settings['select_all_roles']);
                 break;
                 
             case 'utilities':
@@ -549,10 +552,13 @@ class WPAT_Core {
                 // chaves antigas somem da option no próximo save desta aba.
                 $sanitized['hide_admin_nags'] = !empty($settings['hide_admin_nags']);
                 $sanitized['hide_nags_roles'] = array_map('sanitize_key', (array)($settings['hide_nags_roles'] ?? []));
-                // Lista vazia significa "todas as roles" (contrato antigo, mantido para
-                // não mudar sites já salvos assim). Desmarcar todas as roles com o recurso
-                // ligado gravaria o OPOSTO do que a tela mostra — então é recusado.
-                if ($sanitized['hide_admin_nags'] && empty($sanitized['hide_nags_roles'])) {
+                // Lista vazia significa "todas as roles", inclusive as criadas depois
+                // (contrato antigo, mantido). "Todos" marcado grava a lista vazia.
+                // Desmarcar todas as roles SEM "Todos" com o recurso ligado gravaria o
+                // OPOSTO do que a tela mostra — então é recusado.
+                if (!empty($settings['select_all_nags_roles'])) {
+                    $sanitized['hide_nags_roles'] = [];
+                } elseif ($sanitized['hide_admin_nags'] && empty($sanitized['hide_nags_roles'])) {
                     wp_send_json_error(['message' => __('Admin Notices: selecione ao menos uma role. Para não ocultar os avisos de ninguém, desligue "Ocultar Admin Notices".', 'unclutter-admin')]);
                 }
 

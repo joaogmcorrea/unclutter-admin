@@ -18,6 +18,9 @@ if ($is_smart_enabled) {
 }
 
 $apply_to_roles = $menu_options['apply_to_roles'] ?? [];
+// Lista vazia = todos os tipos de usuário, inclusive os criados depois ("Todos").
+// Uma lista antiga com todas as roles de hoje também aparece como "Todos".
+$apply_to_all = empty($apply_to_roles) || !array_diff(array_keys($roles), (array) $apply_to_roles);
 ?>
 
 <!-- Toggle Smart Renaming (não controla mais a visibilidade do editor) -->
@@ -111,16 +114,21 @@ $apply_to_roles = $menu_options['apply_to_roles'] ?? [];
         <div class="wpat-row">
             <div class="wpat-col-left">
                 <h4><?php esc_html_e('Aplicar Para', 'unclutter-admin'); ?></h4>
-                <p><?php esc_html_e('Selecione os tipos de usuário que verão o menu customizado. Se vazio, aplica para todos.', 'unclutter-admin'); ?></p>
+                <p><?php esc_html_e('Selecione os tipos de usuário que verão o menu customizado. "Todos" inclui os tipos de usuário criados depois.', 'unclutter-admin'); ?></p>
             </div>
             <div class="wpat-col-right">
                 <div class="wpat-checkbox-grid" id="menu-editor-roles">
+                    <label class="wpat-checkbox wpat-checkbox-all">
+                        <input type="checkbox" id="menu_apply_roles_all" <?php checked($apply_to_all); ?>>
+                        <span class="wpat-checkbox-mark"></span>
+                        <span class="wpat-checkbox-label"><strong><?php esc_html_e('Todos', 'unclutter-admin'); ?></strong></span>
+                    </label>
                     <?php foreach ($roles as $role_key => $role_name): ?>
                     <label class="wpat-checkbox">
                         <input type="checkbox" 
                                name="menu_apply_roles[]" 
                                value="<?php echo esc_attr($role_key); ?>"
-                               <?php checked(in_array($role_key, $apply_to_roles)); ?>>
+                               <?php checked($apply_to_all || in_array($role_key, $apply_to_roles)); ?>>
                         <span class="wpat-checkbox-mark"></span>
                         <span class="wpat-checkbox-label"><?php echo esc_html(translate_user_role($role_name)); ?></span>
                     </label>
@@ -262,6 +270,13 @@ $apply_to_roles = $menu_options['apply_to_roles'] ?? [];
         </div>
         <div class="modal-body">
             <p id="hide-roles-description"><?php esc_html_e('Selecione os tipos de usuário que NÃO verão este item:', 'unclutter-admin'); ?></p>
+            <div class="wpat-checkbox-grid">
+                <label class="wpat-checkbox wpat-checkbox-all">
+                    <input type="checkbox" id="hide_roles_all">
+                    <span class="wpat-checkbox-mark"></span>
+                    <span class="wpat-checkbox-label"><strong><?php esc_html_e('Todos', 'unclutter-admin'); ?></strong></span>
+                </label>
+            </div>
             <div class="wpat-checkbox-grid" id="hide-roles-list">
                 <?php foreach ($roles as $role_key => $role_name): ?>
                 <label class="wpat-checkbox">
@@ -272,8 +287,8 @@ $apply_to_roles = $menu_options['apply_to_roles'] ?? [];
                 <?php endforeach; ?>
             </div>
             <!-- Regra (espelha o contrato do PHP, ver fillHideRolesModal/readHideRolesModal no admin.js):
-                 todas marcadas = oculto pra todos, inclusive tipos de usuário criados depois. -->
-            <p class="description"><?php esc_html_e('Todos marcados = oculto para todos (inclusive tipos de usuário criados depois). Nenhum marcado = visível para todos.', 'unclutter-admin'); ?></p>
+                 "Todos" (ou todas marcadas) = oculto pra todos, inclusive tipos de usuário criados depois. -->
+            <p class="description"><?php esc_html_e('"Todos" = oculto para todo mundo, inclusive tipos de usuário criados depois. Nenhum marcado = visível para todos.', 'unclutter-admin'); ?></p>
             <!-- Apenas um dos dois fica preenchido por vez: slug = item; group-id = grupo inteiro. -->
             <input type="hidden" id="hide-roles-item-slug">
             <input type="hidden" id="hide-roles-group-id">

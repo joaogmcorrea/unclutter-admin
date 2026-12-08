@@ -31,6 +31,37 @@ body.wpat-custom-ui-active .wpat-wrap {
 }
 
 /* =====================================================
+   BOTÕES COM ÍCONE — regra única para todas as telas
+   O core (buttons.css) dá `line-height: 1.9` ao .dashicons dentro de .button,
+   pensado para o ícone de 20px com vertical-align:top. Num ícone de 16px o glifo
+   é desenhado no meio de uma linha de ~30px e "afunda" abaixo do texto, mesmo
+   com o botão em flex. Aqui: line-height 1 no ícone e o botão centraliza
+   ícone + texto (inline-flex + gap), sem ajuste por botão.
+   ===================================================== */
+
+.wpat-wrap .button .dashicons,
+.wpat-wrap .button .dashicons::before,
+.menu-editor-modal .button .dashicons,
+.menu-editor-modal .button .dashicons::before {
+    line-height: 1;
+}
+
+.wpat-wrap .button .dashicons,
+.menu-editor-modal .button .dashicons {
+    vertical-align: middle;
+    flex-shrink: 0;
+}
+
+/* :not([hidden]): o display daqui não pode vencer o [hidden] que o JS usa para ocultar. */
+.wpat-wrap .button:has(> .dashicons):not([hidden]),
+.menu-editor-modal .button:has(> .dashicons):not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+/* =====================================================
    LAYOUT PRINCIPAL
    ===================================================== */
 

@@ -11,6 +11,8 @@ if (!defined('ABSPATH')) {
 $admin_panel_options = $options['admin_panel'] ?? [];
 $selected_roles = $admin_panel_options['admin_bar_roles'] ?? [];
 $has_saved_roles = !empty($selected_roles);
+// "Todos" gravado = todas as roles, visitantes e roles criadas depois (admin_bar_roles_all).
+$roles_all = !empty($admin_panel_options['admin_bar_roles_all']);
 $has_hidden_items = !empty($admin_panel_options['admin_bar_items']);
 ?>
 
@@ -126,14 +128,14 @@ $has_hidden_items = !empty($admin_panel_options['admin_bar_items']);
                         <!-- User Roles -->
                         <div class="wpat-items-box-header" style="margin-top:25px;padding-top:20px;border-top:1px solid #e6e6e6;" id="admin-bar-roles-section">
                             <h4><?php esc_html_e('User Roles', 'unclutter-admin'); ?></h4>
-                            <p><?php esc_html_e('Selecione para quais roles os itens serão ocultados.', 'unclutter-admin'); ?></p>
+                            <p><?php esc_html_e('Selecione para quais roles os itens serão ocultados. "Todos" inclui visitantes e roles criadas depois.', 'unclutter-admin'); ?></p>
                         </div>
                         <div class="wpat-checkbox-grid">
                             <!-- Select All -->
                             <?php 
                             $all_role_keys = array_keys($roles);
                             $all_role_keys[] = 'guest';
-                            $all_selected = !$has_saved_roles || (count(array_intersect($all_role_keys, $selected_roles)) === count($all_role_keys));
+                            $all_selected = $roles_all || !$has_saved_roles || (count(array_intersect($all_role_keys, $selected_roles)) === count($all_role_keys));
                             ?>
                             <label class="wpat-checkbox">
                                 <input type="checkbox" id="select_all_roles" name="select_all_roles" <?php checked($all_selected); ?>>
@@ -142,7 +144,7 @@ $has_hidden_items = !empty($admin_panel_options['admin_bar_items']);
                             </label>
                             
                             <?php foreach ($roles as $role_key => $role_name) : 
-                                $is_checked = !$has_saved_roles || in_array($role_key, $selected_roles);
+                                $is_checked = $roles_all || !$has_saved_roles || in_array($role_key, $selected_roles);
                             ?>
                                 <label class="wpat-checkbox">
                                     <input type="checkbox" name="admin_bar_roles[]" value="<?php echo esc_attr($role_key); ?>" <?php checked($is_checked); ?>>
@@ -152,7 +154,7 @@ $has_hidden_items = !empty($admin_panel_options['admin_bar_items']);
                             <?php endforeach; ?>
                             
                             <label class="wpat-checkbox">
-                                <input type="checkbox" name="admin_bar_roles[]" value="guest" <?php checked(!$has_saved_roles || in_array('guest', $selected_roles)); ?>>
+                                <input type="checkbox" name="admin_bar_roles[]" value="guest" <?php checked($roles_all || !$has_saved_roles || in_array('guest', $selected_roles)); ?>>
                                 <span class="wpat-checkbox-mark"></span>
                                 <span class="wpat-checkbox-label"><?php esc_html_e('Guest', 'unclutter-admin'); ?></span>
                             </label>

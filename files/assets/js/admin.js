@@ -107,6 +107,21 @@
             $(document).on('change', '#webp_resize_enabled', this.toggleResizeOptions.bind(this));
             $(document).on('change', '#select_all_roles', this.toggleAllRoles.bind(this));
             $(document).on('change', '#select_all_nags_roles', this.toggleAllNagsRoles.bind(this));
+
+            // "Todos" acompanha as roles: desmarcar uma desmarca "Todos"; marcar a última
+            // marca. Roda antes do save (o auto-save tem debounce), então o que vai para o
+            // PHP é o estado sincronizado.
+            this.bindAllRolesSync('#select_all_roles', 'input[name="admin_bar_roles[]"]');
+            this.bindAllRolesSync('#select_all_nags_roles', 'input[name="hide_nags_roles[]"]');
+        },
+
+        // Checkbox "Todos" (master) x checkboxes de role (filhos): mantém o master igual a
+        // "todos os filhos marcados". O master em si é tratado por quem chama.
+        bindAllRolesSync: function(masterSelector, childSelector) {
+            $(document).on('change', childSelector, function() {
+                var $children = $(childSelector);
+                $(masterSelector).prop('checked', $children.length > 0 && $children.filter(':checked').length === $children.length);
+            });
         },
         
         handleMainToggle: function(e) {
@@ -303,7 +318,9 @@
             
             $form.find('input[type="checkbox"]').each(function() {
                 var name = $(this).attr('name');
-                if (!name || name === 'select_all_roles' || name === 'select_all_nags_roles') return;
+                // select_all_* ("Todos") vão como 0/1: o PHP grava "todas as roles,
+                // inclusive as criadas depois" quando marcado.
+                if (!name) return;
                 
                 if (name.endsWith('[]')) {
                     var baseName = name.replace('[]', '');
@@ -799,6 +816,19 @@
             $(document).on('change', 'input[name="menu_apply_roles[]"]', function() {
                 self.markChanged();
             });
+            // "Todos" do Aplicar Para: marca/desmarca todas; o save grava [] (= todos,
+            // inclusive tipos de usuário criados depois).
+            $(document).on('change', '#menu_apply_roles_all', function() {
+                $('input[name="menu_apply_roles[]"]').prop('checked', this.checked);
+                self.markChanged();
+            });
+            WPAdminToolkit.bindAllRolesSync('#menu_apply_roles_all', 'input[name="menu_apply_roles[]"]');
+
+            // "Todos" do modal de ocultar por role.
+            $(document).on('change', '#hide_roles_all', function() {
+                $('#hide-roles-list input[type="checkbox"]').prop('checked', this.checked);
+            });
+            WPAdminToolkit.bindAllRolesSync('#hide_roles_all', '#hide-roles-list input[type="checkbox"]');
 
             // Toggle A-Z por grupo (Smart Renaming ON)
             $(document).on('click', '.btn-sort-alpha', function(e) {
@@ -1633,17 +1663,20 @@
             }
             if (Array.isArray(roles) && roles.length === 0) {
                 $boxes.prop('checked', true);
+                $('#hide_roles_all').prop('checked', true);
                 return;
             }
             $boxes.prop('checked', false);
             $.each(Array.isArray(roles) ? roles : [], function(i, role) {
                 $boxes.filter(function() { return this.value === String(role); }).prop('checked', true);
             });
+            $('#hide_roles_all').prop('checked', $boxes.length > 0 && $boxes.filter(':checked').length === $boxes.length);
         },
 
         // Lê o modal: null = nenhuma marcada (exibir); [] = todas; [roles] = subconjunto.
         readHideRolesModal: function() {
             var $boxes = $('#hide-roles-list input[type="checkbox"]');
+            if ($('#hide_roles_all').is(':checked')) return [];
             var roles = $boxes.filter(':checked').map(function() { return this.value; }).get();
             if (roles.length === 0) return null;
             if (roles.length === $boxes.length) return [];
@@ -1836,10 +1869,13 @@
                 });
             }
 
+            // [] = todos os tipos de usuário, inclusive os criados depois ("Todos").
             var applyToRoles = [];
-            $('input[name="menu_apply_roles[]"]:checked').each(function() {
-                applyToRoles.push($(this).val());
-            });
+            if (!$('#menu_apply_roles_all').is(':checked')) {
+                $('input[name="menu_apply_roles[]"]:checked').each(function() {
+                    applyToRoles.push($(this).val());
+                });
+            }
 
             // Smart: itens de 1º nível que este editor carregou viram "conhecidos" no PHP
             // (o que ficou fora dos grupos foi escolha do usuário). Vem do que foi mostrado,

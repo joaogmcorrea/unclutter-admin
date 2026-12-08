@@ -174,20 +174,24 @@ class WPAT_Admin_Panel {
     public function remove_admin_bar_items($wp_admin_bar) {
         $items_to_hide = $this->options['admin_bar_items'] ?? [];
         $roles_to_apply = $this->options['admin_bar_roles'] ?? [];
+        // "Todos": vale para qualquer usuário (visitantes e roles criadas depois inclusive).
+        $all_roles = !empty($this->options['admin_bar_roles_all']);
 
-        if (empty($items_to_hide) || empty($roles_to_apply)) {
+        if (empty($items_to_hide) || (!$all_roles && empty($roles_to_apply))) {
             return;
         }
 
-        // Verificar se o usuário atual tem uma das roles selecionadas
-        $user = wp_get_current_user();
-        $user_roles = $user->roles;
+        if (!$all_roles) {
+            // Verificar se o usuário atual tem uma das roles selecionadas
+            $user = wp_get_current_user();
+            $user_roles = $user->roles;
 
-        // Se nenhum role do usuário está na lista, não fazer nada
-        if (empty(array_intersect($user_roles, $roles_to_apply))) {
-            // Guest check
-            if (!in_array('guest', $roles_to_apply) || is_user_logged_in()) {
-                return;
+            // Se nenhum role do usuário está na lista, não fazer nada
+            if (empty(array_intersect($user_roles, $roles_to_apply))) {
+                // Guest check
+                if (!in_array('guest', $roles_to_apply) || is_user_logged_in()) {
+                    return;
+                }
             }
         }
 

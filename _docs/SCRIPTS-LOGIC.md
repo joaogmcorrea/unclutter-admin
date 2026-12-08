@@ -234,6 +234,7 @@ window.wpatSnippetEditor = { settings: { php, css, js } | null }  // edit screen
     'admin_bar_logo'           => int,      // attachment ID (0 = sem logo)
     'admin_bar_items'          => string[], // ids de nós a ocultar (o save só troca a lista com admin_bar_items_loaded = lista carregou; id fora do snapshot aparece marcado)
     'admin_bar_roles'          => string[], // roles afetadas (vazio = ninguém)
+    'admin_bar_roles_all'      => bool,     // "Todos" (+ visitante, role futura)
 ]
 ```
 
@@ -335,7 +336,7 @@ Todos os AJAX: nonce `wpat_nonce` + `manage_options` + `deny_if_no_plugin_access
 - ⚠️ `is_phantom_separator_slug()` (`^separator[-_]?(\d+|last)$`) filtra slugs fantasmas em `apply_*`, `ajax_get_menu_structure`, `sanitize_groups` e `sanitize_menu_order`.
 - ⚠️ slugs são desduplicados entre grupos no get e no save; `apply_group_structure` também deduplica em runtime.
 - ⚠️ listas de roles salvas com `array_values`: chave não sequencial vira objeto no JSON.
-- ⚠️ modal de ocultar: nenhuma role = remove a chave; todas = grava `[]` (vale para roles futuras); `[]` abre com todas marcadas. Idem `groups[].hidden_roles` (Sessão 6).
+- ⚠️ modal de ocultar: nenhuma role = remove a chave; "Todos" = `[]` (+ roles futuras). Idem `groups[].hidden_roles` (Sessão 6).
 - ⚠️ `ajax_get_menu_structure` relê flag e option do banco, porque `$this->options` do construtor pode estar defasado após um toggle no mesmo request.
 - No `admin.js`: o editor sempre carrega; o toggle muda `data-mode` (`grouped`/`flat`); auto-save com debounce de 2 s, um por vez, **nunca recarrega** (botão "Atualizar menu lateral"); `flushSave()` antes de recarregar/trocar o modo; `sendBeacon` no `pagehide` (Sessão 26).
 
@@ -365,7 +366,7 @@ Todos os AJAX: nonce `wpat_nonce` + `manage_options` + `deny_if_no_plugin_access
 [
     'svg_upload_enabled'                => bool,
     'hide_admin_nags'                   => bool,
-    'hide_nags_roles'                   => string[], // vazio = todas as roles
+    'hide_nags_roles'                   => string[], // vazio = todas = "Todos"
     'disable_comments_enabled'          => bool,
     'custom_login_url_enabled'          => bool,
     'custom_login_slug'                 => string,   // WPAT_Utilities::sanitize_login_slug(); fallback 'painel'
@@ -872,14 +873,15 @@ KEY type_created (type, created_at), KEY user_id (user_id), KEY hash (hash)
 [
     'enabled'              => bool,     // true
     'required_roles'       => string[], // [] — funções obrigadas a usar 2FA
+    'required_all'         => bool,     // "Todos" (+ funções futuras)
     'grace_days'           => int,      // 7 (0–90) — prazo para configurar
     'remember_device_days' => int,      // 30 (0–90); 0 = não oferece "lembrar"
     'xmlrpc_policy'        => string,   // block_password | allow
     'required_since'       => [ role => timestamp ], // interno: quando cada função virou obrigatória
 ]
 ```
-- `is_enforcing()` = `enabled`, sem `WPAT_DISABLE_2FA` e com criptografia (sodium ou AES-256-GCM); senão os hooks de login nem são registrados.
-- `required_since`: mantém a data das funções que seguem obrigatórias, "agora" para as novas, descarta as removidas (se voltarem, o prazo recomeça). `public_settings()` o tira do JS.
+- `is_enforcing()` = `enabled`, sem `WPAT_DISABLE_2FA` e com criptografia (sodium ou AES-256-GCM); senão não registra os hooks de login.
+- `required_since`: mantém a data das funções que seguem obrigatórias, "agora" para as novas, descarta as removidas (se voltarem, o prazo recomeça). Idem `required_all_since`; `public_settings()` tira ambos do JS.
 - ⚠️ funções validadas contra `wp_roles()` só no save, porque no `plugins_loaded` isso instanciaria o `WP_Roles` antes do core.
 
 ### User meta (`_wpat_2fa_*`)

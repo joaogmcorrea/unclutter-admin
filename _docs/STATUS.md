@@ -2,13 +2,13 @@
 
 > **Para Agentes de IA:** este é o ESTADO do projeto — a última release, o que está em andamento, o que depende do owner, o que só se valida fora do ambiente de teste e a dívida técnica. É **reescrito** a cada fechamento de sessão: item resolvido **sai** daqui (a sessão registra a resolução; aqui nada se acumula). Orçamento: 12 KB (`python3 _docs/docs-check.py`). História em `_docs/sessoes/`; regras vigentes no `CONTEXTO.md`; o que cada arquivo faz, no `SCRIPTS-LOGIC.md`.
 
-**Atualizado em:** 08/12/2026 — Sessão 29 (revisão do WordPress.org atendida; plugin renomeado para Unclutter Admin; v1.2.0).
+**Atualizado em:** 08/12/2026 — Sessão 30 ("Todos" nas configurações por função; ícones alinhados; v1.3.0).
 
 ## Versões
 
 | | versão | como se sabe |
 |---|---|---|
-| **Última release** | **v1.2.0** — renomeado para Unclutter Admin (com migração do WP Admin Toolkit), pontos da revisão do WordPress.org (filas de CSS/JS, sanitização, senhas vazadas opt-in) | tag `v1.2.0` no git e Release no GitHub (repositório `joaogmcorrea/unclutter-admin`); zips `files/unclutter-admin-1.2.0.zip` (`empacotar.sh`) e `files/unclutter-admin-wporg-1.2.0.zip` (`empacotar-wporg.sh`, também na Release). No diretório, a submissão em revisão é a 1.2.0 |
+| **Última release** | **v1.3.0** — opção "Todos" em toda configuração por tipo de usuário (vale também para funções criadas depois) e ícones de botão alinhados ao texto | tag `v1.3.0` no git (local; push e Release no GitHub aguardam o ok do owner); zip `files/unclutter-admin-1.3.0.zip` (`empacotar.sh`). No diretório do WordPress.org, a submissão em revisão segue a 1.2.0 |
 | **Em desenvolvimento** | nada em `[Unreleased]` | `_docs/CHANGELOG.md` |
 
 Histórico no git: tags `v0.4.0`–`v0.8.0` importadas dos snapshots de `versions/` (só o código); `v0.9.0` em diante com o projeto completo. Não há snapshot de 0.1.0–0.3.1, 0.5.0 e 0.7.0.

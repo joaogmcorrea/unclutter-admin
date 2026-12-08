@@ -144,6 +144,9 @@ class WPAT_Two_Factor {
         return [
             'enabled'              => true,
             'required_roles'       => [],
+            // "Todos": 2FA obrigatório para qualquer usuário, inclusive de funções criadas
+            // depois. required_roles continua com as funções de hoje (espelho/fallback).
+            'required_all'         => false,
             'grace_days'           => 7,
             'remember_device_days' => 30,
             'xmlrpc_policy'        => 'block_password',
@@ -151,6 +154,8 @@ class WPAT_Two_Factor {
             // para reiniciar o prazo de quem já tinha um prazo antigo, de uma vez anterior
             // em que a função foi obrigatória e deixou de ser.
             'required_since'       => [],
+            // Interno: quando "Todos" foi ligado (prazo de quem não tinha função obrigatória).
+            'required_all_since'   => 0,
         ];
     }
 
@@ -192,6 +197,8 @@ class WPAT_Two_Factor {
         }
         $out['required_roles'] = $clean;
 
+        $out['required_all'] = array_key_exists('required_all', $input) ? self::to_bool($input['required_all']) : self::to_bool($base['required_all']);
+
         $out['grace_days'] = self::clamp_int(array_key_exists('grace_days', $input) ? $input['grace_days'] : $base['grace_days'], 0, 90, 7);
         $out['remember_device_days'] = self::clamp_int(array_key_exists('remember_device_days', $input) ? $input['remember_device_days'] : $base['remember_device_days'], 0, 90, 30);
 
@@ -208,6 +215,10 @@ class WPAT_Two_Factor {
             $since[$role] = isset($since_old[$role]) ? max(0, (int) $since_old[$role]) : time();
         }
         $out['required_since'] = $since;
+
+        // required_all_since: mantém enquanto "Todos" continua ligado; "agora" ao ligar.
+        $all_since_old = max(0, (int) $base['required_all_since']);
+        $out['required_all_since'] = $out['required_all'] ? (($base['required_all'] && $all_since_old > 0) ? $all_since_old : time()) : 0;
 
         return $out;
     }
@@ -254,6 +265,8 @@ class WPAT_Two_Factor {
             } else {
                 $settings['required_since'] = array_fill_keys($settings['required_roles'], 0);
             }
+            // Mesma regra: na leitura, a data gravada (sem inventar "agora").
+            $settings['required_all_since'] = $settings['required_all'] ? max(0, (int) ($stored['required_all_since'] ?? 0)) : 0;
             self::$settings_cache = $settings;
         }
         return self::$settings_cache;
@@ -262,7 +275,7 @@ class WPAT_Two_Factor {
     /** Settings sem o campo interno (o que vai para o JS). */
     public static function public_settings(?array $settings = null) {
         $settings = $settings ?: self::get_settings();
-        unset($settings['required_since']);
+        unset($settings['required_since'], $settings['required_all_since']);
         return $settings;
     }
 
@@ -644,6 +657,9 @@ class WPAT_Two_Factor {
             return false;
         }
         $settings = self::get_settings();
+        if (!empty($settings['required_all'])) {
+            return true;
+        }
         if (empty($settings['required_roles'])) {
             return false;
         }
@@ -656,6 +672,10 @@ class WPAT_Two_Factor {
         $since = null;
         foreach (array_intersect((array) $user->roles, $settings['required_roles']) as $role) {
             $ts = isset($settings['required_since'][$role]) ? (int) $settings['required_since'][$role] : 0;
+            $since = $since === null ? $ts : min($since, $ts);
+        }
+        if (!empty($settings['required_all'])) {
+            $ts = (int) $settings['required_all_since'];
             $since = $since === null ? $ts : min($since, $ts);
         }
         return (int) $since;
@@ -2422,14 +2442,17 @@ class WPAT_Two_Factor {
             'count_total' => true,
         ]);
         $pending = 0;
-        if (!empty($settings['required_roles'])) {
-            $query = new WP_User_Query([
-                'role__in'    => $settings['required_roles'],
+        if (!empty($settings['required_all']) || !empty($settings['required_roles'])) {
+            $pending_args = [
                 'meta_query'  => [['key' => self::META_ENABLED, 'compare' => 'NOT EXISTS']],
                 'fields'      => 'ID',
                 'number'      => 1,
                 'count_total' => true,
-            ]);
+            ];
+            if (empty($settings['required_all'])) {
+                $pending_args['role__in'] = $settings['required_roles'];
+            }
+            $query = new WP_User_Query($pending_args);
             // phpcs:enable WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value, WordPress.DB.SlowDBQuery.slow_db_query_meta_query
             $pending = (int) $query->get_total();
         }

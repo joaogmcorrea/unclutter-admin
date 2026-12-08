@@ -15,7 +15,7 @@ Histórico no git: tags `v0.4.0`–`v0.8.0` importadas dos snapshots de `version
 
 ## Frentes em andamento
 
-- **Diretório do WordPress.org** — "Site Admin Toolkit" (slug `site-admin-toolkit`, conta `joaogcorrea`) a submeter com a 0.9.6; a revisão leva de 1 a 10 dias e responde por e-mail. Resposta da revisão volta para cá. Depois de aprovado, atualizações vão por SVN.
+- **Diretório do WordPress.org** — "Site Admin Toolkit" (slug `site-admin-toolkit`, conta `joaogcorrea`) submetido em 08/12/2026 com a 0.9.6 (varredura automática: Pass; 85 plugins na fila). A revisão manual leva de 1 a 10 dias e responde por e-mail para contato@hodesign.com.br — não reenviar; correções vão respondendo o e-mail. Resposta da revisão volta para cá. Depois de aprovado, atualizações vão por SVN.
 
 - **Menu Editor no Contei (produção)** — a 0.9.3 está no ar e passou no reteste; a sessão do projeto Contei sobe a 0.9.4 e retesta. Bugs novos voltam para cá até não sobrar nenhum.
 - **Atualizar os demais sites de clientes para a 0.9.6** — os instalados por zip do Finder ganham uma segunda cópia na primeira atualização: seguir a ordem segura do CONTEXTO (desativar a antiga → ativar a nova → excluir a antiga).

@@ -26,4 +26,4 @@
 ## v1.0.0
 
 - O owner pediu "só empacote o plugin como 1.0.0": mesmo código da 0.9.6, sem a revisão completa que a skill propõe para major. Primeiro ficou só local (commit, tag, zip): o push foi bloqueado como fora do "só empacote". Depois o owner confirmou e a 1.0.0 foi enviada, com Release no GitHub.
-- A pedido do owner, a edição do diretório também foi gerada na 1.0.0 (`files/site-admin-toolkit-1.0.0.zip`, anexada à Release). A submissão em revisão é a 0.9.6; a página de envio avisa para não reenviar — o zip novo vai respondendo o e-mail da revisão.
+- A pedido do owner, a edição do diretório também foi gerada na 1.0.0 (`files/site-admin-toolkit-1.0.0.zip`, anexada à Release). Enquanto o plugin espera revisão, a página de envio mostra "Upload updated … plugin for review", que troca o pacote sem nova submissão: a 1.0.0 foi enviada por ali e a lista "Submitted files" passou a mostrar 1.0.0 acima da 0.9.6.

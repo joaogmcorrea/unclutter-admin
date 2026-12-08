@@ -1,14 +1,14 @@
 <?php
 /**
- * Plugin Name: WP Admin Toolkit
- * Plugin URI: https://github.com/joaogmcorrea/wpadmintoolkit
+ * Plugin Name: Unclutter Admin
+ * Plugin URI: https://github.com/joaogmcorrea/unclutter-admin
  * Description: Ferramenta unificada para customização do painel administrativo do WordPress.
- * Version: 1.1.0
+ * Version: 1.2.0
  * Author: João Correa
  * Author URI: https://joaocorrea.design
  * License: GPL v2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain: wp-admin-toolkit
+ * Text Domain: unclutter-admin
  * Requires at least: 6.0
  * Requires PHP: 7.4
  */
@@ -17,7 +17,60 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('WPAT_VERSION', '1.1.0');
+if (!function_exists('wpat_retire_other_copies')) {
+    /**
+     * Desativa as outras cópias ativas deste plugin — em especial o "WP Admin Toolkit",
+     * nome antigo dele (pasta wp-admin-toolkit/). As options e tabelas (prefixo wpat_)
+     * são as mesmas: nada se perde. Silencioso: o hook de desativação da cópia antiga
+     * não roda (ele desligaria crons e o bloqueio do uploads que esta cópia usa).
+     *
+     * @param string $keep basename desta cópia
+     * @return string[] basenames desativados
+     */
+    function wpat_retire_other_copies($keep) {
+        $candidates = [];
+        foreach ((array) get_option('active_plugins', []) as $plugin) {
+            if (is_string($plugin) && $plugin !== $keep && in_array(basename($plugin), ['unclutter-admin.php', 'wp-admin-toolkit.php'], true)) {
+                $candidates[] = $plugin;
+            }
+        }
+        if (!$candidates) {
+            return [];
+        }
+        if (!function_exists('get_plugins')) {
+            require_once ABSPATH . 'wp-admin/includes/plugin.php';
+        }
+        $installed = get_plugins();
+        $retire    = [];
+        foreach ($candidates as $plugin) {
+            if (isset($installed[$plugin]['Name']) && in_array($installed[$plugin]['Name'], ['Unclutter Admin', 'WP Admin Toolkit'], true)) {
+                $retire[] = $plugin;
+            }
+        }
+        if ($retire) {
+            deactivate_plugins($retire, true);
+        }
+        return $retire;
+    }
+}
+
+// Outra cópia (ex.: o WP Admin Toolkit antigo) já carregou o código neste request —
+// acontece ao ativar esta com a antiga ainda ativa. Carregar de novo daria fatal error:
+// esta cópia só desativa a outra (na própria ativação ou no próximo acesso ao admin)
+// e assume a partir do request seguinte, com as mesmas configurações.
+if (defined('WPAT_VERSION')) {
+    register_activation_hook(__FILE__, function () {
+        wpat_retire_other_copies(plugin_basename(__FILE__));
+    });
+    add_action('admin_init', function () {
+        if (current_user_can('activate_plugins')) {
+            wpat_retire_other_copies(plugin_basename(__FILE__));
+        }
+    });
+    return;
+}
+
+define('WPAT_VERSION', '1.2.0');
 define('WPAT_FILE', __FILE__);
 define('WPAT_PATH', plugin_dir_path(__FILE__));
 define('WPAT_URL', plugin_dir_url(__FILE__));
@@ -45,9 +98,6 @@ spl_autoload_register(function ($class) {
     }
 });
 
-function wpat_init() {
-    return WPAT_Core::get_instance();
-}
 
 register_activation_hook(__FILE__, function() {
     $defaults = [
@@ -105,10 +155,14 @@ register_deactivation_hook(__FILE__, function() {
     }
 });
 
-add_action('plugins_loaded', 'wpat_init');
+// Closure, não função global: a cópia antiga (WP Admin Toolkit) declara wpat_init().
+add_action('plugins_loaded', function () {
+    WPAT_Core::get_instance();
+});
 
-// Cópias duplicadas (zip sem a pasta wp-admin-toolkit/): protege a exclusão da outra
-// cópia e avisa na tela de Plugins. Ver includes/class-duplicate-guard.php.
+// Cópias duplicadas (o WP Admin Toolkit antigo ou um zip sem a pasta unclutter-admin/):
+// desativa a outra cópia se as duas estiverem ativas, avisa na tela de Plugins e, na
+// edição do GitHub, protege a exclusão dela. Ver includes/class-duplicate-guard.php.
 if (is_admin()) {
     WPAT_Duplicate_Guard::init();
 }

@@ -179,16 +179,16 @@ class WPAT_Snippets {
             // 'editor' removido — usamos metabox custom com CodeMirror.
             'supports'            => [ 'title', 'excerpt', 'revisions', 'custom-fields' ],
             'labels'              => [
-                'name'               => __( 'Snippets', 'wp-admin-toolkit' ),
-                'singular_name'      => __( 'Snippet', 'wp-admin-toolkit' ),
-                'add_new'            => __( 'Adicionar Snippet', 'wp-admin-toolkit' ),
-                'add_new_item'       => __( 'Adicionar Novo Snippet', 'wp-admin-toolkit' ),
-                'edit_item'          => __( 'Editar Snippet', 'wp-admin-toolkit' ),
-                'new_item'           => __( 'Novo Snippet', 'wp-admin-toolkit' ),
-                'view_item'          => __( 'Ver Snippet', 'wp-admin-toolkit' ),
-                'search_items'       => __( 'Buscar Snippets', 'wp-admin-toolkit' ),
-                'not_found'          => __( 'Nenhum snippet encontrado.', 'wp-admin-toolkit' ),
-                'not_found_in_trash' => __( 'Nenhum snippet na lixeira.', 'wp-admin-toolkit' ),
+                'name'               => __( 'Snippets', 'unclutter-admin' ),
+                'singular_name'      => __( 'Snippet', 'unclutter-admin' ),
+                'add_new'            => __( 'Adicionar Snippet', 'unclutter-admin' ),
+                'add_new_item'       => __( 'Adicionar Novo Snippet', 'unclutter-admin' ),
+                'edit_item'          => __( 'Editar Snippet', 'unclutter-admin' ),
+                'new_item'           => __( 'Novo Snippet', 'unclutter-admin' ),
+                'view_item'          => __( 'Ver Snippet', 'unclutter-admin' ),
+                'search_items'       => __( 'Buscar Snippets', 'unclutter-admin' ),
+                'not_found'          => __( 'Nenhum snippet encontrado.', 'unclutter-admin' ),
+                'not_found_in_trash' => __( 'Nenhum snippet na lixeira.', 'unclutter-admin' ),
             ],
         ] );
     }
@@ -203,17 +203,17 @@ class WPAT_Snippets {
             'hierarchical'      => false,
             'rewrite'           => false,
             'labels'            => [
-                'name'          => __( 'Tags', 'wp-admin-toolkit' ),
-                'singular_name' => __( 'Tag', 'wp-admin-toolkit' ),
-                'add_new_item'  => __( 'Adicionar nova tag', 'wp-admin-toolkit' ),
-                'search_items'  => __( 'Buscar tags', 'wp-admin-toolkit' ),
+                'name'          => __( 'Tags', 'unclutter-admin' ),
+                'singular_name' => __( 'Tag', 'unclutter-admin' ),
+                'add_new_item'  => __( 'Adicionar nova tag', 'unclutter-admin' ),
+                'search_items'  => __( 'Buscar tags', 'unclutter-admin' ),
             ],
         ] );
     }
 
     public function register_post_status() {
         register_post_status( self::STATUS_ERROR, [
-            'label'                     => _x( 'Erro', 'snippet status', 'wp-admin-toolkit' ),
+            'label'                     => _x( 'Erro', 'snippet status', 'unclutter-admin' ),
             'public'                    => false,
             'internal'                  => true,
             'exclude_from_search'       => true,
@@ -522,7 +522,7 @@ class WPAT_Snippets {
         if ( ! $screen ) {
             return false;
         }
-        return $screen->id === 'toplevel_page_wp-admin-toolkit' || $screen->post_type === self::CPT;
+        return $screen->id === 'toplevel_page_unclutter-admin' || $screen->post_type === self::CPT;
     }
 
     public function print_css_snippets() {
@@ -605,18 +605,18 @@ class WPAT_Snippets {
      */
     public static function get_list_js_strings() {
         return [
-            'toggleError'   => __( 'Erro ao alternar.', 'wp-admin-toolkit' ),
-            'networkError'  => __( 'Erro de rede.', 'wp-admin-toolkit' ),
-            'confirmDelete' => __( 'Deletar este snippet permanentemente?', 'wp-admin-toolkit' ),
-            'deleteError'   => __( 'Erro ao deletar.', 'wp-admin-toolkit' ),
-            'selectOne'     => __( 'Selecione pelo menos um snippet.', 'wp-admin-toolkit' ),
+            'toggleError'   => __( 'Erro ao alternar.', 'unclutter-admin' ),
+            'networkError'  => __( 'Erro de rede.', 'unclutter-admin' ),
+            'confirmDelete' => __( 'Deletar este snippet permanentemente?', 'unclutter-admin' ),
+            'deleteError'   => __( 'Erro ao deletar.', 'unclutter-admin' ),
+            'selectOne'     => __( 'Selecione pelo menos um snippet.', 'unclutter-admin' ),
             /* translators: %d: number of snippets */
-            'confirmBulkDelete' => __( 'Deletar %d snippet(s) permanentemente?', 'wp-admin-toolkit' ),
-            'bulkError'     => __( 'Erro na ação em lote.', 'wp-admin-toolkit' ),
-            'importing'     => __( 'Importando...', 'wp-admin-toolkit' ),
-            'imported'      => __( 'Importado!', 'wp-admin-toolkit' ),
-            'importError'   => __( 'Erro ao importar.', 'wp-admin-toolkit' ),
-            'importNetworkError' => __( 'Erro de rede ao importar.', 'wp-admin-toolkit' ),
+            'confirmBulkDelete' => __( 'Deletar %d snippet(s) permanentemente?', 'unclutter-admin' ),
+            'bulkError'     => __( 'Erro na ação em lote.', 'unclutter-admin' ),
+            'importing'     => __( 'Importando...', 'unclutter-admin' ),
+            'imported'      => __( 'Importado!', 'unclutter-admin' ),
+            'importError'   => __( 'Erro ao importar.', 'unclutter-admin' ),
+            'importNetworkError' => __( 'Erro de rede ao importar.', 'unclutter-admin' ),
         ];
     }
 
@@ -625,9 +625,9 @@ class WPAT_Snippets {
      */
     public static function get_type_labels() {
         return [
-            self::TYPE_PHP => __( 'PHP', 'wp-admin-toolkit' ),
-            self::TYPE_CSS => __( 'CSS', 'wp-admin-toolkit' ),
-            self::TYPE_JS  => __( 'JavaScript', 'wp-admin-toolkit' ),
+            self::TYPE_PHP => __( 'PHP', 'unclutter-admin' ),
+            self::TYPE_CSS => __( 'CSS', 'unclutter-admin' ),
+            self::TYPE_JS  => __( 'JavaScript', 'unclutter-admin' ),
         ];
     }
 
@@ -801,7 +801,7 @@ class WPAT_Snippets {
         }
         // Na aba Snippets o banner da própria lista já diz isso (com o mesmo link).
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- só decide onde mostrar o aviso.
-        if ( isset( $_GET['page'], $_GET['tab'] ) && $_GET['page'] === 'wp-admin-toolkit' && $_GET['tab'] === 'snippets' ) {
+        if ( isset( $_GET['page'], $_GET['tab'] ) && $_GET['page'] === 'unclutter-admin' && $_GET['tab'] === 'snippets' ) {
             return;
         }
         // Sem is-dismissible e com .wpat-notice: o CSS do "Ocultar Admin Notices" poupa essa classe.
@@ -812,15 +812,15 @@ class WPAT_Snippets {
      * Texto do aviso de modo seguro (notice global e banner da lista).
      */
     public static function get_safe_mode_message() {
-        $message = esc_html__( '⚠️ Modo seguro dos Snippets ativo: nenhum snippet (PHP, CSS e JS) está sendo executado para você.', 'wp-admin-toolkit' );
+        $message = esc_html__( '⚠️ Modo seguro dos Snippets ativo: nenhum snippet (PHP, CSS e JS) está sendo executado para você.', 'unclutter-admin' );
         if ( self::is_safe_mode_constant() ) {
-            return $message . ' ' . esc_html__( 'Ele está ligado pela constante WPAT_SAFE_MODE no wp-config.php.', 'wp-admin-toolkit' );
+            return $message . ' ' . esc_html__( 'Ele está ligado pela constante WPAT_SAFE_MODE no wp-config.php.', 'unclutter-admin' );
         }
         return $message . ' ' . sprintf(
             /* translators: %d: minutes */
-            esc_html__( 'Dura %d minutos desde que foi ligado.', 'wp-admin-toolkit' ),
+            esc_html__( 'Dura %d minutos desde que foi ligado.', 'unclutter-admin' ),
             (int) ( self::SAFE_MODE_TTL / MINUTE_IN_SECONDS )
-        ) . ' <a href="' . esc_url( add_query_arg( 'wpat_safe_mode', '0' ) ) . '">' . esc_html__( 'Sair do modo seguro', 'wp-admin-toolkit' ) . '</a>';
+        ) . ' <a href="' . esc_url( add_query_arg( 'wpat_safe_mode', '0' ) ) . '">' . esc_html__( 'Sair do modo seguro', 'unclutter-admin' ) . '</a>';
     }
 
     public function show_crash_notice() {
@@ -845,7 +845,7 @@ class WPAT_Snippets {
         echo '<div class="notice notice-error wpat-notice"><p>';
         printf(
             /* translators: 1: snippet title, 2: error message, 3: opening anchor, 4: closing anchor */
-            esc_html__( '⚠️ O snippet "%1$s" causou um fatal error e foi desativado automaticamente. Erro: %2$s. %3$sEditar snippet%4$s', 'wp-admin-toolkit' ),
+            esc_html__( '⚠️ O snippet "%1$s" causou um fatal error e foi desativado automaticamente. Erro: %2$s. %3$sEditar snippet%4$s', 'unclutter-admin' ),
             $title,
             '<code>' . esc_html( $crash['message'] ) . '</code>',
             '<a href="' . esc_url( $edit_url ) . '">',
@@ -866,15 +866,15 @@ class WPAT_Snippets {
      */
     private function verify_request() {
         if ( ! check_ajax_referer( self::NONCE_LIST, 'nonce', false ) ) {
-            wp_send_json_error( [ 'message' => __( 'Nonce inválido.', 'wp-admin-toolkit' ) ], 403 );
+            wp_send_json_error( [ 'message' => __( 'Nonce inválido.', 'unclutter-admin' ) ], 403 );
         }
         if ( ! current_user_can( 'manage_options' ) ) {
-            wp_send_json_error( [ 'message' => __( 'Sem permissão.', 'wp-admin-toolkit' ) ], 403 );
+            wp_send_json_error( [ 'message' => __( 'Sem permissão.', 'unclutter-admin' ) ], 403 );
         }
         // O nonce vale 12–24h: um admin que foi restringido com a lista aberta não
         // pode continuar ativando/deletando/importando snippets com ele.
         if ( ! $this->user_can_access_plugin() ) {
-            wp_send_json_error( [ 'message' => __( 'Sem acesso ao plugin.', 'wp-admin-toolkit' ) ], 403 );
+            wp_send_json_error( [ 'message' => __( 'Sem acesso ao plugin.', 'unclutter-admin' ) ], 403 );
         }
     }
 
@@ -904,7 +904,7 @@ class WPAT_Snippets {
         if ( $this->user_can_access_plugin() ) {
             return;
         }
-        wp_die( esc_html__( 'Você não tem permissão para acessar esta página.', 'wp-admin-toolkit' ), 403 );
+        wp_die( esc_html__( 'Você não tem permissão para acessar esta página.', 'unclutter-admin' ), 403 );
     }
 
     /**
@@ -989,7 +989,7 @@ class WPAT_Snippets {
 
         add_meta_box(
             'wpat_snippet_config',
-            __( 'Configuração', 'wp-admin-toolkit' ),
+            __( 'Configuração', 'unclutter-admin' ),
             [ $this, 'render_config_metabox' ],
             self::CPT,
             'side',
@@ -1000,7 +1000,7 @@ class WPAT_Snippets {
         if ( $post && $post->post_status === self::STATUS_ERROR ) {
             add_meta_box(
                 'wpat_snippet_error',
-                __( '⚠️ Erro de Execução', 'wp-admin-toolkit' ),
+                __( '⚠️ Erro de Execução', 'unclutter-admin' ),
                 [ $this, 'render_error_metabox' ],
                 self::CPT,
                 'side',
@@ -1015,7 +1015,7 @@ class WPAT_Snippets {
     private function get_code_box_title( $type ) {
         $labels = self::get_type_labels();
         /* translators: %s: snippet type label (PHP, CSS, JavaScript) */
-        return sprintf( __( 'Código %s', 'wp-admin-toolkit' ), $labels[ $type ] ?? $labels[ self::TYPE_PHP ] );
+        return sprintf( __( 'Código %s', 'unclutter-admin' ), $labels[ $type ] ?? $labels[ self::TYPE_PHP ] );
     }
 
     public function render_code_metabox( $post ) {
@@ -1026,9 +1026,9 @@ class WPAT_Snippets {
         // Os 3 textos de ajuda são renderizados e só o do tipo atual fica visível.
         // Assim o texto certo aparece mesmo sem JS, e o JS só alterna o [hidden].
         $help = [
-            self::TYPE_PHP => __( 'Não inclua a tag <?php — o código é executado dentro de eval. O snippet roda no momento configurado pelo escopo (ver ao lado).', 'wp-admin-toolkit' ),
-            self::TYPE_CSS => __( 'Não inclua as tags <style></style> — o CSS é impresso dentro de um <style> no <head> (wp_head no frontend, admin_head no admin), conforme o escopo (ver ao lado).', 'wp-admin-toolkit' ),
-            self::TYPE_JS  => __( 'Não inclua as tags <script></script> — o JavaScript é impresso dentro de um <script> no rodapé (wp_footer no frontend, admin_footer no admin), conforme o escopo (ver ao lado).', 'wp-admin-toolkit' ),
+            self::TYPE_PHP => __( 'Não inclua a tag <?php — o código é executado dentro de eval. O snippet roda no momento configurado pelo escopo (ver ao lado).', 'unclutter-admin' ),
+            self::TYPE_CSS => __( 'Não inclua as tags <style></style> — o CSS é impresso dentro de um <style> no <head> (wp_head no frontend, admin_head no admin), conforme o escopo (ver ao lado).', 'unclutter-admin' ),
+            self::TYPE_JS  => __( 'Não inclua as tags <script></script> — o JavaScript é impresso dentro de um <script> no rodapé (wp_footer no frontend, admin_footer no admin), conforme o escopo (ver ao lado).', 'unclutter-admin' ),
         ];
         ?>
         <div class="wpat-code-metabox">
@@ -1053,7 +1053,7 @@ class WPAT_Snippets {
         }
         ?>
         <div class="wpat-config-metabox">
-            <p><label for="wpat_snippet_type"><strong><?php esc_html_e( 'Tipo', 'wp-admin-toolkit' ); ?></strong></label></p>
+            <p><label for="wpat_snippet_type"><strong><?php esc_html_e( 'Tipo', 'unclutter-admin' ); ?></strong></label></p>
             <p>
                 <select name="wpat_snippet_type" id="wpat_snippet_type" class="wpat-type-select">
                     <?php foreach ( self::get_type_labels() as $type_value => $type_label ) : ?>
@@ -1064,37 +1064,37 @@ class WPAT_Snippets {
                 </select>
             </p>
 
-            <p style="margin-top: 16px;"><strong><?php esc_html_e( 'Escopo de execução', 'wp-admin-toolkit' ); ?></strong></p>
+            <p style="margin-top: 16px;"><strong><?php esc_html_e( 'Escopo de execução', 'unclutter-admin' ); ?></strong></p>
             <p>
                 <label>
                     <input type="radio" name="wpat_snippet_scope" value="everywhere" <?php checked( $scope, 'everywhere' ); ?> />
-                    <?php esc_html_e( 'Em todo lugar', 'wp-admin-toolkit' ); ?>
+                    <?php esc_html_e( 'Em todo lugar', 'unclutter-admin' ); ?>
                 </label>
             </p>
             <p>
                 <label>
                     <input type="radio" name="wpat_snippet_scope" value="frontend" <?php checked( $scope, 'frontend' ); ?> />
-                    <?php esc_html_e( 'Apenas frontend', 'wp-admin-toolkit' ); ?>
+                    <?php esc_html_e( 'Apenas frontend', 'unclutter-admin' ); ?>
                 </label>
             </p>
             <p>
                 <label>
                     <input type="radio" name="wpat_snippet_scope" value="admin" <?php checked( $scope, 'admin' ); ?> />
-                    <?php esc_html_e( 'Apenas admin', 'wp-admin-toolkit' ); ?>
+                    <?php esc_html_e( 'Apenas admin', 'unclutter-admin' ); ?>
                 </label>
             </p>
             <?php // Escondido + disabled para CSS/JS (o JS do edit screen alterna ao vivo; o save também coage). ?>
             <p class="wpat-scope-single-use"<?php echo $is_php ? '' : ' hidden'; ?>>
                 <label>
                     <input type="radio" name="wpat_snippet_scope" value="single-use" <?php checked( $scope, 'single-use' ); ?> <?php disabled( ! $is_php ); ?> />
-                    <?php esc_html_e( 'Executar uma única vez', 'wp-admin-toolkit' ); ?>
+                    <?php esc_html_e( 'Executar uma única vez', 'unclutter-admin' ); ?>
                 </label>
             </p>
 
-            <p style="margin-top: 16px;"><strong><?php esc_html_e( 'Prioridade', 'wp-admin-toolkit' ); ?></strong></p>
+            <p style="margin-top: 16px;"><strong><?php esc_html_e( 'Prioridade', 'unclutter-admin' ); ?></strong></p>
             <p>
                 <input type="number" name="wpat_snippet_priority" value="<?php echo esc_attr( $priority ); ?>" min="0" max="999" style="width: 80px;" />
-                <span class="description"><?php esc_html_e( '(default 10)', 'wp-admin-toolkit' ); ?></span>
+                <span class="description"><?php esc_html_e( '(default 10)', 'unclutter-admin' ); ?></span>
             </p>
         </div>
         <?php
@@ -1104,9 +1104,9 @@ class WPAT_Snippets {
         $last_error = get_post_meta( $post->ID, '_wpat_last_error', true );
         ?>
         <div class="wpat-error-metabox">
-            <p><strong><?php esc_html_e( 'Este snippet foi desativado automaticamente:', 'wp-admin-toolkit' ); ?></strong></p>
+            <p><strong><?php esc_html_e( 'Este snippet foi desativado automaticamente:', 'unclutter-admin' ); ?></strong></p>
             <p><code style="display:block; background:#fff; padding:8px; border:1px solid #f5c2c7; color:#842029; word-break:break-word;"><?php echo esc_html( $last_error ); ?></code></p>
-            <p class="description"><?php esc_html_e( 'Corrija o código e clique em Atualizar — religar limpa o erro automaticamente.', 'wp-admin-toolkit' ); ?></p>
+            <p class="description"><?php esc_html_e( 'Corrija o código e clique em Atualizar — religar limpa o erro automaticamente.', 'unclutter-admin' ); ?></p>
         </div>
         <?php
     }
@@ -1313,7 +1313,7 @@ JS;
 
         // .wpat-notice sem is-dismissible: sobrevive ao CSS do "Ocultar Admin Notices".
         echo '<div class="notice notice-error wpat-notice"><p><strong>'
-           . esc_html__( 'Erro de sintaxe PHP — snippet salvo como rascunho:', 'wp-admin-toolkit' )
+           . esc_html__( 'Erro de sintaxe PHP — snippet salvo como rascunho:', 'unclutter-admin' )
            . '</strong> <code>' . esc_html( $error ) . '</code></p></div>';
 
         delete_transient( 'wpat_syntax_error_' . $post_id );
@@ -1324,7 +1324,7 @@ JS;
      */
     public function add_error_post_state( $post_states, $post ) {
         if ( $post && $post->post_type === self::CPT && $post->post_status === self::STATUS_ERROR ) {
-            $post_states['wpat_error'] = __( 'Erro', 'wp-admin-toolkit' );
+            $post_states['wpat_error'] = __( 'Erro', 'unclutter-admin' );
         }
         return $post_states;
     }
@@ -1340,7 +1340,7 @@ JS;
         if ( ! $screen || $screen->post_type !== self::CPT ) return $translation;
 
         if ( $text === 'Excerpt' ) {
-            return __( 'Descrição', 'wp-admin-toolkit' );
+            return __( 'Descrição', 'unclutter-admin' );
         }
         return $translation;
     }
@@ -1351,16 +1351,16 @@ JS;
     public function filter_post_updated_messages( $messages ) {
         $messages[ self::CPT ] = [
             0  => '',
-            1  => __( 'Snippet atualizado.', 'wp-admin-toolkit' ),
-            2  => __( 'Campo atualizado.', 'wp-admin-toolkit' ),
-            3  => __( 'Campo deletado.', 'wp-admin-toolkit' ),
-            4  => __( 'Snippet atualizado.', 'wp-admin-toolkit' ),
-            5  => __( 'Snippet restaurado.', 'wp-admin-toolkit' ),
-            6  => __( 'Snippet publicado (ativo).', 'wp-admin-toolkit' ),
-            7  => __( 'Snippet salvo.', 'wp-admin-toolkit' ),
-            8  => __( 'Snippet enviado.', 'wp-admin-toolkit' ),
-            9  => __( 'Snippet agendado.', 'wp-admin-toolkit' ),
-            10 => __( 'Rascunho do snippet atualizado.', 'wp-admin-toolkit' ),
+            1  => __( 'Snippet atualizado.', 'unclutter-admin' ),
+            2  => __( 'Campo atualizado.', 'unclutter-admin' ),
+            3  => __( 'Campo deletado.', 'unclutter-admin' ),
+            4  => __( 'Snippet atualizado.', 'unclutter-admin' ),
+            5  => __( 'Snippet restaurado.', 'unclutter-admin' ),
+            6  => __( 'Snippet publicado (ativo).', 'unclutter-admin' ),
+            7  => __( 'Snippet salvo.', 'unclutter-admin' ),
+            8  => __( 'Snippet enviado.', 'unclutter-admin' ),
+            9  => __( 'Snippet agendado.', 'unclutter-admin' ),
+            10 => __( 'Rascunho do snippet atualizado.', 'unclutter-admin' ),
         ];
         return $messages;
     }
@@ -1377,12 +1377,12 @@ JS;
         $id   = isset( $_POST['id'] ) ? (int) $_POST['id'] : 0;
         $post = get_post( $id );
         if ( ! $post || $post->post_type !== self::CPT ) {
-            wp_send_json_error( [ 'message' => __( 'Snippet não encontrado.', 'wp-admin-toolkit' ) ] );
+            wp_send_json_error( [ 'message' => __( 'Snippet não encontrado.', 'unclutter-admin' ) ] );
         }
 
         $deleted = wp_delete_post( $id, true );
         if ( ! $deleted ) {
-            wp_send_json_error( [ 'message' => __( 'Falha ao deletar.', 'wp-admin-toolkit' ) ] );
+            wp_send_json_error( [ 'message' => __( 'Falha ao deletar.', 'unclutter-admin' ) ] );
         }
 
         wp_send_json_success();
@@ -1396,7 +1396,7 @@ JS;
         $id   = isset( $_POST['id'] ) ? (int) $_POST['id'] : 0;
         $post = get_post( $id );
         if ( ! $post || $post->post_type !== self::CPT ) {
-            wp_send_json_error( [ 'message' => __( 'Snippet não encontrado.', 'wp-admin-toolkit' ) ] );
+            wp_send_json_error( [ 'message' => __( 'Snippet não encontrado.', 'unclutter-admin' ) ] );
         }
 
         // A lista manda o estado desejado (active=1|0) e ele é aplicado como veio:
@@ -1438,12 +1438,12 @@ JS;
             : [];
 
         if ( empty( $ids ) ) {
-            wp_send_json_error( [ 'message' => __( 'Nenhum snippet selecionado.', 'wp-admin-toolkit' ) ] );
+            wp_send_json_error( [ 'message' => __( 'Nenhum snippet selecionado.', 'unclutter-admin' ) ] );
         }
 
         $valid_actions = [ 'activate', 'deactivate', 'delete' ];
         if ( ! in_array( $bulk_action, $valid_actions, true ) ) {
-            wp_send_json_error( [ 'message' => __( 'Ação inválida.', 'wp-admin-toolkit' ) ] );
+            wp_send_json_error( [ 'message' => __( 'Ação inválida.', 'unclutter-admin' ) ] );
         }
 
         foreach ( $ids as $snippet_id ) {
@@ -1473,14 +1473,14 @@ JS;
     public function ajax_export_snippets() {
         // Export é form POST normal (envia arquivo) — não JSON response.
         if ( ! check_ajax_referer( self::NONCE_LIST, 'nonce', false ) ) {
-            wp_die( esc_html__( 'Nonce inválido.', 'wp-admin-toolkit' ), 403 );
+            wp_die( esc_html__( 'Nonce inválido.', 'unclutter-admin' ), 403 );
         }
         if ( ! current_user_can( 'manage_options' ) ) {
-            wp_die( esc_html__( 'Sem permissão.', 'wp-admin-toolkit' ), 403 );
+            wp_die( esc_html__( 'Sem permissão.', 'unclutter-admin' ), 403 );
         }
         // wp_die (não JSON) porque o export é form POST com resposta de download.
         if ( ! $this->user_can_access_plugin() ) {
-            wp_die( esc_html__( 'Sem acesso ao plugin.', 'wp-admin-toolkit' ), 403 );
+            wp_die( esc_html__( 'Sem acesso ao plugin.', 'unclutter-admin' ), 403 );
         }
 
         $ids = ( isset( $_POST['ids'] ) && is_array( $_POST['ids'] ) )
@@ -1504,7 +1504,7 @@ JS;
 
         $data = [
             'version'     => 1,
-            'plugin'      => 'wp-admin-toolkit',
+            'plugin'      => 'unclutter-admin',
             'exported_at' => gmdate( 'c' ),
             'snippets'    => [],
         ];
@@ -1542,35 +1542,36 @@ JS;
         $this->verify_request();
 
         if ( empty( $_FILES['snippets_file']['tmp_name'] ) ) {
-            wp_send_json_error( [ 'message' => __( 'Nenhum arquivo enviado.', 'wp-admin-toolkit' ) ] );
+            wp_send_json_error( [ 'message' => __( 'Nenhum arquivo enviado.', 'unclutter-admin' ) ] );
         }
 
         if ( ! empty( $_FILES['snippets_file']['error'] ) ) {
-            wp_send_json_error( [ 'message' => __( 'Erro no upload do arquivo.', 'wp-admin-toolkit' ) ] );
+            wp_send_json_error( [ 'message' => __( 'Erro no upload do arquivo.', 'unclutter-admin' ) ] );
         }
 
         $tmp_name = $_FILES['snippets_file']['tmp_name'];
         if ( ! is_uploaded_file( $tmp_name ) ) {
-            wp_send_json_error( [ 'message' => __( 'Arquivo inválido.', 'wp-admin-toolkit' ) ] );
+            wp_send_json_error( [ 'message' => __( 'Arquivo inválido.', 'unclutter-admin' ) ] );
         }
 
         // Cap de tamanho — o JSON de export é pequeno; recusa arquivos absurdos
         // antes de carregar tudo na memória.
         if ( filesize( $tmp_name ) > 5 * MB_IN_BYTES ) {
-            wp_send_json_error( [ 'message' => __( 'Arquivo muito grande (máx. 5 MB).', 'wp-admin-toolkit' ) ] );
+            wp_send_json_error( [ 'message' => __( 'Arquivo muito grande (máx. 5 MB).', 'unclutter-admin' ) ] );
         }
 
         $contents = file_get_contents( $tmp_name );
         if ( empty( $contents ) ) {
-            wp_send_json_error( [ 'message' => __( 'Arquivo vazio.', 'wp-admin-toolkit' ) ] );
+            wp_send_json_error( [ 'message' => __( 'Arquivo vazio.', 'unclutter-admin' ) ] );
         }
 
         $data = json_decode( $contents, true );
         if ( ! is_array( $data ) || empty( $data['snippets'] ) || ! is_array( $data['snippets'] ) ) {
-            wp_send_json_error( [ 'message' => __( 'Estrutura de JSON inválida.', 'wp-admin-toolkit' ) ] );
+            wp_send_json_error( [ 'message' => __( 'Estrutura de JSON inválida.', 'unclutter-admin' ) ] );
         }
-        if ( isset( $data['plugin'] ) && $data['plugin'] !== 'wp-admin-toolkit' ) {
-            wp_send_json_error( [ 'message' => __( 'Arquivo não é do WP Admin Toolkit.', 'wp-admin-toolkit' ) ] );
+        // 'wp-admin-toolkit': exports de quando o plugin tinha o nome antigo.
+        if ( isset( $data['plugin'] ) && ! in_array( $data['plugin'], [ 'unclutter-admin', 'wp-admin-toolkit' ], true ) ) {
+            wp_send_json_error( [ 'message' => __( 'Arquivo não é do Unclutter Admin.', 'unclutter-admin' ) ] );
         }
 
         $imported     = 0;
@@ -1624,7 +1625,7 @@ JS;
                 'fields'         => 'ids',
             ] );
             if ( ! empty( $existing_query ) ) {
-                $title .= ' (' . __( 'importado', 'wp-admin-toolkit' ) . ')';
+                $title .= ' (' . __( 'importado', 'unclutter-admin' ) . ')';
             }
 
             // Sem kses (mesmo motivo do save): título e descrição já vêm sanitizados acima.
@@ -1659,7 +1660,7 @@ JS;
         wp_send_json_success( [
             'message' => sprintf(
                 /* translators: 1: imported count, 2: errors count */
-                __( '%1$d snippet(s) importado(s) (como inativos). %2$d ignorado(s).', 'wp-admin-toolkit' ),
+                __( '%1$d snippet(s) importado(s) (como inativos). %2$d ignorado(s).', 'unclutter-admin' ),
                 $imported,
                 $errors
             ),

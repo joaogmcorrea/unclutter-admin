@@ -1,4 +1,4 @@
-# Changelog — WP Admin Toolkit
+# Changelog — Unclutter Admin (antes WP Admin Toolkit)
 
 > **Para Agentes de IA:** registro do que mudou em cada versão, para quem usa o plugin. Mudança nova entra em `[Unreleased]`; a skill `versionamento` transforma o bloco em versão.
 
@@ -11,6 +11,19 @@
 ---
 
 ## [Unreleased] - Em desenvolvimento
+
+---
+
+## [1.2.0] - 08/12/2026
+
+### Alterado
+- O plugin passa a se chamar **Unclutter Admin** (pasta, arquivo e text domain `unclutter-admin`; página `admin.php?page=unclutter-admin`, o link antigo redireciona). Para migrar do WP Admin Toolkit: enviar o zip, ativar (o antigo é desativado sozinho, as configurações continuam) e então excluir o WP Admin Toolkit.
+- Senhas vazadas (Have I Been Pwned) agora vêm desligadas: só consultam o serviço externo depois que um admin liga.
+- CSS e JS do plugin saem pelas filas do WordPress (`wp_add_inline_style`/`wp_add_inline_script`); o logo da admin bar só é impresso quando a barra aparece.
+
+### Corrigido
+- Entradas sanitizadas: URL de retorno do 2FA, cookie de dispositivo lembrado, caminho registrado nos logs e linhas inválidas devolvidas pela aba Segurança; o Menu Editor não ecoa mais o payload recebido em erro.
+- Imagens: "Remover tudo" não mexe no limite de tempo do PHP.
 
 ---
 

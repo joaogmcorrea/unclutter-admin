@@ -38,8 +38,10 @@ class WPAT_Security {
 
     const LOCK_ERROR_CODE = 'wpat_locked';
 
-    const HTACCESS_BEGIN = '# BEGIN WP Admin Toolkit';
-    const HTACCESS_END   = '# END WP Admin Toolkit';
+    const HTACCESS_BEGIN = '# BEGIN Unclutter Admin';
+    const HTACCESS_END   = '# END Unclutter Admin';
+    // Marcadores de quando o plugin se chamava WP Admin Toolkit: reconhecidos e trocados pelo atual.
+    const HTACCESS_LEGACY_MARKERS = [['# BEGIN WP Admin Toolkit', '# END WP Admin Toolkit']];
 
     // Transients: todos com prefixo wpat_ (o uninstall.php já varre _transient_wpat_%).
     const T_FAIL           = 'wpat_sec_fail_';       // + md5(ip): contador de falhas da janela
@@ -204,7 +206,8 @@ class WPAT_Security {
             'integrity_enabled'             => true,
             'strong_passwords'              => true,
             'strong_passwords_scope'        => 'publishers',
-            'breached_passwords'            => true,
+            // Opt-in: envia o prefixo do hash da senha ao Have I Been Pwned.
+            'breached_passwords'            => false,
             'breached_passwords_scope'      => 'admins',
             'alert_recipients'              => '',
             'alert_on_lockout'              => true,
@@ -563,20 +566,20 @@ class WPAT_Security {
     public static function get_ip_source_labels() {
         return [
             'remote_addr'      => [
-                __('Conexão direta (REMOTE_ADDR)', 'wp-admin-toolkit'),
-                __('Padrão. É o único valor que o visitante não consegue forjar.', 'wp-admin-toolkit'),
+                __('Conexão direta (REMOTE_ADDR)', 'unclutter-admin'),
+                __('Padrão. É o único valor que o visitante não consegue forjar.', 'unclutter-admin'),
             ],
             'cf_connecting_ip' => [
-                __('Cloudflare (CF-Connecting-IP)', 'wp-admin-toolkit'),
-                __('Só se o domínio passa pelo proxy da Cloudflare (nuvem laranja).', 'wp-admin-toolkit'),
+                __('Cloudflare (CF-Connecting-IP)', 'unclutter-admin'),
+                __('Só se o domínio passa pelo proxy da Cloudflare (nuvem laranja).', 'unclutter-admin'),
             ],
             'x_forwarded_for'  => [
-                __('Proxy ou balanceador (X-Forwarded-For)', 'wp-admin-toolkit'),
-                __('Usa o último IP público da lista (o que o seu proxy acrescentou); os anteriores podem ter sido enviados pelo próprio visitante. Com Cloudflare, prefira CF-Connecting-IP.', 'wp-admin-toolkit'),
+                __('Proxy ou balanceador (X-Forwarded-For)', 'unclutter-admin'),
+                __('Usa o último IP público da lista (o que o seu proxy acrescentou); os anteriores podem ter sido enviados pelo próprio visitante. Com Cloudflare, prefira CF-Connecting-IP.', 'unclutter-admin'),
             ],
             'x_real_ip'        => [
-                __('Proxy reverso Nginx (X-Real-IP)', 'wp-admin-toolkit'),
-                __('Comum em hospedagens com Nginx na frente do PHP.', 'wp-admin-toolkit'),
+                __('Proxy reverso Nginx (X-Real-IP)', 'unclutter-admin'),
+                __('Comum em hospedagens com Nginx na frente do PHP.', 'unclutter-admin'),
             ],
         ];
     }
@@ -924,15 +927,15 @@ class WPAT_Security {
     public static function lockout_message($ip) {
         $minutes = max(1, (int) ceil(self::lock_remaining(self::normalize_ip($ip)) / 60));
         /* translators: %s: número de minutos */
-        $wait    = sprintf(_n('%s minuto', '%s minutos', $minutes, 'wp-admin-toolkit'), number_format_i18n($minutes));
+        $wait    = sprintf(_n('%s minuto', '%s minutos', $minutes, 'unclutter-admin'), number_format_i18n($minutes));
         if ($minutes >= 120) {
             /* translators: 1: "N minutos", 2: horas aproximadas */
-            $wait = sprintf(__('%1$s (cerca de %2$s horas)', 'wp-admin-toolkit'), $wait, number_format_i18n((int) round($minutes / 60)));
+            $wait = sprintf(__('%1$s (cerca de %2$s horas)', 'unclutter-admin'), $wait, number_format_i18n((int) round($minutes / 60)));
         }
-        return '<strong>' . esc_html__('Acesso bloqueado:', 'wp-admin-toolkit') . '</strong> '
+        return '<strong>' . esc_html__('Acesso bloqueado:', 'unclutter-admin') . '</strong> '
             . esc_html(sprintf(
                 /* translators: %s: tempo restante */
-                __('muitas tentativas de login sem sucesso a partir do seu endereço IP. Tente novamente em %s.', 'wp-admin-toolkit'),
+                __('muitas tentativas de login sem sucesso a partir do seu endereço IP. Tente novamente em %s.', 'unclutter-admin'),
                 $wait
             ));
     }
@@ -1037,10 +1040,10 @@ class WPAT_Security {
     private static function generic_login_error() {
         // wp_lostpassword_url() já passa pelo filtro da URL de login customizada.
         $url = function_exists('wp_lostpassword_url') ? wp_lostpassword_url() : '';
-        $msg = '<strong>' . esc_html__('Erro:', 'wp-admin-toolkit') . '</strong> '
-            . esc_html__('usuário, e-mail ou senha incorretos.', 'wp-admin-toolkit');
+        $msg = '<strong>' . esc_html__('Erro:', 'unclutter-admin') . '</strong> '
+            . esc_html__('usuário, e-mail ou senha incorretos.', 'unclutter-admin');
         if ($url) {
-            $msg .= ' <a href="' . esc_url($url) . '">' . esc_html__('Esqueceu a senha?', 'wp-admin-toolkit') . '</a>';
+            $msg .= ' <a href="' . esc_url($url) . '">' . esc_html__('Esqueceu a senha?', 'unclutter-admin') . '</a>';
         }
         return $msg;
     }
@@ -1135,7 +1138,7 @@ class WPAT_Security {
             'confirm',
             sprintf(
                 /* translators: %s: URL da página de login */
-                __('Se a conta existir, você receberá um e-mail com o link de confirmação. Depois, volte para a <a href="%s">página de login</a>.', 'wp-admin-toolkit'),
+                __('Se a conta existir, você receberá um e-mail com o link de confirmação. Depois, volte para a <a href="%s">página de login</a>.', 'unclutter-admin'),
                 esc_url(wp_login_url())
             ),
             'message'
@@ -1290,12 +1293,12 @@ class WPAT_Security {
                 return $result;
             }
             if (!$current) {
-                return new WP_Error('rest_user_cannot_view', __('É preciso estar logado para ver usuários.', 'wp-admin-toolkit'), ['status' => 401]);
+                return new WP_Error('rest_user_cannot_view', __('É preciso estar logado para ver usuários.', 'unclutter-admin'), ['status' => 401]);
             }
             if ($target) {
-                return new WP_Error('rest_user_invalid_id', __('Usuário inválido.', 'wp-admin-toolkit'), ['status' => 404]);
+                return new WP_Error('rest_user_invalid_id', __('Usuário inválido.', 'unclutter-admin'), ['status' => 404]);
             }
-            return new WP_Error('rest_user_cannot_view', __('Sem permissão para listar usuários.', 'wp-admin-toolkit'), ['status' => 403]);
+            return new WP_Error('rest_user_cannot_view', __('Sem permissão para listar usuários.', 'unclutter-admin'), ['status' => 403]);
         } catch (\Throwable $e) {
             return $result;
         }
@@ -1331,8 +1334,8 @@ class WPAT_Security {
     }
 
     public function render_app_passwords_note($user = null) {
-        echo '<h2>' . esc_html__('Senhas de aplicativo', 'wp-admin-toolkit') . '</h2>';
-        echo '<p class="description">' . esc_html__('As senhas de aplicativo estão desativadas neste site pelo WP Admin Toolkit (aba Segurança).', 'wp-admin-toolkit') . '</p>';
+        echo '<h2>' . esc_html__('Senhas de aplicativo', 'unclutter-admin') . '</h2>';
+        echo '<p class="description">' . esc_html__('As senhas de aplicativo estão desativadas neste site pelo Unclutter Admin (aba Segurança).', 'unclutter-admin') . '</p>';
     }
 
     public static function is_jetpack_active() {
@@ -1384,13 +1387,27 @@ class WPAT_Security {
         ]);
     }
 
+    /** Pares [begin, end] reconhecidos: o atual primeiro, depois os do nome antigo. */
+    private static function htaccess_markers() {
+        return array_merge([[self::HTACCESS_BEGIN, self::HTACCESS_END]], self::HTACCESS_LEGACY_MARKERS);
+    }
+
     public static function htaccess_has_block($content) {
+        foreach (self::htaccess_markers() as $pair) {
+            if (self::htaccess_has_marked($content, $pair[0], $pair[1])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static function htaccess_has_marked($content, $begin_marker, $end_marker) {
         $begin = false;
         foreach (preg_split('/\r\n|\n|\r/', (string) $content) as $line) {
             $line = trim($line);
-            if ($line === self::HTACCESS_BEGIN) {
+            if ($line === $begin_marker) {
                 $begin = true;
-            } elseif ($begin && $line === self::HTACCESS_END) {
+            } elseif ($begin && $line === $end_marker) {
                 return true;
             }
         }
@@ -1398,13 +1415,26 @@ class WPAT_Security {
     }
 
     /**
-     * Remove só o(s) nosso(s) bloco(s), preservando todo o resto e o fim de linha do
-     * arquivo. Bloco sem "# END" (editado à mão) → devolve o conteúdo INTACTO: apagar
-     * "até o fim" poderia levar regras de outra pessoa junto.
+     * Remove só o(s) nosso(s) bloco(s) — com o marcador atual ou o do nome antigo —,
+     * preservando todo o resto e o fim de linha do arquivo. Bloco sem "# END" (editado
+     * à mão) → devolve o conteúdo INTACTO: apagar "até o fim" poderia levar regras de
+     * outra pessoa junto.
      */
     public static function htaccess_remove_block($content) {
-        $content = (string) $content;
-        if (!self::htaccess_has_block($content)) {
+        $original = (string) $content;
+        $content  = $original;
+        foreach (self::htaccess_markers() as $pair) {
+            $content = self::htaccess_remove_marked($content, $pair[0], $pair[1]);
+            if ($content === null) {
+                return $original;
+            }
+        }
+        return $content;
+    }
+
+    /** @return string|null null = bloco sem "# END" (não mexer). */
+    private static function htaccess_remove_marked($content, $begin_marker, $end_marker) {
+        if (!self::htaccess_has_marked($content, $begin_marker, $end_marker)) {
             return $content;
         }
         $eol    = strpos($content, "\r\n") !== false ? "\r\n" : "\n";
@@ -1413,7 +1443,7 @@ class WPAT_Security {
         $inside = false;
         foreach ($lines as $line) {
             $t = trim($line);
-            if (!$inside && $t === self::HTACCESS_BEGIN) {
+            if (!$inside && $t === $begin_marker) {
                 $inside = true;
                 // A linha em branco que o htaccess_add_block põe antes do bloco sai junto.
                 if ($out && trim(end($out)) === '') {
@@ -1422,7 +1452,7 @@ class WPAT_Security {
                 continue;
             }
             if ($inside) {
-                if ($t === self::HTACCESS_END) {
+                if ($t === $end_marker) {
                     $inside = false;
                 }
                 continue;
@@ -1430,7 +1460,7 @@ class WPAT_Security {
             $out[] = $line;
         }
         if ($inside) {
-            return $content;
+            return null;
         }
         $text = rtrim(implode($eol, $out));
         return $text === '' ? '' : $text . $eol;
@@ -1464,11 +1494,11 @@ class WPAT_Security {
     public static function add_uploads_htaccess_block() {
         list($dir, $path) = self::uploads_paths();
         if ($dir === '' || !is_dir($dir)) {
-            return ['ok' => false, 'message' => __('A pasta de uploads não foi encontrada.', 'wp-admin-toolkit')];
+            return ['ok' => false, 'message' => __('A pasta de uploads não foi encontrada.', 'unclutter-admin')];
         }
         $content = file_exists($path) ? @file_get_contents($path) : '';
         if ($content === false) {
-            return ['ok' => false, 'message' => __('Não foi possível ler o .htaccess da pasta de uploads.', 'wp-admin-toolkit')];
+            return ['ok' => false, 'message' => __('Não foi possível ler o .htaccess da pasta de uploads.', 'unclutter-admin')];
         }
         $new = self::htaccess_add_block($content);
         if ($new === $content) {
@@ -1477,7 +1507,7 @@ class WPAT_Security {
         if (@file_put_contents($path, $new, LOCK_EX) === false) {
             return ['ok' => false, 'message' => sprintf(
                 /* translators: %s: caminho do arquivo */
-                __('Não foi possível gravar %s (permissão de escrita). A proteção NÃO foi aplicada.', 'wp-admin-toolkit'),
+                __('Não foi possível gravar %s (permissão de escrita). A proteção NÃO foi aplicada.', 'unclutter-admin'),
                 $path
             )];
         }
@@ -1525,7 +1555,7 @@ class WPAT_Security {
             $ok = self::remove_uploads_htaccess_block();
             return [
                 'ok'      => $ok,
-                'message' => $ok ? '' : __('Não foi possível remover o bloco do .htaccess da pasta de uploads (permissão de escrita).', 'wp-admin-toolkit'),
+                'message' => $ok ? '' : __('Não foi possível remover o bloco do .htaccess da pasta de uploads (permissão de escrita).', 'unclutter-admin'),
             ];
         }
         if (!self::server_reads_htaccess(self::detect_server())) {
@@ -1564,31 +1594,31 @@ class WPAT_Security {
 
         if ($server === 'nginx') {
             $level = $enabled ? 'warn' : 'info';
-            $text  = __('Servidor Nginx: ele não lê .htaccess, então nada foi gravado. Para bloquear PHP nos uploads, adicione o trecho abaixo à configuração do site (ou peça à hospedagem).', 'wp-admin-toolkit');
+            $text  = __('Servidor Nginx: ele não lê .htaccess, então nada foi gravado. Para bloquear PHP nos uploads, adicione o trecho abaixo à configuração do site (ou peça à hospedagem).', 'unclutter-admin');
         } elseif ($server === 'iis') {
             $level = $enabled ? 'warn' : 'info';
-            $text  = __('Servidor IIS: ele não lê .htaccess, então nada foi gravado. Crie uma regra equivalente no web.config da pasta de uploads.', 'wp-admin-toolkit');
+            $text  = __('Servidor IIS: ele não lê .htaccess, então nada foi gravado. Crie uma regra equivalente no web.config da pasta de uploads.', 'unclutter-admin');
         } elseif (!$enabled) {
             $level = $present ? 'warn' : 'info';
             $text  = $present
                 /* translators: %s: caminho do .htaccess da pasta de uploads, relativo à raiz do WordPress */
-                ? sprintf(__('Desligado, mas o bloco ainda está em %s (não foi possível removê-lo).', 'wp-admin-toolkit'), $rel)
-                : __('Desligado.', 'wp-admin-toolkit');
+                ? sprintf(__('Desligado, mas o bloco ainda está em %s (não foi possível removê-lo).', 'unclutter-admin'), $rel)
+                : __('Desligado.', 'unclutter-admin');
         } elseif ($present) {
             $level = 'ok';
             /* translators: %s: caminho do .htaccess da pasta de uploads, relativo à raiz do WordPress */
-            $text  = sprintf(__('Proteção ativa: regras gravadas em %s.', 'wp-admin-toolkit'), $rel);
+            $text  = sprintf(__('Proteção ativa: regras gravadas em %s.', 'unclutter-admin'), $rel);
             if ($server === 'unknown') {
                 $level = 'warn';
-                $text .= ' ' . __('Não foi possível identificar o servidor web — confirme com a hospedagem que ele lê arquivos .htaccess.', 'wp-admin-toolkit');
+                $text .= ' ' . __('Não foi possível identificar o servidor web — confirme com a hospedagem que ele lê arquivos .htaccess.', 'unclutter-admin');
             }
         } else {
             $level = 'error';
             $text  = $writable
                 /* translators: %s: caminho do .htaccess da pasta de uploads, relativo à raiz do WordPress */
-                ? sprintf(__('O bloco de proteção não está em %s. Desligue e ligue de novo para regravar.', 'wp-admin-toolkit'), $rel)
+                ? sprintf(__('O bloco de proteção não está em %s. Desligue e ligue de novo para regravar.', 'unclutter-admin'), $rel)
                 /* translators: %s: caminho do .htaccess da pasta de uploads, relativo à raiz do WordPress */
-                : sprintf(__('Sem permissão de escrita em %s: a proteção não está ativa.', 'wp-admin-toolkit'), $rel);
+                : sprintf(__('Sem permissão de escrita em %s: a proteção não está ativa.', 'unclutter-admin'), $rel);
         }
 
         return [
@@ -1699,7 +1729,7 @@ class WPAT_Security {
                 'locale'     => $locale,
                 'message'    => sprintf(
                     /* translators: %s: versão do WordPress */
-                    __('Não foi possível obter os checksums oficiais do WordPress %s no WordPress.org (sem conexão, API fora do ar ou versão de desenvolvimento). A última verificação válida foi mantida para comparação.', 'wp-admin-toolkit'),
+                    __('Não foi possível obter os checksums oficiais do WordPress %s no WordPress.org (sem conexão, API fora do ar ou versão de desenvolvimento). A última verificação válida foi mantida para comparação.', 'unclutter-admin'),
                     $version
                 ),
                 'checked'    => 0,
@@ -1771,7 +1801,7 @@ class WPAT_Security {
             'context'    => $context,
             'version'    => $version,
             'locale'     => $locale_used,
-            'message'    => $partial ? __('A verificação foi interrompida pelo limite de tempo antes de conferir todos os arquivos. Rode de novo; os arquivos já conferidos aparecem abaixo.', 'wp-admin-toolkit') : '',
+            'message'    => $partial ? __('A verificação foi interrompida pelo limite de tempo antes de conferir todos os arquivos. Rode de novo; os arquivos já conferidos aparecem abaixo.', 'unclutter-admin') : '',
             'checked'    => $scan['checked'],
             'total'      => $scan['total'],
             'partial'    => $partial,
@@ -2028,12 +2058,12 @@ class WPAT_Security {
 
     public static function password_rule_labels() {
         return [
-            'length'   => __('precisa ter pelo menos 12 caracteres', 'wp-admin-toolkit'),
-            'username' => __('não pode ser igual ao nome de usuário nem ao início do e-mail', 'wp-admin-toolkit'),
-            'common'   => __('não pode conter palavras óbvias como “senha”, “admin”, “wordpress” ou “123456”', 'wp-admin-toolkit'),
-            'repeat'   => __('não pode repetir o mesmo caractere 3 vezes seguidas (ex.: “aaa”)', 'wp-admin-toolkit'),
-            'sequence' => __('não pode ter sequências como “abcd”, “dcba” ou “123”', 'wp-admin-toolkit'),
-            'classes'  => __('precisa combinar pelo menos 3 destes tipos: letras minúsculas, letras maiúsculas, números e símbolos', 'wp-admin-toolkit'),
+            'length'   => __('precisa ter pelo menos 12 caracteres', 'unclutter-admin'),
+            'username' => __('não pode ser igual ao nome de usuário nem ao início do e-mail', 'unclutter-admin'),
+            'common'   => __('não pode conter palavras óbvias como “senha”, “admin”, “wordpress” ou “123456”', 'unclutter-admin'),
+            'repeat'   => __('não pode repetir o mesmo caractere 3 vezes seguidas (ex.: “aaa”)', 'unclutter-admin'),
+            'sequence' => __('não pode ter sequências como “abcd”, “dcba” ou “123”', 'unclutter-admin'),
+            'classes'  => __('precisa combinar pelo menos 3 destes tipos: letras minúsculas, letras maiúsculas, números e símbolos', 'unclutter-admin'),
         ];
     }
 
@@ -2045,10 +2075,10 @@ class WPAT_Security {
                 $parts[] = $labels[$code];
             }
         }
-        return '<strong>' . esc_html__('Erro:', 'wp-admin-toolkit') . '</strong> '
+        return '<strong>' . esc_html__('Erro:', 'unclutter-admin') . '</strong> '
             . esc_html(sprintf(
                 /* translators: %s: lista de regras descumpridas */
-                __('a senha não atende à política de segurança do site — %s.', 'wp-admin-toolkit'),
+                __('a senha não atende à política de segurança do site — %s.', 'unclutter-admin'),
                 implode('; ', $parts)
             ));
     }
@@ -2211,10 +2241,10 @@ class WPAT_Security {
             }
             $url = get_edit_profile_url($user->ID) . '#password';
             echo '<div class="notice notice-error wpat-notice"><p><strong>'
-                . esc_html__('Sua senha aparece em vazamentos de dados conhecidos — troque agora.', 'wp-admin-toolkit')
+                . esc_html__('Sua senha aparece em vazamentos de dados conhecidos — troque agora.', 'unclutter-admin')
                 . '</strong> '
-                . esc_html__('Ela consta na base pública do Have I Been Pwned e costuma ser testada primeiro em ataques.', 'wp-admin-toolkit')
-                . ' <a href="' . esc_url($url) . '">' . esc_html__('Trocar minha senha', 'wp-admin-toolkit') . '</a></p></div>';
+                . esc_html__('Ela consta na base pública do Have I Been Pwned e costuma ser testada primeiro em ataques.', 'unclutter-admin')
+                . ' <a href="' . esc_url($url) . '">' . esc_html__('Trocar minha senha', 'unclutter-admin') . '</a></p></div>';
         } catch (\Throwable $e) {
             // Aviso é best-effort.
         }
@@ -2284,8 +2314,8 @@ class WPAT_Security {
                 return;
             }
             if ($count > 0) {
-                $errors->add('wpat_breached_password', '<strong>' . esc_html__('Erro:', 'wp-admin-toolkit') . '</strong> '
-                    . esc_html__('esta senha aparece em vazamentos de dados conhecidos (Have I Been Pwned) e não pode ser usada. Escolha outra.', 'wp-admin-toolkit'));
+                $errors->add('wpat_breached_password', '<strong>' . esc_html__('Erro:', 'unclutter-admin') . '</strong> '
+                    . esc_html__('esta senha aparece em vazamentos de dados conhecidos (Have I Been Pwned) e não pode ser usada. Escolha outra.', 'unclutter-admin'));
             }
         }
     }
@@ -2405,13 +2435,13 @@ class WPAT_Security {
             $breached = $s['breached_passwords'];
         }
         if ($strong) {
-            $text = __('Política de senhas deste site: pelo menos 12 caracteres, combinando 3 destes tipos — minúsculas, maiúsculas, números e símbolos. Sem palavras óbvias (senha, admin, 123456…), sem repetir um caractere 3 vezes (“aaa”), sem sequências (“abcd”, “123”) e diferente do nome de usuário.', 'wp-admin-toolkit');
+            $text = __('Política de senhas deste site: pelo menos 12 caracteres, combinando 3 destes tipos — minúsculas, maiúsculas, números e símbolos. Sem palavras óbvias (senha, admin, 123456…), sem repetir um caractere 3 vezes (“aaa”), sem sequências (“abcd”, “123”) e diferente do nome de usuário.', 'unclutter-admin');
             if ($breached) {
-                $text .= ' ' . __('Senhas que aparecem em vazamentos conhecidos também são recusadas.', 'wp-admin-toolkit');
+                $text .= ' ' . __('Senhas que aparecem em vazamentos conhecidos também são recusadas.', 'unclutter-admin');
             }
             return $text;
         }
-        return $breached ? __('Senhas que aparecem em vazamentos de dados conhecidos são recusadas neste site.', 'wp-admin-toolkit') : '';
+        return $breached ? __('Senhas que aparecem em vazamentos de dados conhecidos são recusadas neste site.', 'unclutter-admin') : '';
     }
 
     /**
@@ -2487,10 +2517,10 @@ class WPAT_Security {
             $site    = self::site_name();
             $subject = sprintf('[%s] %s', $site, self::one_line($subject));
             $body    = rtrim(self::plain((string) $message)) . "\n\n"
-                . __('Painel de segurança:', 'wp-admin-toolkit') . ' ' . admin_url('admin.php?page=wp-admin-toolkit&tab=security') . "\n\n"
+                . __('Painel de segurança:', 'unclutter-admin') . ' ' . admin_url('admin.php?page=unclutter-admin&tab=security') . "\n\n"
                 . "-- \n"
                 /* translators: %s: URL do site */
-                . sprintf(__('Enviado pelo WP Admin Toolkit em %s', 'wp-admin-toolkit'), home_url('/')) . "\n";
+                . sprintf(__('Enviado pelo Unclutter Admin em %s', 'unclutter-admin'), home_url('/')) . "\n";
             return (bool) wp_mail($to, $subject, $body, ['Content-Type: text/plain; charset=UTF-8']);
         } catch (\Throwable $e) {
             return false;
@@ -2523,9 +2553,9 @@ class WPAT_Security {
     private static function alert_header_lines() {
         return [
             /* translators: 1: nome do site, 2: URL do site */
-            sprintf(__('Site: %1$s (%2$s)', 'wp-admin-toolkit'), self::site_name(), home_url('/')),
+            sprintf(__('Site: %1$s (%2$s)', 'unclutter-admin'), self::site_name(), home_url('/')),
             /* translators: %s: data/hora atual no fuso do site */
-            sprintf(__('Data/hora: %s (horário do site)', 'wp-admin-toolkit'), function_exists('wp_date') ? wp_date('d/m/Y H:i:s') : gmdate('d/m/Y H:i:s')),
+            sprintf(__('Data/hora: %s (horário do site)', 'unclutter-admin'), function_exists('wp_date') ? wp_date('d/m/Y H:i:s') : gmdate('d/m/Y H:i:s')),
         ];
     }
 
@@ -2538,78 +2568,78 @@ class WPAT_Security {
         set_transient(self::T_LOCK_ALERTS, $sent + 1, HOUR_IN_SECONDS);
 
         $s     = self::get_settings();
-        $lines = [__('Um endereço IP foi bloqueado no login do site por suspeita de ataque de força bruta.', 'wp-admin-toolkit'), ''];
+        $lines = [__('Um endereço IP foi bloqueado no login do site por suspeita de ataque de força bruta.', 'unclutter-admin'), ''];
         $lines = array_merge($lines, self::alert_header_lines());
         /* translators: %s: endereço IP */
-        $lines[] = sprintf(__('IP: %s', 'wp-admin-toolkit'), $ip);
+        $lines[] = sprintf(__('IP: %s', 'unclutter-admin'), $ip);
         /* translators: %s: nome de usuário tentado */
-        $lines[] = sprintf(__('Usuário tentado: %s', 'wp-admin-toolkit'), $username !== '' ? self::one_line($username) : '—');
+        $lines[] = sprintf(__('Usuário tentado: %s', 'unclutter-admin'), $username !== '' ? self::one_line($username) : '—');
         $lines[] = $reason === 'forbidden_username'
-            ? __('Motivo: tentativa com um nome de usuário proibido (que não existe no site).', 'wp-admin-toolkit')
+            ? __('Motivo: tentativa com um nome de usuário proibido (que não existe no site).', 'unclutter-admin')
             /* translators: 1: número de falhas, 2: janela em minutos */
-            : sprintf(__('Motivo: %1$d falhas de autenticação em até %2$d minutos.', 'wp-admin-toolkit'), $failures, (int) $s['bf_window_minutes']);
+            : sprintf(__('Motivo: %1$d falhas de autenticação em até %2$d minutos.', 'unclutter-admin'), $failures, (int) $s['bf_window_minutes']);
         /* translators: %s: data/hora do fim do bloqueio */
-        $lines[] = sprintf(__('Bloqueado até: %s', 'wp-admin-toolkit'), self::format_time($until));
+        $lines[] = sprintf(__('Bloqueado até: %s', 'unclutter-admin'), self::format_time($until));
         $lines[] = '';
-        $lines[] = __('O bloqueio vale só para login, "esqueci a senha", XML-RPC e senhas de aplicativo — o site continua acessível para esse IP. Você pode desbloqueá-lo na aba Segurança.', 'wp-admin-toolkit');
+        $lines[] = __('O bloqueio vale só para login, "esqueci a senha", XML-RPC e senhas de aplicativo — o site continua acessível para esse IP. Você pode desbloqueá-lo na aba Segurança.', 'unclutter-admin');
 
         /* translators: %s: endereço IP bloqueado */
-        self::send_alert(sprintf(__('IP bloqueado no login: %s', 'wp-admin-toolkit'), $ip), implode("\n", $lines));
+        self::send_alert(sprintf(__('IP bloqueado no login: %s', 'unclutter-admin'), $ip), implode("\n", $lines));
     }
 
     private static function send_admin_login_alert(WP_User $user, $ip, $is_new) {
         $agent = isset($_SERVER['HTTP_USER_AGENT']) && is_string($_SERVER['HTTP_USER_AGENT']) ? self::cut(self::one_line(sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT']))), 200) : '';
-        $lines = [__('Um usuário com permissão de administrador acabou de entrar no painel.', 'wp-admin-toolkit'), ''];
+        $lines = [__('Um usuário com permissão de administrador acabou de entrar no painel.', 'unclutter-admin'), ''];
         $lines = array_merge($lines, self::alert_header_lines());
         /* translators: 1: login do usuário, 2: e-mail do usuário */
-        $lines[] = sprintf(__('Usuário: %1$s (%2$s)', 'wp-admin-toolkit'), $user->user_login, $user->user_email);
+        $lines[] = sprintf(__('Usuário: %1$s (%2$s)', 'unclutter-admin'), $user->user_login, $user->user_email);
         /* translators: %s: endereço IP */
-        $lines[] = sprintf(__('IP: %s', 'wp-admin-toolkit'), $ip !== '' ? $ip : '—');
+        $lines[] = sprintf(__('IP: %s', 'unclutter-admin'), $ip !== '' ? $ip : '—');
         $lines[] = $is_new
-            ? __('Este IP não está entre os últimos 10 usados por este usuário.', 'wp-admin-toolkit')
-            : __('Este IP já foi usado antes por este usuário.', 'wp-admin-toolkit');
+            ? __('Este IP não está entre os últimos 10 usados por este usuário.', 'unclutter-admin')
+            : __('Este IP já foi usado antes por este usuário.', 'unclutter-admin');
         if ($agent !== '') {
             /* translators: %s: user agent do navegador */
-            $lines[] = sprintf(__('Navegador: %s', 'wp-admin-toolkit'), $agent);
+            $lines[] = sprintf(__('Navegador: %s', 'unclutter-admin'), $agent);
         }
         $lines[] = '';
-        $lines[] = __('Se não foi você ou alguém da equipe, troque a senha dessa conta imediatamente e confira os usuários administradores.', 'wp-admin-toolkit');
+        $lines[] = __('Se não foi você ou alguém da equipe, troque a senha dessa conta imediatamente e confira os usuários administradores.', 'unclutter-admin');
 
         /* translators: %s: login do administrador */
-        self::send_alert(sprintf(__('Login de administrador: %s', 'wp-admin-toolkit'), $user->user_login), implode("\n", $lines));
+        self::send_alert(sprintf(__('Login de administrador: %s', 'unclutter-admin'), $user->user_login), implode("\n", $lines));
     }
 
     private static function send_integrity_alert(array $result, array $new_keys) {
         $labels = [
-            'm' => __('Modificado', 'wp-admin-toolkit'),
-            'x' => __('Ausente', 'wp-admin-toolkit'),
-            'u' => __('PHP desconhecido', 'wp-admin-toolkit'),
+            'm' => __('Modificado', 'unclutter-admin'),
+            'x' => __('Ausente', 'unclutter-admin'),
+            'u' => __('PHP desconhecido', 'unclutter-admin'),
         ];
-        $lines = [__('A verificação de integridade encontrou arquivos do WordPress diferentes dos oficiais.', 'wp-admin-toolkit'), ''];
+        $lines = [__('A verificação de integridade encontrou arquivos do WordPress diferentes dos oficiais.', 'unclutter-admin'), ''];
         $lines = array_merge($lines, self::alert_header_lines());
         /* translators: 1: versão do WordPress, 2: idioma (locale) */
-        $lines[] = sprintf(__('WordPress %1$s (%2$s)', 'wp-admin-toolkit'), $result['version'], $result['locale']);
+        $lines[] = sprintf(__('WordPress %1$s (%2$s)', 'unclutter-admin'), $result['version'], $result['locale']);
         $lines[] = sprintf(
             /* translators: 1: arquivos modificados, 2: arquivos ausentes, 3: arquivos PHP desconhecidos */
-            __('Total: %1$d modificado(s), %2$d ausente(s), %3$d arquivo(s) PHP desconhecido(s) em wp-admin/ e wp-includes/.', 'wp-admin-toolkit'),
+            __('Total: %1$d modificado(s), %2$d ausente(s), %3$d arquivo(s) PHP desconhecido(s) em wp-admin/ e wp-includes/.', 'unclutter-admin'),
             $result['counts']['modified'],
             $result['counts']['missing'],
             $result['counts']['unknown']
         );
         $lines[] = '';
-        $lines[] = __('Novos desde a última verificação:', 'wp-admin-toolkit');
+        $lines[] = __('Novos desde a última verificação:', 'unclutter-admin');
         foreach (array_slice($new_keys, 0, 30) as $key) {
             $type    = substr($key, 0, 1);
             $lines[] = sprintf('- %s: %s', $labels[$type] ?? '?', self::one_line(substr($key, 2)));
         }
         if (count($new_keys) > 30) {
             /* translators: %d: quantidade de arquivos não listados */
-            $lines[] = sprintf(__('… e mais %d.', 'wp-admin-toolkit'), count($new_keys) - 30);
+            $lines[] = sprintf(__('… e mais %d.', 'unclutter-admin'), count($new_keys) - 30);
         }
         $lines[] = '';
-        $lines[] = __('Arquivo do core alterado ou PHP estranho em wp-admin/wp-includes é sinal clássico de invasão. Se ninguém mexeu nesses arquivos de propósito, reinstale o WordPress (Painel → Atualizações → Reinstalar) e investigue.', 'wp-admin-toolkit');
+        $lines[] = __('Arquivo do core alterado ou PHP estranho em wp-admin/wp-includes é sinal clássico de invasão. Se ninguém mexeu nesses arquivos de propósito, reinstale o WordPress (Painel → Atualizações → Reinstalar) e investigue.', 'unclutter-admin');
 
-        self::send_alert(__('Alerta de integridade: arquivos do WordPress alterados', 'wp-admin-toolkit'), implode("\n", $lines));
+        self::send_alert(__('Alerta de integridade: arquivos do WordPress alterados', 'unclutter-admin'), implode("\n", $lines));
     }
 
     // ============================================================
@@ -2650,7 +2680,7 @@ class WPAT_Security {
     // ============================================================
 
     public function enqueue_assets($hook) {
-        if ($hook !== 'toplevel_page_wp-admin-toolkit') {
+        if ($hook !== 'toplevel_page_unclutter-admin') {
             return;
         }
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- leitura da aba atual só para decidir se carrega os assets; não altera estado.
@@ -2682,59 +2712,59 @@ class WPAT_Security {
             'lockouts'  => self::lockouts_for_js(),
             'integrity' => self::integrity_for_js(),
             'strings'   => [
-                'saved'             => __('Salvo!', 'wp-admin-toolkit'),
-                'saveError'         => __('Erro ao salvar.', 'wp-admin-toolkit'),
-                'requestError'      => __('Erro na requisição. Tente de novo.', 'wp-admin-toolkit'),
-                'unlock'            => __('Desbloquear', 'wp-admin-toolkit'),
+                'saved'             => __('Salvo!', 'unclutter-admin'),
+                'saveError'         => __('Erro ao salvar.', 'unclutter-admin'),
+                'requestError'      => __('Erro na requisição. Tente de novo.', 'unclutter-admin'),
+                'unlock'            => __('Desbloquear', 'unclutter-admin'),
                 /* translators: %s: endereço IP */
-                'unlockConfirm'     => __('Desbloquear o IP %s?', 'wp-admin-toolkit'),
-                'unlocked'          => __('IP desbloqueado.', 'wp-admin-toolkit'),
+                'unlockConfirm'     => __('Desbloquear o IP %s?', 'unclutter-admin'),
+                'unlocked'          => __('IP desbloqueado.', 'unclutter-admin'),
                 /* translators: %s: quantidade de bloqueios ativos */
-                'clearConfirm'      => __('Remover todos os %s bloqueios ativos?', 'wp-admin-toolkit'),
-                'cleared'           => __('Bloqueios removidos.', 'wp-admin-toolkit'),
+                'clearConfirm'      => __('Remover todos os %s bloqueios ativos?', 'unclutter-admin'),
+                'cleared'           => __('Bloqueios removidos.', 'unclutter-admin'),
                 /* translators: 1: data/hora do fim do bloqueio, 2: minutos restantes */
-                'untilLine'         => __('até %1$s (faltam %2$s min)', 'wp-admin-toolkit'),
+                'untilLine'         => __('até %1$s (faltam %2$s min)', 'unclutter-admin'),
                 /* translators: %s: quantidade de IPs bloqueados */
-                'lockoutsCount'     => __('%s IP(s) bloqueado(s) agora.', 'wp-admin-toolkit'),
-                'noLockouts'        => __('Nenhum IP bloqueado no momento.', 'wp-admin-toolkit'),
-                'noUser'            => __('(vazio)', 'wp-admin-toolkit'),
-                'addMyIp'           => __('Seu IP foi adicionado à lista.', 'wp-admin-toolkit'),
-                'myIpAlready'       => __('Seu IP já está na lista.', 'wp-admin-toolkit'),
-                'myIpUnknown'       => __('Não foi possível identificar o seu IP.', 'wp-admin-toolkit'),
+                'lockoutsCount'     => __('%s IP(s) bloqueado(s) agora.', 'unclutter-admin'),
+                'noLockouts'        => __('Nenhum IP bloqueado no momento.', 'unclutter-admin'),
+                'noUser'            => __('(vazio)', 'unclutter-admin'),
+                'addMyIp'           => __('Seu IP foi adicionado à lista.', 'unclutter-admin'),
+                'myIpAlready'       => __('Seu IP já está na lista.', 'unclutter-admin'),
+                'myIpUnknown'       => __('Não foi possível identificar o seu IP.', 'unclutter-admin'),
                 /* translators: %s: lista de linhas descartadas */
-                'invalidLines'      => __('Linhas descartadas (inválidas): %s', 'wp-admin-toolkit'),
+                'invalidLines'      => __('Linhas descartadas (inválidas): %s', 'unclutter-admin'),
                 /* translators: %s: lista de endereços de e-mail descartados */
-                'invalidRecipients' => __('Endereços descartados (inválidos): %s', 'wp-admin-toolkit'),
+                'invalidRecipients' => __('Endereços descartados (inválidos): %s', 'unclutter-admin'),
                 /* translators: %s: lista de nomes de usuário */
-                'forbiddenExisting' => __('Estes nomes existem neste site e por isso NÃO bloqueiam na hora (contam como falha comum): %s. Considere renomear essas contas.', 'wp-admin-toolkit'),
-                'integrityNever'    => __('Nenhuma verificação feita ainda. Clique em “Verificar agora” ou aguarde a verificação diária.', 'wp-admin-toolkit'),
-                'integrityRunning'  => __('Verificando os arquivos do WordPress… pode levar alguns segundos.', 'wp-admin-toolkit'),
-                'integrityDone'     => __('Verificação concluída.', 'wp-admin-toolkit'),
-                'statusOk'          => __('Nenhum problema', 'wp-admin-toolkit'),
-                'statusIssues'      => __('Atenção', 'wp-admin-toolkit'),
-                'statusError'       => __('Não verificado', 'wp-admin-toolkit'),
+                'forbiddenExisting' => __('Estes nomes existem neste site e por isso NÃO bloqueiam na hora (contam como falha comum): %s. Considere renomear essas contas.', 'unclutter-admin'),
+                'integrityNever'    => __('Nenhuma verificação feita ainda. Clique em “Verificar agora” ou aguarde a verificação diária.', 'unclutter-admin'),
+                'integrityRunning'  => __('Verificando os arquivos do WordPress… pode levar alguns segundos.', 'unclutter-admin'),
+                'integrityDone'     => __('Verificação concluída.', 'unclutter-admin'),
+                'statusOk'          => __('Nenhum problema', 'unclutter-admin'),
+                'statusIssues'      => __('Atenção', 'unclutter-admin'),
+                'statusError'       => __('Não verificado', 'unclutter-admin'),
                 /* translators: 1: data/hora da verificação, 2: versão do WordPress, 3: idioma (locale) */
-                'integrityMeta'     => __('Última verificação: %1$s — WordPress %2$s (%3$s)', 'wp-admin-toolkit'),
+                'integrityMeta'     => __('Última verificação: %1$s — WordPress %2$s (%3$s)', 'unclutter-admin'),
                 /* translators: 1: arquivos conferidos, 2: total de arquivos, 3: duração em segundos */
-                'integrityChecked'  => __('%1$s de %2$s arquivos conferidos em %3$s s.', 'wp-admin-toolkit'),
-                'integrityAllOk'    => __('Todos os arquivos do core conferem com os checksums oficiais e não há PHP desconhecido em wp-admin/ nem wp-includes/.', 'wp-admin-toolkit'),
+                'integrityChecked'  => __('%1$s de %2$s arquivos conferidos em %3$s s.', 'unclutter-admin'),
+                'integrityAllOk'    => __('Todos os arquivos do core conferem com os checksums oficiais e não há PHP desconhecido em wp-admin/ nem wp-includes/.', 'unclutter-admin'),
                 /* translators: %s: quantidade de arquivos */
-                'listModified'      => __('Modificados (%s)', 'wp-admin-toolkit'),
+                'listModified'      => __('Modificados (%s)', 'unclutter-admin'),
                 /* translators: %s: quantidade de arquivos */
-                'listMissing'       => __('Ausentes (%s)', 'wp-admin-toolkit'),
+                'listMissing'       => __('Ausentes (%s)', 'unclutter-admin'),
                 /* translators: %s: quantidade de arquivos */
-                'listUnknown'       => __('PHP desconhecido em wp-admin/ ou wp-includes/ (%s)', 'wp-admin-toolkit'),
+                'listUnknown'       => __('PHP desconhecido em wp-admin/ ou wp-includes/ (%s)', 'unclutter-admin'),
                 /* translators: %s: quantidade de arquivos não listados */
-                'andMore'           => __('… e mais %s (lista limitada).', 'wp-admin-toolkit'),
-                'contextCron'       => __('automática', 'wp-admin-toolkit'),
-                'contextManual'     => __('manual', 'wp-admin-toolkit'),
-                'testSending'       => __('Enviando…', 'wp-admin-toolkit'),
+                'andMore'           => __('… e mais %s (lista limitada).', 'unclutter-admin'),
+                'contextCron'       => __('automática', 'unclutter-admin'),
+                'contextManual'     => __('manual', 'unclutter-admin'),
+                'testSending'       => __('Enviando…', 'unclutter-admin'),
                 /* translators: %s: lista de e-mails destinatários */
-                'testSent'          => __('E-mail de teste enviado para: %s', 'wp-admin-toolkit'),
+                'testSent'          => __('E-mail de teste enviado para: %s', 'unclutter-admin'),
                 /* translators: %s: lista de e-mails destinatários */
-                'testFailed'        => __('O WordPress não conseguiu enviar o e-mail (wp_mail falhou) para: %s. Confira o SMTP do servidor ou instale um plugin de SMTP.', 'wp-admin-toolkit'),
+                'testFailed'        => __('O WordPress não conseguiu enviar o e-mail (wp_mail falhou) para: %s. Confira o SMTP do servidor ou instale um plugin de SMTP.', 'unclutter-admin'),
                 /* translators: %s: endereço IP detectado do usuário atual */
-                'clientIpLabel'     => __('IP detectado para você agora: %s', 'wp-admin-toolkit'),
+                'clientIpLabel'     => __('IP detectado para você agora: %s', 'unclutter-admin'),
             ],
         ];
     }
@@ -2742,18 +2772,18 @@ class WPAT_Security {
     public static function reason_label(array $entry) {
         $reason = (string) ($entry['reason'] ?? '');
         if ($reason === 'forbidden_username') {
-            return __('Usuário proibido', 'wp-admin-toolkit');
+            return __('Usuário proibido', 'unclutter-admin');
         }
         $sources = [
-            'login'        => __('login', 'wp-admin-toolkit'),
-            'lostpassword' => __('“esqueci a senha”', 'wp-admin-toolkit'),
-            'app_password' => __('senha de aplicativo', 'wp-admin-toolkit'),
-            '2fa'          => __('código 2FA', 'wp-admin-toolkit'),
+            'login'        => __('login', 'unclutter-admin'),
+            'lostpassword' => __('“esqueci a senha”', 'unclutter-admin'),
+            'app_password' => __('senha de aplicativo', 'unclutter-admin'),
+            '2fa'          => __('código 2FA', 'unclutter-admin'),
         ];
         $source = (string) ($entry['source'] ?? 'login');
         return sprintf(
             /* translators: 1: número de falhas, 2: onde foi a última falha */
-            __('%1$s falhas (última: %2$s)', 'wp-admin-toolkit'),
+            __('%1$s falhas (última: %2$s)', 'unclutter-admin'),
             number_format_i18n((int) ($entry['failures'] ?? 0)),
             $sources[$source] ?? $sources['login']
         );
@@ -2826,11 +2856,11 @@ class WPAT_Security {
     private function verify_ajax() {
         $fail = '';
         if (!check_ajax_referer(self::NONCE_ACTION, 'nonce', false)) {
-            $fail = __('Nonce inválido. Recarregue a página.', 'wp-admin-toolkit');
+            $fail = __('Nonce inválido. Recarregue a página.', 'unclutter-admin');
         } elseif (!current_user_can('manage_options')) {
-            $fail = __('Sem permissão.', 'wp-admin-toolkit');
+            $fail = __('Sem permissão.', 'unclutter-admin');
         } elseif (!self::user_can_access_plugin()) {
-            $fail = __('Sem acesso ao plugin.', 'wp-admin-toolkit');
+            $fail = __('Sem acesso ao plugin.', 'unclutter-admin');
         }
         if ($fail !== '') {
             wp_send_json_error(['message' => $fail], 403);
@@ -2844,6 +2874,10 @@ class WPAT_Security {
         $old    = self::get_settings();
         $report = null;
         $new    = self::sanitize_settings($input, $old, $report);
+        // Linhas descartadas voltam para a tela: sanitizadas como texto.
+        foreach ((array) $report as $k => $list) {
+            $report[$k] = array_values(array_map('sanitize_text_field', array_map('strval', (array) $list)));
+        }
         $notice = '';
 
         // .htaccess: aplica quando muda e reconfere sempre que está ligado (idempotente,
@@ -2869,7 +2903,7 @@ class WPAT_Security {
             'htaccessError'     => $notice,
             'clientIp'          => self::get_client_ip(),
             'forbiddenExisting' => self::forbidden_usernames_existing($new),
-            'message'           => __('Configurações salvas!', 'wp-admin-toolkit'),
+            'message'           => __('Configurações salvas!', 'unclutter-admin'),
         ]);
     }
 
@@ -2878,7 +2912,7 @@ class WPAT_Security {
         // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce verificado em verify_ajax() na linha anterior; o IP é validado e normalizado por normalize_ip().
         $ip = isset($_POST['ip']) && is_string($_POST['ip']) ? self::normalize_ip(wp_unslash($_POST['ip'])) : '';
         if ($ip === '') {
-            wp_send_json_error(['message' => __('IP inválido.', 'wp-admin-toolkit')], 400);
+            wp_send_json_error(['message' => __('IP inválido.', 'unclutter-admin')], 400);
         }
         if (self::unlock_ip($ip)) {
             self::log_event('security_unlock', sprintf('IP %s desbloqueado manualmente.', $ip), ['ip' => $ip], 'notice', 'ip', 0);
@@ -2899,7 +2933,7 @@ class WPAT_Security {
         $this->verify_ajax();
         // Trava contra dois cliques/abas: a verificação lê ~2.000 arquivos.
         if (get_transient(self::T_INTEGRITY_LOCK)) {
-            wp_send_json_error(['message' => __('Já existe uma verificação em andamento. Aguarde alguns segundos.', 'wp-admin-toolkit')], 409);
+            wp_send_json_error(['message' => __('Já existe uma verificação em andamento. Aguarde alguns segundos.', 'unclutter-admin')], 409);
         }
         set_transient(self::T_INTEGRITY_LOCK, 1, 120);
         // O get_core_checksums dispara trigger_error quando o HTTPS falha; com
@@ -2919,12 +2953,12 @@ class WPAT_Security {
         $this->verify_ajax();
         $to    = self::alert_recipients();
         $lines = array_merge(
-            [__('Este é um e-mail de teste dos alertas de segurança do WP Admin Toolkit. Se você recebeu, os alertas estão chegando.', 'wp-admin-toolkit'), ''],
+            [__('Este é um e-mail de teste dos alertas de segurança do Unclutter Admin. Se você recebeu, os alertas estão chegando.', 'unclutter-admin'), ''],
             self::alert_header_lines(),
             /* translators: %s: login do usuário que disparou o teste */
-            [sprintf(__('Enviado por: %s', 'wp-admin-toolkit'), wp_get_current_user()->user_login)]
+            [sprintf(__('Enviado por: %s', 'unclutter-admin'), wp_get_current_user()->user_login)]
         );
-        $sent = self::send_alert(__('E-mail de teste dos alertas de segurança', 'wp-admin-toolkit'), implode("\n", $lines), true);
+        $sent = self::send_alert(__('E-mail de teste dos alertas de segurança', 'unclutter-admin'), implode("\n", $lines), true);
         wp_send_json_success(['sent' => $sent, 'recipients' => $to]);
     }
 

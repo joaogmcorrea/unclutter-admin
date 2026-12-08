@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-docs-check.py — o FISCAL da documentação do WP Admin Toolkit (`_docs/`).
+docs-check.py — o FISCAL da documentação do Unclutter Admin (`_docs/`).
 
 Só bytes, padrões e ponteiros — nada semântico. Ele PROPÕE; quem decide é o owner.
 Regras de onde cada fato mora: _docs/REGRAS_CONDUTA.md §6–§7.
@@ -379,9 +379,9 @@ def git(*args):
 
 def check_versao():
     secao("8. Versão: plugin × CHANGELOG × tag git × zip")
-    main = ROOT / "files" / "wp-admin-toolkit.php"
+    main = ROOT / "files" / "unclutter-admin.php"
     if not main.exists():
-        diga(VERM, "files/wp-admin-toolkit.php não encontrado")
+        diga(VERM, "files/unclutter-admin.php não encontrado")
         return
     t = ler(main)
     hdr = re.search(r"(?m)^\s*\*\s*Version:\s*(\S+)", t)
@@ -406,7 +406,7 @@ def check_versao():
             diga(INFO, f"files/ mudou depois da tag v{hdr} — trabalho para a próxima versão")
         else:
             diga(OK, f"tag v{hdr} existe e files/ bate com ela")
-        z = ROOT / "files" / f"wp-admin-toolkit-{hdr}.zip"
+        z = ROOT / "files" / f"unclutter-admin-{hdr}.zip"
         if z.exists():
             diga(OK, f"zip: {rel(z)} ({kb(z.stat().st_size)})")
         else:

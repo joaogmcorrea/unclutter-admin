@@ -7,8 +7,11 @@
 # - Uso: bash _dev/playground/start.sh   (ou pelo launch.json "wpat-playground")
 # - --woo: instala o WooCommerce e monta menus de teste com badge aninhado
 #   (mu/wpat-test-badges.php) — para o Menu Editor (launch.json "wpat-playground-woo").
-# - --wporg: monta a edição do diretório (Site Admin Toolkit, sem Snippets, gerada por
+# - --wporg: monta a edição do diretório (Unclutter Admin, sem Snippets, gerada por
 #   _docs/empacotar-wporg.sh --dev) com o Plugin Check ativo (launch.json "wpat-playground-wporg").
+# - --migration: monta também o WP Admin Toolkit 1.1.0 (nome antigo, da tag v1.1.0) em
+#   plugins/wp-admin-toolkit/, ativo, com o Unclutter Admin instalado e inativo — para
+#   testar a migração (launch.json "wpat-playground-migration").
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -25,14 +28,22 @@ fi
 
 mkdir -p "$CACHE/plugin" "$CACHE/testimg"
 rsync -a --delete --exclude '.DS_Store' --exclude '*.zip' "$PROJECT/files/" "$CACHE/plugin/"
-PLUGIN_MOUNT="$CACHE/plugin:/wordpress/wp-content/plugins/wp-admin-toolkit"
+PLUGIN_MOUNT="$CACHE/plugin:/wordpress/wp-content/plugins/unclutter-admin"
+
+if [ "${1:-}" = "--migration" ]; then
+    BLUEPRINT="$HERE/blueprint-migration.json"
+    rm -rf "$CACHE/legacy" && mkdir -p "$CACHE/legacy/wp-admin-toolkit"
+    git -C "$PROJECT" archive "v1.1.0:files" | tar -x -C "$CACHE/legacy/wp-admin-toolkit"
+    rm -f "$CACHE/legacy/wp-admin-toolkit/"*.zip
+    EXTRA_MOUNTS=(--mount="$CACHE/legacy/wp-admin-toolkit:/wordpress/wp-content/plugins/wp-admin-toolkit")
+fi
 
 if [ "${1:-}" = "--wporg" ]; then
     BLUEPRINT="$HERE/blueprint-wporg.json"
     rm -rf "$CACHE/wporg" && mkdir -p "$CACHE/wporg"
     bash "$PROJECT/_docs/empacotar-wporg.sh" --dev "$CACHE/wporg.zip" >/dev/null
     unzip -q "$CACHE/wporg.zip" -d "$CACHE/wporg"
-    PLUGIN_MOUNT="$CACHE/wporg/site-admin-toolkit:/wordpress/wp-content/plugins/site-admin-toolkit"
+    PLUGIN_MOUNT="$CACHE/wporg/unclutter-admin:/wordpress/wp-content/plugins/unclutter-admin"
 fi
 
 # Imagens de teste (foto com GPS, rotação EXIF 6, PNG, GIF animado...) — geradas uma vez.

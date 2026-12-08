@@ -20,7 +20,7 @@ class WPAT_Admin_Panel {
     private function init_hooks() {
         // Custom Interface CSS
         if (!empty($this->options['custom_interface_enabled'])) {
-            add_action('admin_head', [$this, 'inject_custom_interface_css'], 999);
+            add_action('admin_enqueue_scripts', [$this, 'inject_custom_interface_css'], 999);
         }
 
         // Body class marca quando Custom UI está ON — usada por admin.css pra trocar
@@ -29,8 +29,9 @@ class WPAT_Admin_Panel {
 
         // Admin Bar Logo
         if (!empty($this->options['admin_bar_logo'])) {
-            add_action('admin_head', [$this, 'inject_admin_bar_logo_css']);
-            add_action('wp_head', [$this, 'inject_admin_bar_logo_css']);
+            // Preso ao estilo 'admin-bar' do core: só sai quando a admin bar é exibida.
+            add_action('admin_enqueue_scripts', [$this, 'inject_admin_bar_logo_css']);
+            add_action('wp_enqueue_scripts', [$this, 'inject_admin_bar_logo_css']);
         }
 
         // Capturar itens da admin bar
@@ -56,12 +57,13 @@ class WPAT_Admin_Panel {
     }
 
     /**
-     * Injeta o CSS de customização da interface
+     * Injeta o CSS de customização da interface (admin_enqueue_scripts, prioridade 999:
+     * sai depois dos estilos do admin).
      */
     public function inject_custom_interface_css() {
-        $css = $this->get_custom_interface_css();
-        // CSS estático gerado pelo próprio plugin; wp_strip_all_tags garante que nada feche a tag <style>.
-        echo '<style id="wpat-custom-interface">' . wp_strip_all_tags($css) . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSS fixo do plugin (sem entrada do usuário); esc_html quebraria seletores com ">".
+        wp_register_style('wpat-custom-interface', false, [], WPAT_VERSION);
+        wp_enqueue_style('wpat-custom-interface');
+        wp_add_inline_style('wpat-custom-interface', $this->get_custom_interface_css());
     }
 
     /**
@@ -91,37 +93,19 @@ class WPAT_Admin_Panel {
     }
 
     /**
-     * Injeta CSS para substituir o logo do WordPress na admin bar
+     * Injeta CSS para substituir o logo do WordPress na admin bar (inline no estilo
+     * 'admin-bar' do core, no admin e no frontend).
      */
     public function inject_admin_bar_logo_css() {
-        $logo_id = $this->options['admin_bar_logo'];
-        $logo_url = wp_get_attachment_image_url($logo_id, 'full');
-
+        $logo_url = wp_get_attachment_image_url($this->options['admin_bar_logo'], 'full');
         if (!$logo_url) {
             return;
         }
-
-        ?>
-        <style id="wpat-admin-bar-logo">
-            /* Aplicar logo customizado no <a> igual ao Branda */
-            body #wpadminbar #wp-admin-bar-wp-logo > .ab-item {
-                background-image: url('<?php echo esc_url($logo_url); ?>');
-                background-repeat: no-repeat;
-                background-position: 50%;
-                background-size: 80%;
-            }
-
-            /* Limpar o conteúdo do ícone padrão */
-            body #wpadminbar #wp-admin-bar-wp-logo > .ab-item .ab-icon:before {
-                content: " ";
-            }
-
-            /* Ocultar submenu do logo */
-            #wpadminbar #wp-admin-bar-wp-logo .ab-sub-wrapper {
-                display: none !important;
-            }
-        </style>
-        <?php
+        // url() entre aspas simples: esc_url já codifica aspas e parênteses da URL.
+        $css = "body #wpadminbar #wp-admin-bar-wp-logo > .ab-item {background-image: url('" . esc_url($logo_url) . "');background-repeat: no-repeat;background-position: 50%;background-size: 80%;}"
+            . ' body #wpadminbar #wp-admin-bar-wp-logo > .ab-item .ab-icon:before {content: " ";}'
+            . ' #wpadminbar #wp-admin-bar-wp-logo .ab-sub-wrapper {display: none !important;}';
+        wp_add_inline_style('admin-bar', $css);
     }
 
     /**

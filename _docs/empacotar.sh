@@ -2,27 +2,28 @@
 # ==============================================================================
 # empacotar.sh — gera o zip instalável do plugin a partir da TAG da versão.
 #
-#   bash _docs/empacotar.sh 0.9.0     → files/wp-admin-toolkit-0.9.0.zip
+#   bash _docs/empacotar.sh 0.9.0     → files/unclutter-admin-0.9.0.zip
 #   bash _docs/empacotar.sh           → usa a versão do define('WPAT_VERSION') em files/
 #
 # - Fica sempre UM zip só, em files/ (à mão para pegar): o zip anterior
-#   (files/wp-admin-toolkit-*.zip) é apagado antes. Não é histórico — versões
+#   (files/unclutter-admin-<versão>.zip) é apagado antes (o da edição WordPress.org,
+#   unclutter-admin-wporg-*.zip, fica). Não é histórico — versões
 #   antigas se refazem a partir da tag. O zip é ignorado pelo git (.gitignore).
 # - O conteúdo vem de `git archive vX.Y.Z:files` → o zip é exatamente o que foi
 #   commitado na release (nada de .DS_Store, __MACOSX, arquivo fora do git nem o
 #   próprio zip anterior).
-# - Dentro do zip tudo fica sob a pasta `wp-admin-toolkit/`. Isso é obrigatório:
+# - Dentro do zip tudo fica sob a pasta `unclutter-admin/`. Isso é obrigatório:
 #   sem a pasta, o WordPress usa o nome do zip como pasta do plugin
-#   (wp-admin-toolkit-0.9.0/) e cada versão viraria um plugin duplicado.
+#   (unclutter-admin-0.9.0/) e cada versão viraria um plugin duplicado.
 # - Recusa empacotar se a tag não existir ou se a versão dentro dela não bater.
 # ==============================================================================
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-SLUG="wp-admin-toolkit"
+SLUG="unclutter-admin"
 MAIN="files/$SLUG.php"
 
-versao_de() { # lê header Version e define WPAT_VERSION de um conteúdo de wp-admin-toolkit.php
+versao_de() { # lê header Version e define WPAT_VERSION de um conteúdo de unclutter-admin.php
     local conteudo="$1"
     HDR=$(printf '%s\n' "$conteudo" | sed -n 's/^[[:space:]]*\*[[:space:]]*Version:[[:space:]]*\([^[:space:]]*\).*/\1/p' | head -1)
     DEF=$(printf '%s\n' "$conteudo" | sed -n "s/.*define([[:space:]]*'WPAT_VERSION',[[:space:]]*'\([^']*\)'.*/\1/p" | head -1)
@@ -53,7 +54,7 @@ if ! git diff --quiet "$TAG" -- files; then
 fi
 
 OUT="files/$SLUG-$V.zip"
-rm -f files/"$SLUG"-*.zip
+rm -f files/"$SLUG"-[0-9]*.zip
 git archive --format=zip -9 --prefix="$SLUG/" -o "$OUT" "$TAG:files"
 
 TOTAL=$(unzip -l "$OUT" | tail -1 | awk '{print $2}')

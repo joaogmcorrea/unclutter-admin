@@ -173,7 +173,7 @@ class WPAT_Utilities {
         if ($loaded === false) {
             libxml_clear_errors();
             libxml_use_internal_errors($libxml_previous_state);
-            $file['error'] = __('SVG inválido ou malformado — não foi possível sanitizar. Corrija o arquivo e tente novamente.', 'wp-admin-toolkit');
+            $file['error'] = __('SVG inválido ou malformado — não foi possível sanitizar. Corrija o arquivo e tente novamente.', 'unclutter-admin');
             return $file;
         }
 
@@ -184,7 +184,7 @@ class WPAT_Utilities {
         if (!$root || $root->localName !== 'svg' || !$this->is_svg_namespace($root->namespaceURI)) {
             libxml_clear_errors();
             libxml_use_internal_errors($libxml_previous_state);
-            $file['error'] = __('O arquivo não é um SVG válido (elemento raiz <svg> ausente).', 'wp-admin-toolkit');
+            $file['error'] = __('O arquivo não é um SVG válido (elemento raiz <svg> ausente).', 'unclutter-admin');
             return $file;
         }
 
@@ -424,8 +424,10 @@ class WPAT_Utilities {
 
         // .wpat-notice escapa de TODOS os seletores (não só do .notice): avisos do
         // próprio plugin (crash de snippet, senha vazada, 2FA) precisam aparecer.
-        add_action('admin_head', function() {
-            echo '<style>.notice:not(.wpat-notice), .update-nag:not(.wpat-notice), .updated:not(.wpat-notice), .error:not(.wpat-notice), .is-dismissible:not(.wpat-notice) { display: none !important; }</style>';
+        add_action('admin_enqueue_scripts', function() {
+            wp_register_style('wpat-hide-notices', false, [], WPAT_VERSION);
+            wp_enqueue_style('wpat-hide-notices');
+            wp_add_inline_style('wpat-hide-notices', '.notice:not(.wpat-notice), .update-nag:not(.wpat-notice), .updated:not(.wpat-notice), .error:not(.wpat-notice), .is-dismissible:not(.wpat-notice) { display: none !important; }');
         });
     }
 
@@ -592,6 +594,6 @@ class WPAT_Utilities {
             }
         }
 
-        wp_die(esc_html__('Página não encontrada.', 'wp-admin-toolkit'), '404 Not Found', ['response' => 404]);
+        wp_die(esc_html__('Página não encontrada.', 'unclutter-admin'), '404 Not Found', ['response' => 404]);
     }
 }

@@ -26,6 +26,15 @@
         "--wporg"
       ],
       "port": 9400
+    },
+    {
+      "name": "wpat-playground-migration",
+      "runtimeExecutable": "/bin/bash",
+      "runtimeArgs": [
+        "/Users/joaocorrea/Dropbox/Vibecoding/WP Admin Toolkit/_dev/playground/start.sh",
+        "--migration"
+      ],
+      "port": 9400
     }
   ]
 }

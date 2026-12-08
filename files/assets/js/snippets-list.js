@@ -1,5 +1,5 @@
 /**
- * WP Admin Toolkit — Snippets List
+ * Unclutter Admin — Snippets List
  *
  * Toggle inline, bulk actions, busca live, import/export.
  * Usa wpatAdmin (localizado pelo Core na settings page) e wpatSnippetsList.strings

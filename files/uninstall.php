@@ -1,6 +1,6 @@
 <?php
 /**
- * Uninstall WP Admin Toolkit
+ * Uninstall Unclutter Admin
  * 
  * Limpa todas as opções e dados do plugin quando desinstalado.
  */
@@ -9,8 +9,8 @@ if (!defined('WP_UNINSTALL_PLUGIN')) {
     exit;
 }
 
-// Outra cópia deste plugin instalada (ex.: a antiga em Archive-xxxx/, de um zip sem a
-// pasta wp-admin-toolkit/)? Options, snippets e logs são os mesmos para todas as
+// Outra cópia deste plugin instalada (o WP Admin Toolkit, nome antigo, ou uma cópia em
+// Archive-xxxx/, de um zip sem a pasta unclutter-admin/)? Options, snippets e logs são os mesmos para todas as
 // cópias: limpar aqui apagaria as configurações da que fica. Sai sem tocar em nada.
 // (return, não exit: o WordPress ainda precisa apagar a pasta depois deste arquivo.)
 if (!class_exists('WPAT_Duplicate_Guard')) {
@@ -93,6 +93,7 @@ delete_option('wpat_menu_editor');
 delete_option('wpat_menu_editor_smart');
 delete_option('wpat_utilities');
 delete_option('wpat_smart_rename_enabled');
+delete_option('wpat_slug_migrated');
 delete_option('wpat_images');
 delete_option('wpat_images_log');
 delete_option('wpat_images_stats');

@@ -1,8 +1,8 @@
-=== Site Admin Toolkit ===
+=== Unclutter Admin ===
 Contributors: joaogcorrea
 Tags: admin menu, admin, security, two-factor, webp
 Requires at least: 6.0
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: {{VERSION}}
 License: GPLv2 or later
@@ -12,7 +12,7 @@ One plugin to finish a client site's admin: menu editor, image optimization, act
 
 == Description ==
 
-Site Admin Toolkit gathers the admin customizations usually done with a handful of separate plugins or loose code in `functions.php`. Every module saves automatically, without a "Save" button. The interface is in Brazilian Portuguese.
+Unclutter Admin gathers the admin customizations usually done with a handful of separate plugins or loose code in `functions.php`. Every module saves automatically, without a "Save" button. The interface is in Brazilian Portuguese.
 
 **Admin Panel**
 
@@ -58,15 +58,15 @@ Site Admin Toolkit gathers the admin customizations usually done with a handful 
 
 This plugin connects to two external services, only when the related feature is enabled:
 
-**Have I Been Pwned – Pwned Passwords** (breached password check, Security tab). When a user sets or uses a password, the plugin sends the first 5 characters of the password's SHA-1 hash to `https://api.pwnedpasswords.com/range/` and compares the answer locally. The password itself and the full hash never leave the site (k-anonymity). Service by Have I Been Pwned: [terms](https://haveibeenpwned.com/API/v3#AcceptableUse), [privacy](https://haveibeenpwned.com/Privacy).
+**Have I Been Pwned – Pwned Passwords** (breached password check, Security tab; off by default, used only after an administrator turns it on). When a user sets or uses a password, the plugin sends the first 5 characters of the password's SHA-1 hash to `https://api.pwnedpasswords.com/range/` and compares the answer locally. The password itself and the full hash never leave the site (k-anonymity). Service by Have I Been Pwned: [terms](https://haveibeenpwned.com/API/v3#AcceptableUse), [privacy](https://haveibeenpwned.com/Privacy).
 
 **WordPress.org checksums API** (core integrity check, Security tab). Once a day, the plugin asks WordPress.org for the official checksums of the installed WordPress version and locale through the core function `get_core_checksums()`. Only the version and locale are sent. Service by WordPress.org: [privacy](https://wordpress.org/about/privacy/).
 
 == Installation ==
 
-1. Upload the plugin through **Plugins → Add New → Upload Plugin**, or search for "Site Admin Toolkit".
+1. Upload the plugin through **Plugins → Add New → Upload Plugin**, or search for "Unclutter Admin".
 2. Activate it.
-3. Open **Site Admin Toolkit** in the admin menu and turn on the modules you want.
+3. Open **Unclutter Admin** in the admin menu and turn on the modules you want.
 
 == Frequently Asked Questions ==
 
@@ -85,4 +85,4 @@ It is designed for single sites. The custom login URL, uninstall, access restric
 == Changelog ==
 
 = {{VERSION}} =
-* First release in the WordPress.org directory.
+* First release in the WordPress.org directory (formerly distributed on GitHub as "WP Admin Toolkit").

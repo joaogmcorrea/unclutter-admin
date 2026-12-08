@@ -1,5 +1,5 @@
 {
-  "landingPage": "/wp-admin/admin.php?page=wp-admin-toolkit",
+  "landingPage": "/wp-admin/admin.php?page=unclutter-admin",
   "steps": [
     {
       "step": "defineWpConfigConsts",
@@ -7,7 +7,7 @@
     },
     {
       "step": "activatePlugin",
-      "pluginPath": "/wordpress/wp-content/plugins/wp-admin-toolkit/wp-admin-toolkit.php"
+      "pluginPath": "/wordpress/wp-content/plugins/unclutter-admin/unclutter-admin.php"
     },
     {
       "step": "runPHP",

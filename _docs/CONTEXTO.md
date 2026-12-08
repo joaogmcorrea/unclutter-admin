@@ -1,11 +1,11 @@
-# WP Admin Toolkit — Toolkit WordPress de customização de UX administrativo
+# Unclutter Admin — Toolkit WordPress de customização de UX administrativo
 
 > **Para Agentes de IA:** este documento diz o que o produto é e quais regras valem **hoje** — editado no lugar, sem narrativa de datas. O estado (última release, pendências, decisões em aberto) está no `_docs/STATUS.md`; o que cada arquivo faz e os contratos (options, hooks, AJAX), no `_docs/SCRIPTS-LOGIC.md`; a história, em `_docs/sessoes/` (índice no `_docs/MEMORIA.md`). Onde cada fato mora: `_docs/REGRAS_CONDUTA.md` §7.
 
 ## Contexto do Projeto
 
 ### O que é
-Plugin WordPress que consolida, numa única ferramenta, as customizações de UX do painel administrativo aplicadas em toda entrega de projeto para clientes. Substitui plugins avulsos e código solto no `functions.php`. O usuário final são os sites de clientes finalizados pelo João; o operador da ferramenta é o próprio desenvolvedor durante a entrega.
+Unclutter Admin (antes "WP Admin Toolkit"; slug, pasta e text domain `unclutter-admin`) é um plugin WordPress que consolida, numa única ferramenta, as customizações de UX do painel administrativo aplicadas em toda entrega de projeto para clientes. Substitui plugins avulsos e código solto no `functions.php`. O usuário final são os sites de clientes finalizados pelo João; o operador da ferramenta é o próprio desenvolvedor durante a entrega.
 
 ### Motivação
 - Padronizar o "kit de finalização" de sites entregues, eliminando retrabalho a cada projeto.
@@ -38,8 +38,10 @@ Plugin WordPress que consolida, numa única ferramenta, as customizações de UX
 
 ### Versionamento e Distribuição
 - **Git** (branch `main`): cada release é um commit `release: vX.Y.Z — título` com tag anotada `vX.Y.Z` (skill `versionamento`).
-- **Pacote:** `bash _docs/empacotar.sh X.Y.Z` gera `files/wp-admin-toolkit-X.Y.Z.zip` a partir da tag e apaga o anterior — um zip só, para pegar fácil (fora do git e do Playground). Dentro do zip tudo fica na pasta `wp-admin-toolkit/` — sem ela o WordPress usaria o nome do zip como pasta e cada versão viraria um plugin duplicado.
-- **Atualizar um site:** subir o zip em Plugins → Adicionar → Enviar; o WordPress oferece "Substituir o atual pelo enviado" quando a pasta instalada é `wp-admin-toolkit/`. Site instalado por um zip sem essa pasta (ex.: `Archive-…/`) ganha uma segunda cópia na primeira atualização: desativar a antiga, ativar a nova e só então excluir a antiga — com a nova ativa, a exclusão não apaga os dados.
+- **Duas edições do mesmo código:** a do GitHub (`bash _docs/empacotar.sh X.Y.Z` → `files/unclutter-admin-X.Y.Z.zip`, com Snippets) e a do diretório do WordPress.org (`bash _docs/empacotar-wporg.sh X.Y.Z` → `files/unclutter-admin-wporg-X.Y.Z.zip`, sem Snippets e sem o legacy guard). As duas saem da tag, ficam fora do git e do Playground, e têm tudo dentro da pasta `unclutter-admin/` — sem ela o WordPress usaria o nome do zip como pasta e cada versão viraria um plugin duplicado.
+- **Atualizar um site:** subir o zip em Plugins → Adicionar → Enviar; o WordPress oferece "Substituir o atual pelo enviado" quando a pasta instalada é `unclutter-admin/`.
+- **Site que ainda roda o WP Admin Toolkit** (nome antigo, pasta `wp-admin-toolkit/`): o Unclutter Admin entra como plugin novo. Enviar o zip e ativar — a ativação desativa o WP Admin Toolkit sozinha e as configurações continuam (mesmas options `wpat_*`). Depois, excluir o WP Admin Toolkit pelo link "Excluir": com o Unclutter Admin (edição GitHub) ativo, a exclusão não apaga os dados. O mesmo vale para uma cópia em `Archive-…/` (zip sem a pasta).
+- **Nomes internos que ficaram:** prefixo `wpat_`/`WPAT_` (options, tabela, hooks, classes, CSS) e o marcador antigo do `.htaccess` (reconhecido e trocado) — trocar o prefixo apagaria as configurações dos sites.
 - Cache-busting dos assets por `filemtime()` (`asset_version`).
 
 ### Design / UI
@@ -79,10 +81,10 @@ Nomes abaixo; esquema, padrões e quem lê/escreve no `SCRIPTS-LOGIC.md` ("Contr
 > **Convenção:** código do plugin em `files/` (é o que vai no zip); documentação para agentes em `_docs/`.
 
 ```text
-WP Admin Toolkit/
+Unclutter Admin/
 ├── files/                    # ← CÓDIGO DO PLUGIN (mapa arquivo a arquivo no SCRIPTS-LOGIC.md)
-│   ├── wp-admin-toolkit-X.Y.Z.zip  # zip da última release (gerado; fora do git)
-│   ├── wp-admin-toolkit.php  # arquivo principal (header, constantes, autoloader)
+│   ├── unclutter-admin-X.Y.Z.zip  # zips da última release (GitHub e -wporg; gerados, fora do git)
+│   ├── unclutter-admin.php   # arquivo principal (header, constantes, autoloader, migração)
 │   ├── uninstall.php
 │   ├── includes/             # class-core.php + modules/ (um arquivo por módulo)
 │   ├── templates/            # admin-page.php + partials/ (uma aba por arquivo)
@@ -90,7 +92,9 @@ WP Admin Toolkit/
 ├── _docs/                    # documentação (tabela abaixo)
 │   ├── sessoes/  guias/  plans/  arquivo/
 │   ├── docs-check.py         # fiscal dos docs
-│   └── empacotar.sh          # gera o zip a partir da tag
+│   ├── empacotar.sh          # gera o zip a partir da tag
+│   ├── empacotar-wporg.sh    # edição WordPress.org (sem Snippets)
+│   └── wporg/readme.txt      # readme do diretório
 ├── _dev/playground/          # WordPress de teste local (ver README; fora do pacote)
 ├── .claude/skills/           # contexto, versionamento, fechar-sessao
 ├── .agent/                   # workflows antigos do Antigravity (não usados pelo Claude Code)

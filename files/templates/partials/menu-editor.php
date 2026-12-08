@@ -24,9 +24,9 @@ $apply_to_roles = $menu_options['apply_to_roles'] ?? [];
 <div class="wpat-section">
     <div class="wpat-row">
         <div class="wpat-col-left">
-            <h4><?php esc_html_e('Smart Renaming', 'wp-admin-toolkit'); ?></h4>
-            <p><?php esc_html_e('Ative para reorganizar automaticamente o menu em grupos lógicos: SITE, LOJA, BLOG, PLUGINS e CONFIGURAÇÕES. Quando desligado, o editor mostra a lista plana atual do menu e você pode reordenar/renomear/ocultar livremente.', 'wp-admin-toolkit'); ?></p>
-            <p class="menu-editor-mode-note"><?php esc_html_e('Cada modo guarda as suas próprias personalizações (ordem, nomes, ícones, itens ocultos e links): o que você muda num modo não aparece no outro. Na primeira vez que o Smart Renaming é ligado, ele herda os nomes, ícones, ocultos e links do modo plano.', 'wp-admin-toolkit'); ?></p>
+            <h4><?php esc_html_e('Smart Renaming', 'unclutter-admin'); ?></h4>
+            <p><?php esc_html_e('Ative para reorganizar automaticamente o menu em grupos lógicos: SITE, LOJA, BLOG, PLUGINS e CONFIGURAÇÕES. Quando desligado, o editor mostra a lista plana atual do menu e você pode reordenar/renomear/ocultar livremente.', 'unclutter-admin'); ?></p>
+            <p class="menu-editor-mode-note"><?php esc_html_e('Cada modo guarda as suas próprias personalizações (ordem, nomes, ícones, itens ocultos e links): o que você muda num modo não aparece no outro. Na primeira vez que o Smart Renaming é ligado, ele herda os nomes, ícones, ocultos e links do modo plano.', 'unclutter-admin'); ?></p>
         </div>
         <div class="wpat-col-right">
             <label class="wpat-toggle">
@@ -36,7 +36,7 @@ $apply_to_roles = $menu_options['apply_to_roles'] ?? [];
                        value="1"
                        <?php checked($is_smart_enabled); ?>>
                 <span class="wpat-toggle-slider"></span>
-                <span class="wpat-toggle-label"><?php esc_html_e('Ativar Smart Renaming', 'wp-admin-toolkit'); ?></span>
+                <span class="wpat-toggle-label"><?php esc_html_e('Ativar Smart Renaming', 'unclutter-admin'); ?></span>
             </label>
         </div>
     </div>
@@ -49,8 +49,8 @@ $apply_to_roles = $menu_options['apply_to_roles'] ?? [];
     <div class="wpat-section">
         <div class="wpat-row">
             <div class="wpat-col-left">
-                <h4><?php esc_html_e('Itens do Menu', 'wp-admin-toolkit'); ?></h4>
-                <p><?php esc_html_e('Arraste para reordenar. Clique duplo para editar títulos. As alterações são salvas automaticamente; o menu lateral mostra o resultado quando a página é recarregada.', 'wp-admin-toolkit'); ?></p>
+                <h4><?php esc_html_e('Itens do Menu', 'unclutter-admin'); ?></h4>
+                <p><?php esc_html_e('Arraste para reordenar. Clique duplo para editar títulos. As alterações são salvas automaticamente; o menu lateral mostra o resultado quando a página é recarregada.', 'unclutter-admin'); ?></p>
             </div>
             <div class="wpat-col-right">
 
@@ -59,27 +59,27 @@ $apply_to_roles = $menu_options['apply_to_roles'] ?? [];
                     <div class="toolbar-left">
                         <button type="button" class="button menu-editor-grouped-only" id="add-new-group">
                             <span class="dashicons dashicons-plus-alt"></span>
-                            <?php esc_html_e('Novo Grupo', 'wp-admin-toolkit'); ?>
+                            <?php esc_html_e('Novo Grupo', 'unclutter-admin'); ?>
                         </button>
                         <button type="button" class="button" id="add-new-item">
                             <span class="dashicons dashicons-plus"></span>
-                            <?php esc_html_e('Novo Link', 'wp-admin-toolkit'); ?>
+                            <?php esc_html_e('Novo Link', 'unclutter-admin'); ?>
                         </button>
-                        <button type="button" class="button menu-editor-grouped-only menu-editor-expand-all" title="<?php esc_attr_e('Expandir todos', 'wp-admin-toolkit'); ?>">
+                        <button type="button" class="button menu-editor-grouped-only menu-editor-expand-all" title="<?php esc_attr_e('Expandir todos', 'unclutter-admin'); ?>">
                             <span class="dashicons dashicons-arrow-down-alt2"></span>
                         </button>
-                        <button type="button" class="button menu-editor-grouped-only menu-editor-collapse-all" title="<?php esc_attr_e('Colapsar todos', 'wp-admin-toolkit'); ?>">
+                        <button type="button" class="button menu-editor-grouped-only menu-editor-collapse-all" title="<?php esc_attr_e('Colapsar todos', 'unclutter-admin'); ?>">
                             <span class="dashicons dashicons-arrow-up-alt2"></span>
                         </button>
                     </div>
                     <div class="toolbar-right">
                         <span class="menu-editor-status" id="menu-editor-status" aria-live="polite"></span>
-                        <button type="button" class="button" id="menu-editor-refresh-sidebar" style="display:none;" title="<?php esc_attr_e('Recarrega a página para o menu lateral mostrar as alterações salvas', 'wp-admin-toolkit'); ?>">
+                        <button type="button" class="button" id="menu-editor-refresh-sidebar" style="display:none;" title="<?php esc_attr_e('Recarrega a página para o menu lateral mostrar as alterações salvas', 'unclutter-admin'); ?>">
                             <span class="dashicons dashicons-update"></span>
-                            <?php esc_html_e('Atualizar menu lateral', 'wp-admin-toolkit'); ?>
+                            <?php esc_html_e('Atualizar menu lateral', 'unclutter-admin'); ?>
                         </button>
                         <button type="button" class="button menu-editor-reset">
-                            <?php esc_html_e('Restaurar', 'wp-admin-toolkit'); ?>
+                            <?php esc_html_e('Restaurar', 'unclutter-admin'); ?>
                         </button>
                     </div>
                 </div>
@@ -88,7 +88,7 @@ $apply_to_roles = $menu_options['apply_to_roles'] ?? [];
                 <div id="menu-editor-container">
                     <div class="menu-editor-loading">
                         <span class="spinner is-active"></span>
-                        <?php esc_html_e('Carregando menu...', 'wp-admin-toolkit'); ?>
+                        <?php esc_html_e('Carregando menu...', 'unclutter-admin'); ?>
                     </div>
                 </div>
 
@@ -97,8 +97,8 @@ $apply_to_roles = $menu_options['apply_to_roles'] ?? [];
 
                 <!-- Lista plana (modo flat) e ungrouped (modo grouped) -->
                 <div id="ungrouped-items" class="ungrouped-items-container" style="display:none;">
-                    <h5 class="menu-editor-grouped-only"><?php esc_html_e('Itens Não Agrupados', 'wp-admin-toolkit'); ?></h5>
-                    <p class="description menu-editor-grouped-only"><?php esc_html_e('No menu lateral, ficam no fim, sob o grupo OUTROS. Arraste para um grupo para organizá-los.', 'wp-admin-toolkit'); ?></p>
+                    <h5 class="menu-editor-grouped-only"><?php esc_html_e('Itens Não Agrupados', 'unclutter-admin'); ?></h5>
+                    <p class="description menu-editor-grouped-only"><?php esc_html_e('No menu lateral, ficam no fim, sob o grupo OUTROS. Arraste para um grupo para organizá-los.', 'unclutter-admin'); ?></p>
                     <ul id="ungrouped-items-list" class="menu-items-sortable"></ul>
                 </div>
 
@@ -110,8 +110,8 @@ $apply_to_roles = $menu_options['apply_to_roles'] ?? [];
     <div class="wpat-section">
         <div class="wpat-row">
             <div class="wpat-col-left">
-                <h4><?php esc_html_e('Aplicar Para', 'wp-admin-toolkit'); ?></h4>
-                <p><?php esc_html_e('Selecione os tipos de usuário que verão o menu customizado. Se vazio, aplica para todos.', 'wp-admin-toolkit'); ?></p>
+                <h4><?php esc_html_e('Aplicar Para', 'unclutter-admin'); ?></h4>
+                <p><?php esc_html_e('Selecione os tipos de usuário que verão o menu customizado. Se vazio, aplica para todos.', 'unclutter-admin'); ?></p>
             </div>
             <div class="wpat-col-right">
                 <div class="wpat-checkbox-grid" id="menu-editor-roles">
@@ -136,16 +136,16 @@ $apply_to_roles = $menu_options['apply_to_roles'] ?? [];
 <div id="modal-new-group" class="menu-editor-modal" style="display:none;">
     <div class="modal-content">
         <div class="modal-header">
-            <h3><?php esc_html_e('Novo Grupo', 'wp-admin-toolkit'); ?></h3>
+            <h3><?php esc_html_e('Novo Grupo', 'unclutter-admin'); ?></h3>
             <button type="button" class="modal-close">&times;</button>
         </div>
         <div class="modal-body">
             <div class="modal-field">
-                <label><?php esc_html_e('Nome do Grupo', 'wp-admin-toolkit'); ?></label>
+                <label><?php esc_html_e('Nome do Grupo', 'unclutter-admin'); ?></label>
                 <input type="text" id="new-group-name" placeholder="Ex: MARKETING">
             </div>
             <div class="modal-field">
-                <label><?php esc_html_e('Ícone', 'wp-admin-toolkit'); ?></label>
+                <label><?php esc_html_e('Ícone', 'unclutter-admin'); ?></label>
                 <div class="icon-picker-trigger" data-target="new-group-icon">
                     <span class="dashicons dashicons-admin-generic"></span>
                     <span class="icon-name">dashicons-admin-generic</span>
@@ -154,8 +154,8 @@ $apply_to_roles = $menu_options['apply_to_roles'] ?? [];
             </div>
         </div>
         <div class="modal-footer">
-            <button type="button" class="button modal-cancel"><?php esc_html_e('Cancelar', 'wp-admin-toolkit'); ?></button>
-            <button type="button" class="button button-primary" id="confirm-new-group"><?php esc_html_e('Criar Grupo', 'wp-admin-toolkit'); ?></button>
+            <button type="button" class="button modal-cancel"><?php esc_html_e('Cancelar', 'unclutter-admin'); ?></button>
+            <button type="button" class="button button-primary" id="confirm-new-group"><?php esc_html_e('Criar Grupo', 'unclutter-admin'); ?></button>
         </div>
     </div>
 </div>
@@ -164,30 +164,30 @@ $apply_to_roles = $menu_options['apply_to_roles'] ?? [];
 <div id="modal-new-item" class="menu-editor-modal" style="display:none;">
     <div class="modal-content">
         <div class="modal-header">
-            <h3><?php esc_html_e('Novo Link', 'wp-admin-toolkit'); ?></h3>
+            <h3><?php esc_html_e('Novo Link', 'unclutter-admin'); ?></h3>
             <button type="button" class="modal-close">&times;</button>
         </div>
         <div class="modal-body">
             <div class="modal-field">
-                <label><?php esc_html_e('Título', 'wp-admin-toolkit'); ?></label>
+                <label><?php esc_html_e('Título', 'unclutter-admin'); ?></label>
                 <input type="text" id="new-item-title" placeholder="Ex: Google Analytics">
             </div>
             <div class="modal-field">
-                <label><?php esc_html_e('Destino', 'wp-admin-toolkit'); ?></label>
+                <label><?php esc_html_e('Destino', 'unclutter-admin'); ?></label>
                 <select id="new-item-target">
-                    <option value=""><?php esc_html_e('-- Selecione uma página --', 'wp-admin-toolkit'); ?></option>
-                    <optgroup label="<?php esc_attr_e('Páginas do Admin', 'wp-admin-toolkit'); ?>" id="admin-pages-optgroup">
+                    <option value=""><?php esc_html_e('-- Selecione uma página --', 'unclutter-admin'); ?></option>
+                    <optgroup label="<?php esc_attr_e('Páginas do Admin', 'unclutter-admin'); ?>" id="admin-pages-optgroup">
                         <!-- Preenchido via JS -->
                     </optgroup>
-                    <option value="custom"><?php esc_html_e('URL Personalizada', 'wp-admin-toolkit'); ?></option>
+                    <option value="custom"><?php esc_html_e('URL Personalizada', 'unclutter-admin'); ?></option>
                 </select>
             </div>
             <div class="modal-field" id="field-custom-url" style="display:none;">
-                <label><?php esc_html_e('URL Personalizada', 'wp-admin-toolkit'); ?></label>
+                <label><?php esc_html_e('URL Personalizada', 'unclutter-admin'); ?></label>
                 <input type="text" id="new-item-url" placeholder="https://...">
             </div>
             <div class="modal-field">
-                <label><?php esc_html_e('Ícone', 'wp-admin-toolkit'); ?></label>
+                <label><?php esc_html_e('Ícone', 'unclutter-admin'); ?></label>
                 <div class="icon-picker-trigger" data-target="new-item-icon">
                     <span class="dashicons dashicons-admin-links"></span>
                     <span class="icon-name">dashicons-admin-links</span>
@@ -196,8 +196,8 @@ $apply_to_roles = $menu_options['apply_to_roles'] ?? [];
             </div>
         </div>
         <div class="modal-footer">
-            <button type="button" class="button modal-cancel"><?php esc_html_e('Cancelar', 'wp-admin-toolkit'); ?></button>
-            <button type="button" class="button button-primary" id="confirm-new-item"><?php esc_html_e('Adicionar', 'wp-admin-toolkit'); ?></button>
+            <button type="button" class="button modal-cancel"><?php esc_html_e('Cancelar', 'unclutter-admin'); ?></button>
+            <button type="button" class="button button-primary" id="confirm-new-item"><?php esc_html_e('Adicionar', 'unclutter-admin'); ?></button>
         </div>
     </div>
 </div>
@@ -206,16 +206,16 @@ $apply_to_roles = $menu_options['apply_to_roles'] ?? [];
 <div id="modal-edit-item" class="menu-editor-modal" style="display:none;">
     <div class="modal-content">
         <div class="modal-header">
-            <h3><?php esc_html_e('Editar Item', 'wp-admin-toolkit'); ?></h3>
+            <h3><?php esc_html_e('Editar Item', 'unclutter-admin'); ?></h3>
             <button type="button" class="modal-close">&times;</button>
         </div>
         <div class="modal-body">
             <div class="modal-field">
-                <label><?php esc_html_e('Título', 'wp-admin-toolkit'); ?></label>
+                <label><?php esc_html_e('Título', 'unclutter-admin'); ?></label>
                 <input type="text" id="edit-item-title">
             </div>
             <div class="modal-field">
-                <label><?php esc_html_e('Ícone', 'wp-admin-toolkit'); ?></label>
+                <label><?php esc_html_e('Ícone', 'unclutter-admin'); ?></label>
                 <div class="icon-picker-trigger" data-target="edit-item-icon">
                     <span class="dashicons dashicons-admin-generic"></span>
                     <span class="icon-name">dashicons-admin-generic</span>
@@ -225,8 +225,8 @@ $apply_to_roles = $menu_options['apply_to_roles'] ?? [];
             <input type="hidden" id="edit-item-slug">
         </div>
         <div class="modal-footer">
-            <button type="button" class="button modal-cancel"><?php esc_html_e('Cancelar', 'wp-admin-toolkit'); ?></button>
-            <button type="button" class="button button-primary" id="confirm-edit-item"><?php esc_html_e('Salvar', 'wp-admin-toolkit'); ?></button>
+            <button type="button" class="button modal-cancel"><?php esc_html_e('Cancelar', 'unclutter-admin'); ?></button>
+            <button type="button" class="button button-primary" id="confirm-edit-item"><?php esc_html_e('Salvar', 'unclutter-admin'); ?></button>
         </div>
     </div>
 </div>
@@ -235,12 +235,12 @@ $apply_to_roles = $menu_options['apply_to_roles'] ?? [];
 <div id="modal-icon-picker" class="menu-editor-modal" style="display:none;">
     <div class="modal-content modal-large">
         <div class="modal-header">
-            <h3><?php esc_html_e('Selecionar Ícone', 'wp-admin-toolkit'); ?></h3>
+            <h3><?php esc_html_e('Selecionar Ícone', 'unclutter-admin'); ?></h3>
             <button type="button" class="modal-close">&times;</button>
         </div>
         <div class="modal-body">
             <div class="icon-search">
-                <input type="text" id="icon-search-input" placeholder="<?php esc_attr_e('Buscar ícone...', 'wp-admin-toolkit'); ?>">
+                <input type="text" id="icon-search-input" placeholder="<?php esc_attr_e('Buscar ícone...', 'unclutter-admin'); ?>">
             </div>
             <div class="icon-grid" id="icon-grid">
                 <?php foreach (WPAT_Menu_Editor::get_dashicons() as $icon): ?>
@@ -257,11 +257,11 @@ $apply_to_roles = $menu_options['apply_to_roles'] ?? [];
 <div id="modal-hide-roles" class="menu-editor-modal" style="display:none;">
     <div class="modal-content">
         <div class="modal-header">
-            <h3><?php esc_html_e('Ocultar para Roles', 'wp-admin-toolkit'); ?></h3>
+            <h3><?php esc_html_e('Ocultar para Roles', 'unclutter-admin'); ?></h3>
             <button type="button" class="modal-close">&times;</button>
         </div>
         <div class="modal-body">
-            <p id="hide-roles-description"><?php esc_html_e('Selecione os tipos de usuário que NÃO verão este item:', 'wp-admin-toolkit'); ?></p>
+            <p id="hide-roles-description"><?php esc_html_e('Selecione os tipos de usuário que NÃO verão este item:', 'unclutter-admin'); ?></p>
             <div class="wpat-checkbox-grid" id="hide-roles-list">
                 <?php foreach ($roles as $role_key => $role_name): ?>
                 <label class="wpat-checkbox">
@@ -273,14 +273,14 @@ $apply_to_roles = $menu_options['apply_to_roles'] ?? [];
             </div>
             <!-- Regra (espelha o contrato do PHP, ver fillHideRolesModal/readHideRolesModal no admin.js):
                  todas marcadas = oculto pra todos, inclusive tipos de usuário criados depois. -->
-            <p class="description"><?php esc_html_e('Todos marcados = oculto para todos (inclusive tipos de usuário criados depois). Nenhum marcado = visível para todos.', 'wp-admin-toolkit'); ?></p>
+            <p class="description"><?php esc_html_e('Todos marcados = oculto para todos (inclusive tipos de usuário criados depois). Nenhum marcado = visível para todos.', 'unclutter-admin'); ?></p>
             <!-- Apenas um dos dois fica preenchido por vez: slug = item; group-id = grupo inteiro. -->
             <input type="hidden" id="hide-roles-item-slug">
             <input type="hidden" id="hide-roles-group-id">
         </div>
         <div class="modal-footer">
-            <button type="button" class="button modal-cancel"><?php esc_html_e('Cancelar', 'wp-admin-toolkit'); ?></button>
-            <button type="button" class="button button-primary" id="confirm-hide-roles"><?php esc_html_e('Aplicar', 'wp-admin-toolkit'); ?></button>
+            <button type="button" class="button modal-cancel"><?php esc_html_e('Cancelar', 'unclutter-admin'); ?></button>
+            <button type="button" class="button button-primary" id="confirm-hide-roles"><?php esc_html_e('Aplicar', 'unclutter-admin'); ?></button>
         </div>
     </div>
 </div>

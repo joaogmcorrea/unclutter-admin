@@ -320,7 +320,7 @@ class WPAT_Menu_Editor {
         if ($this->has_ungrouped_items) {
             $groups[] = [
                 'id' => self::UNGROUPED_GROUP_ID,
-                'label' => __('OUTROS', 'wp-admin-toolkit'),
+                'label' => __('OUTROS', 'unclutter-admin'),
                 'icon' => 'dashicons-menu',
                 'items' => [],
             ];
@@ -1037,7 +1037,7 @@ class WPAT_Menu_Editor {
      */
     private function deny_if_no_plugin_access() {
         if (!WPAT_Core::user_can_access_plugin()) {
-            wp_send_json_error(['message' => __('Sem acesso ao plugin.', 'wp-admin-toolkit')], 403);
+            wp_send_json_error(['message' => __('Sem acesso ao plugin.', 'unclutter-admin')], 403);
         }
     }
 
@@ -1045,7 +1045,7 @@ class WPAT_Menu_Editor {
         check_ajax_referer('wpat_nonce', 'nonce');
         
         if (!current_user_can('manage_options')) {
-            wp_send_json_error(['message' => __('Permissão negada', 'wp-admin-toolkit')]);
+            wp_send_json_error(['message' => __('Permissão negada', 'unclutter-admin')]);
         }
 
         $this->deny_if_no_plugin_access();
@@ -1053,7 +1053,7 @@ class WPAT_Menu_Editor {
         $original_menu = get_transient('wpat_original_menu');
         
         if (empty($original_menu)) {
-            wp_send_json_error(['message' => __('Menu não capturado. Recarregue a página.', 'wp-admin-toolkit')]);
+            wp_send_json_error(['message' => __('Menu não capturado. Recarregue a página.', 'unclutter-admin')]);
         }
         
         // IMPORTANTE: Recarregar estado do Smart Rename e opções do banco
@@ -1151,7 +1151,7 @@ class WPAT_Menu_Editor {
         check_ajax_referer('wpat_nonce', 'nonce');
         
         if (!current_user_can('manage_options')) {
-            wp_send_json_error(['message' => __('Permissão negada', 'wp-admin-toolkit')]);
+            wp_send_json_error(['message' => __('Permissão negada', 'unclutter-admin')]);
         }
 
         $this->deny_if_no_plugin_access();
@@ -1161,16 +1161,15 @@ class WPAT_Menu_Editor {
         $raw_data = isset($_POST['menu_data']) ? wp_unslash($_POST['menu_data']) : '';
 
         if (empty($raw_data)) {
-            wp_send_json_error(['message' => __('Dados não recebidos', 'wp-admin-toolkit')]);
+            wp_send_json_error(['message' => __('Dados não recebidos', 'unclutter-admin')]);
         }
         
+        // json_decode não sanitiza: cada campo usado abaixo passa pelo sanitize_*() próprio
+        // e o que não for reconhecido é descartado.
         $data = json_decode($raw_data, true);
-        
-        if (json_last_error() !== JSON_ERROR_NONE) {
-            wp_send_json_error([
-                'message' => __('Erro ao decodificar dados: ', 'wp-admin-toolkit') . json_last_error_msg(),
-                'debug' => substr($raw_data, 0, 200)
-            ]);
+
+        if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
+            wp_send_json_error(['message' => __('Erro ao decodificar dados.', 'unclutter-admin')]);
         }
 
         // Extrair e sanitizar dados
@@ -1234,7 +1233,7 @@ class WPAT_Menu_Editor {
         $saved = get_option($option_name);
         if ($saved && isset($saved['last_modified']) && $saved['last_modified'] === $options['last_modified']) {
             wp_send_json_success([
-                'message' => __('Menu salvo!', 'wp-admin-toolkit'),
+                'message' => __('Menu salvo!', 'unclutter-admin'),
                 'saved_to' => $option_name,
                 'groups_count' => count($groups),
                 'custom_items_count' => count($custom_items),
@@ -1243,7 +1242,7 @@ class WPAT_Menu_Editor {
             ]);
         } else {
             wp_send_json_error([
-                'message' => __('Falha ao verificar salvamento', 'wp-admin-toolkit'),
+                'message' => __('Falha ao verificar salvamento', 'unclutter-admin'),
                 'option_name' => $option_name,
             ]);
         }
@@ -1417,7 +1416,7 @@ class WPAT_Menu_Editor {
     public function ajax_reset_menu() {
         check_ajax_referer('wpat_nonce', 'nonce');
         if (!current_user_can('manage_options')) {
-            wp_send_json_error(['message' => __('Permissão negada', 'wp-admin-toolkit')]);
+            wp_send_json_error(['message' => __('Permissão negada', 'unclutter-admin')]);
         }
 
         $this->deny_if_no_plugin_access();
@@ -1430,7 +1429,7 @@ class WPAT_Menu_Editor {
         delete_option('wpat_menu_editor_smart');
         delete_transient('wpat_original_menu');
         
-        wp_send_json_success(['message' => __('Menu restaurado!', 'wp-admin-toolkit')]);
+        wp_send_json_success(['message' => __('Menu restaurado!', 'unclutter-admin')]);
     }
     
     /**
@@ -1446,7 +1445,7 @@ class WPAT_Menu_Editor {
         check_ajax_referer('wpat_nonce', 'nonce');
         
         if (!current_user_can('manage_options')) {
-            wp_send_json_error(['message' => __('Permissão negada', 'wp-admin-toolkit')]);
+            wp_send_json_error(['message' => __('Permissão negada', 'unclutter-admin')]);
         }
 
         $this->deny_if_no_plugin_access();
@@ -1458,8 +1457,8 @@ class WPAT_Menu_Editor {
 
         wp_send_json_success([
             'message' => $result['preserved']
-                ? __('Smart Renaming reativado com seus grupos.', 'wp-admin-toolkit')
-                : __('Smart Renaming aplicado!', 'wp-admin-toolkit'),
+                ? __('Smart Renaming reativado com seus grupos.', 'unclutter-admin')
+                : __('Smart Renaming aplicado!', 'unclutter-admin'),
             'preserved' => $result['preserved'],
             'groups' => $result['groups'],
         ]);
@@ -1474,7 +1473,7 @@ class WPAT_Menu_Editor {
         check_ajax_referer('wpat_nonce', 'nonce');
         
         if (!current_user_can('manage_options')) {
-            wp_send_json_error(['message' => __('Permissão negada', 'wp-admin-toolkit')]);
+            wp_send_json_error(['message' => __('Permissão negada', 'unclutter-admin')]);
         }
 
         $this->deny_if_no_plugin_access();
@@ -1492,7 +1491,7 @@ class WPAT_Menu_Editor {
         $this->is_smart_enabled = $enabled;
         
         wp_send_json_success([
-            'message' => $enabled ? __('Smart Rename ativado!', 'wp-admin-toolkit') : __('Smart Rename desativado!', 'wp-admin-toolkit'),
+            'message' => $enabled ? __('Smart Rename ativado!', 'unclutter-admin') : __('Smart Rename desativado!', 'unclutter-admin'),
             'is_smart_enabled' => $enabled,
         ]);
     }
@@ -1528,7 +1527,7 @@ class WPAT_Menu_Editor {
 
         $original_menu = get_transient('wpat_original_menu');
         if (empty($original_menu) || !is_array($original_menu)) {
-            return new WP_Error('wpat_menu_not_captured', __('Menu não capturado.', 'wp-admin-toolkit'));
+            return new WP_Error('wpat_menu_not_captured', __('Menu não capturado.', 'unclutter-admin'));
         }
 
         $options = $this->build_smart_rename_options($original_menu, $existing);

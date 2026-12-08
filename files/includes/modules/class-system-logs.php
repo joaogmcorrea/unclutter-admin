@@ -786,8 +786,7 @@ class WPAT_System_Logs {
         }
         // Respeita error_reporting(): pula o que foi silenciado com @ (no PHP 8 o @
         // não zera o nível, só tira os não-fatais — a máscara cobre os dois casos).
-        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.prevent_path_disclosure_error_reporting -- só LÊ a máscara atual para respeitar erros silenciados com @; não altera error_reporting.
-        // phpcs:ignore PluginCheck.CodeAnalysis.PHPErrorReporting.DirectErrorReportingCall -- só LÊ o nível atual (para respeitar o @); nada é alterado.
+        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.prevent_path_disclosure_error_reporting, PluginCheck.CodeAnalysis.PHPErrorReporting.DirectErrorReportingCall -- só LÊ a máscara atual para respeitar erros silenciados com @; não altera error_reporting.
         if (!$is_fatal && !(error_reporting() & $errno)) {
             return;
         }
@@ -1096,20 +1095,20 @@ class WPAT_System_Logs {
         // Rótulo calculado na exibição (o valor gravado é a chave): pode traduzir.
         // function_exists: função pública que o harness de teste chama sem WordPress.
         $fixed = [
-            'core'       => function_exists('__') ? __('WordPress (core)', 'wp-admin-toolkit') : 'WordPress (core)',
-            'snippet'    => function_exists('__') ? __('Snippet (WP Admin Toolkit)', 'wp-admin-toolkit') : 'Snippet (WP Admin Toolkit)',
+            'core'       => function_exists('__') ? __('WordPress (core)', 'unclutter-admin') : 'WordPress (core)',
+            'snippet'    => function_exists('__') ? __('Snippet (Unclutter Admin)', 'unclutter-admin') : 'Snippet (Unclutter Admin)',
             'wp-content' => 'wp-content',
-            'outro'      => function_exists('__') ? __('Outro', 'wp-admin-toolkit') : 'Outro',
+            'outro'      => function_exists('__') ? __('Outro', 'unclutter-admin') : 'Outro',
         ];
         if (isset($fixed[$component])) {
             return $fixed[$component];
         }
         $parts = explode(':', $component, 2);
         $kinds = [
-            'plugin'    => function_exists('__') ? __('Plugin', 'wp-admin-toolkit') : 'Plugin',
-            'mu-plugin' => function_exists('__') ? __('MU-plugin', 'wp-admin-toolkit') : 'MU-plugin',
-            'theme'     => function_exists('__') ? __('Tema', 'wp-admin-toolkit') : 'Tema',
-            'drop-in'   => function_exists('__') ? __('Drop-in', 'wp-admin-toolkit') : 'Drop-in',
+            'plugin'    => function_exists('__') ? __('Plugin', 'unclutter-admin') : 'Plugin',
+            'mu-plugin' => function_exists('__') ? __('MU-plugin', 'unclutter-admin') : 'MU-plugin',
+            'theme'     => function_exists('__') ? __('Tema', 'unclutter-admin') : 'Tema',
+            'drop-in'   => function_exists('__') ? __('Drop-in', 'unclutter-admin') : 'Drop-in',
         ];
         if (count($parts) === 2 && isset($kinds[$parts[0]])) {
             return $kinds[$parts[0]] . ': ' . $parts[1];
@@ -1122,8 +1121,8 @@ class WPAT_System_Logs {
         if (empty($_SERVER['REQUEST_URI'])) {
             return '';
         }
-        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- limpo por clean_text() no retorno; sanitize_text_field removeria os %xx do caminho.
-        $uri = (string) wp_unslash($_SERVER['REQUEST_URI']);
+        // esc_url_raw mantém os %xx do caminho (sanitize_text_field os removeria).
+        $uri = esc_url_raw(wp_unslash($_SERVER['REQUEST_URI']));
         $pos = strpos($uri, '?');
         if ($pos !== false) {
             $uri = substr($uri, 0, $pos);
@@ -1270,12 +1269,13 @@ class WPAT_System_Logs {
         $t     = self::table_name();
         $state = self::db_state_save();
         try {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabela própria de logs do plugin, sem API do WP; o nome da tabela vem de $wpdb->prefix + constante (o placeholder %i exige WP 6.2+).
+            // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabela própria de logs do plugin, sem API do WP; o nome da tabela vem de $wpdb->prefix + constante (o placeholder %i exige WP 6.2+).
             $row = $wpdb->get_row($wpdb->prepare(
                 "SELECT id, `count` FROM {$t} WHERE hash = %s AND type = 'activity' AND action = 'login_failed' AND created_at >= %s ORDER BY id DESC LIMIT 1",
                 $hash,
                 gmdate('Y-m-d H:i:s', time() - self::LOGIN_FAIL_WINDOW)
             ));
+            // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         } finally {
             self::db_state_restore($state);
         }
@@ -2148,7 +2148,7 @@ class WPAT_System_Logs {
                 }
                 // Só as chaves: valores do plugin podem ser grandes (menu inteiro) e
                 // não precisam ficar duplicados no log.
-                $message = sprintf('Configuração do WP Admin Toolkit alterada (%s): %s', $option, implode(', ', $keys));
+                $message = sprintf('Configuração do Unclutter Admin alterada (%s): %s', $option, implode(', ', $keys));
                 $context = ['option' => $option, 'changed_keys' => $keys];
             } else {
                 // Options escalares do plugin (wpat_smart_rename_enabled) são flags.
@@ -2157,7 +2157,7 @@ class WPAT_System_Logs {
                 if ($existed && $from === $to) {
                     return;
                 }
-                $message = sprintf('Configuração do WP Admin Toolkit alterada (%s): %s → %s', $option, $from, $to);
+                $message = sprintf('Configuração do Unclutter Admin alterada (%s): %s → %s', $option, $from, $to);
                 $context = ['option' => $option, 'from' => $from, 'to' => $to];
             }
             self::write('activity', 'wpat_settings_updated', $message, $context, 'notice', 'option', 0);
@@ -2397,7 +2397,7 @@ class WPAT_System_Logs {
     }
 
     public function enqueue_assets($hook) {
-        if ($hook !== 'toplevel_page_wp-admin-toolkit') {
+        if ($hook !== 'toplevel_page_unclutter-admin') {
             return;
         }
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- leitura da aba atual só para decidir se carrega os assets; não altera estado.
@@ -2413,104 +2413,104 @@ class WPAT_System_Logs {
 
     public static function get_type_labels() {
         return [
-            'activity' => __('Atividades', 'wp-admin-toolkit'),
-            'email'    => __('E-mails', 'wp-admin-toolkit'),
-            'error'    => __('Erros', 'wp-admin-toolkit'),
+            'activity' => __('Atividades', 'unclutter-admin'),
+            'email'    => __('E-mails', 'unclutter-admin'),
+            'error'    => __('Erros', 'unclutter-admin'),
         ];
     }
 
     public static function level_labels() {
         return [
-            'info'     => __('Info', 'wp-admin-toolkit'),
-            'notice'   => __('Aviso', 'wp-admin-toolkit'),
-            'warning'  => __('Alerta', 'wp-admin-toolkit'),
-            'error'    => __('Erro', 'wp-admin-toolkit'),
-            'critical' => __('Crítico', 'wp-admin-toolkit'),
+            'info'     => __('Info', 'unclutter-admin'),
+            'notice'   => __('Aviso', 'unclutter-admin'),
+            'warning'  => __('Alerta', 'unclutter-admin'),
+            'error'    => __('Erro', 'unclutter-admin'),
+            'critical' => __('Crítico', 'unclutter-admin'),
         ];
     }
 
     public static function action_labels() {
         return [
             'activity' => [
-                'login'                    => __('Login', 'wp-admin-toolkit'),
-                'logout'                   => __('Logout', 'wp-admin-toolkit'),
-                'login_failed'             => __('Falha de login', 'wp-admin-toolkit'),
-                'security_lockout'         => __('IP bloqueado (força bruta)', 'wp-admin-toolkit'),
-                'security_unlock'          => __('IP desbloqueado', 'wp-admin-toolkit'),
-                'security_integrity_issue' => __('Arquivo do núcleo alterado', 'wp-admin-toolkit'),
-                'security_integrity_error' => __('Falha na verificação de integridade', 'wp-admin-toolkit'),
-                'security_breached_password' => __('Senha vazada detectada', 'wp-admin-toolkit'),
-                'security_hibp_unavailable' => __('Serviço de senhas vazadas indisponível', 'wp-admin-toolkit'),
-                '2fa_enabled'              => __('2FA ativado', 'wp-admin-toolkit'),
-                '2fa_disabled'             => __('2FA desativado', 'wp-admin-toolkit'),
-                '2fa_reset_by_admin'       => __('2FA redefinido pelo admin', 'wp-admin-toolkit'),
-                '2fa_failed'               => __('Código 2FA incorreto', 'wp-admin-toolkit'),
-                '2fa_recovery_used'        => __('Código de recuperação usado', 'wp-admin-toolkit'),
-                '2fa_enrollment_forced'    => __('Cadastro de 2FA exigido', 'wp-admin-toolkit'),
-                '2fa_codes_regenerated'    => __('Códigos de recuperação gerados', 'wp-admin-toolkit'),
-                '2fa_devices_forgotten'    => __('Dispositivos lembrados esquecidos', 'wp-admin-toolkit'),
-                '2fa_xmlrpc_blocked'       => __('XML-RPC bloqueado (2FA)', 'wp-admin-toolkit'),
-                '2fa_error'                => __('Erro no 2FA', 'wp-admin-toolkit'),
-                'password_reset_requested' => __('Redefinição de senha solicitada', 'wp-admin-toolkit'),
-                'password_reset'           => __('Senha redefinida', 'wp-admin-toolkit'),
-                'post_created'             => __('Conteúdo criado', 'wp-admin-toolkit'),
-                'post_published'           => __('Publicado', 'wp-admin-toolkit'),
-                'post_scheduled'           => __('Agendado', 'wp-admin-toolkit'),
-                'post_private'             => __('Publicado como privado', 'wp-admin-toolkit'),
-                'post_pending'             => __('Enviado para revisão', 'wp-admin-toolkit'),
-                'post_unpublished'         => __('Despublicado', 'wp-admin-toolkit'),
-                'post_status_changed'      => __('Status alterado', 'wp-admin-toolkit'),
-                'post_updated'             => __('Conteúdo editado', 'wp-admin-toolkit'),
-                'post_trashed'             => __('Movido para a lixeira', 'wp-admin-toolkit'),
-                'post_untrashed'           => __('Restaurado da lixeira', 'wp-admin-toolkit'),
-                'post_deleted'             => __('Excluído permanentemente', 'wp-admin-toolkit'),
-                'snippet_activated'        => __('Snippet ativado', 'wp-admin-toolkit'),
-                'snippet_deactivated'      => __('Snippet desativado', 'wp-admin-toolkit'),
-                'snippet_error'            => __('Snippet desativado por erro', 'wp-admin-toolkit'),
-                'media_uploaded'           => __('Mídia enviada', 'wp-admin-toolkit'),
-                'media_edited'             => __('Mídia editada', 'wp-admin-toolkit'),
-                'media_deleted'            => __('Mídia excluída', 'wp-admin-toolkit'),
-                'user_created'             => __('Usuário criado', 'wp-admin-toolkit'),
-                'user_deleted'             => __('Usuário excluído', 'wp-admin-toolkit'),
-                'user_role_changed'        => __('Função alterada', 'wp-admin-toolkit'),
-                'user_updated'             => __('Perfil atualizado', 'wp-admin-toolkit'),
-                'plugin_activated'         => __('Plugin ativado', 'wp-admin-toolkit'),
-                'plugin_deactivated'       => __('Plugin desativado', 'wp-admin-toolkit'),
-                'plugin_installed'         => __('Plugin instalado', 'wp-admin-toolkit'),
-                'plugin_updated'           => __('Plugin atualizado', 'wp-admin-toolkit'),
-                'plugin_deleted'           => __('Plugin excluído', 'wp-admin-toolkit'),
-                'theme_switched'           => __('Tema alterado', 'wp-admin-toolkit'),
-                'theme_installed'          => __('Tema instalado', 'wp-admin-toolkit'),
-                'theme_updated'            => __('Tema atualizado', 'wp-admin-toolkit'),
-                'theme_deleted'            => __('Tema excluído', 'wp-admin-toolkit'),
-                'core_updated'             => __('WordPress atualizado', 'wp-admin-toolkit'),
-                'setting_updated'          => __('Configuração alterada', 'wp-admin-toolkit'),
-                'wpat_settings_updated'    => __('Configuração do WP Admin Toolkit', 'wp-admin-toolkit'),
-                'logs_cleared'             => __('Logs limpos', 'wp-admin-toolkit'),
+                'login'                    => __('Login', 'unclutter-admin'),
+                'logout'                   => __('Logout', 'unclutter-admin'),
+                'login_failed'             => __('Falha de login', 'unclutter-admin'),
+                'security_lockout'         => __('IP bloqueado (força bruta)', 'unclutter-admin'),
+                'security_unlock'          => __('IP desbloqueado', 'unclutter-admin'),
+                'security_integrity_issue' => __('Arquivo do núcleo alterado', 'unclutter-admin'),
+                'security_integrity_error' => __('Falha na verificação de integridade', 'unclutter-admin'),
+                'security_breached_password' => __('Senha vazada detectada', 'unclutter-admin'),
+                'security_hibp_unavailable' => __('Serviço de senhas vazadas indisponível', 'unclutter-admin'),
+                '2fa_enabled'              => __('2FA ativado', 'unclutter-admin'),
+                '2fa_disabled'             => __('2FA desativado', 'unclutter-admin'),
+                '2fa_reset_by_admin'       => __('2FA redefinido pelo admin', 'unclutter-admin'),
+                '2fa_failed'               => __('Código 2FA incorreto', 'unclutter-admin'),
+                '2fa_recovery_used'        => __('Código de recuperação usado', 'unclutter-admin'),
+                '2fa_enrollment_forced'    => __('Cadastro de 2FA exigido', 'unclutter-admin'),
+                '2fa_codes_regenerated'    => __('Códigos de recuperação gerados', 'unclutter-admin'),
+                '2fa_devices_forgotten'    => __('Dispositivos lembrados esquecidos', 'unclutter-admin'),
+                '2fa_xmlrpc_blocked'       => __('XML-RPC bloqueado (2FA)', 'unclutter-admin'),
+                '2fa_error'                => __('Erro no 2FA', 'unclutter-admin'),
+                'password_reset_requested' => __('Redefinição de senha solicitada', 'unclutter-admin'),
+                'password_reset'           => __('Senha redefinida', 'unclutter-admin'),
+                'post_created'             => __('Conteúdo criado', 'unclutter-admin'),
+                'post_published'           => __('Publicado', 'unclutter-admin'),
+                'post_scheduled'           => __('Agendado', 'unclutter-admin'),
+                'post_private'             => __('Publicado como privado', 'unclutter-admin'),
+                'post_pending'             => __('Enviado para revisão', 'unclutter-admin'),
+                'post_unpublished'         => __('Despublicado', 'unclutter-admin'),
+                'post_status_changed'      => __('Status alterado', 'unclutter-admin'),
+                'post_updated'             => __('Conteúdo editado', 'unclutter-admin'),
+                'post_trashed'             => __('Movido para a lixeira', 'unclutter-admin'),
+                'post_untrashed'           => __('Restaurado da lixeira', 'unclutter-admin'),
+                'post_deleted'             => __('Excluído permanentemente', 'unclutter-admin'),
+                'snippet_activated'        => __('Snippet ativado', 'unclutter-admin'),
+                'snippet_deactivated'      => __('Snippet desativado', 'unclutter-admin'),
+                'snippet_error'            => __('Snippet desativado por erro', 'unclutter-admin'),
+                'media_uploaded'           => __('Mídia enviada', 'unclutter-admin'),
+                'media_edited'             => __('Mídia editada', 'unclutter-admin'),
+                'media_deleted'            => __('Mídia excluída', 'unclutter-admin'),
+                'user_created'             => __('Usuário criado', 'unclutter-admin'),
+                'user_deleted'             => __('Usuário excluído', 'unclutter-admin'),
+                'user_role_changed'        => __('Função alterada', 'unclutter-admin'),
+                'user_updated'             => __('Perfil atualizado', 'unclutter-admin'),
+                'plugin_activated'         => __('Plugin ativado', 'unclutter-admin'),
+                'plugin_deactivated'       => __('Plugin desativado', 'unclutter-admin'),
+                'plugin_installed'         => __('Plugin instalado', 'unclutter-admin'),
+                'plugin_updated'           => __('Plugin atualizado', 'unclutter-admin'),
+                'plugin_deleted'           => __('Plugin excluído', 'unclutter-admin'),
+                'theme_switched'           => __('Tema alterado', 'unclutter-admin'),
+                'theme_installed'          => __('Tema instalado', 'unclutter-admin'),
+                'theme_updated'            => __('Tema atualizado', 'unclutter-admin'),
+                'theme_deleted'            => __('Tema excluído', 'unclutter-admin'),
+                'core_updated'             => __('WordPress atualizado', 'unclutter-admin'),
+                'setting_updated'          => __('Configuração alterada', 'unclutter-admin'),
+                'wpat_settings_updated'    => __('Configuração do Unclutter Admin', 'unclutter-admin'),
+                'logs_cleared'             => __('Logs limpos', 'unclutter-admin'),
             ],
             'email' => [
-                'email_pending'  => __('Pendente', 'wp-admin-toolkit'),
-                'email_sent'     => __('Enviado', 'wp-admin-toolkit'),
-                'email_failed'   => __('Falhou', 'wp-admin-toolkit'),
-                'email_external' => __('Enviado via outro plugin', 'wp-admin-toolkit'),
-                'email_blocked'  => __('Bloqueado por outro plugin', 'wp-admin-toolkit'),
+                'email_pending'  => __('Pendente', 'unclutter-admin'),
+                'email_sent'     => __('Enviado', 'unclutter-admin'),
+                'email_failed'   => __('Falhou', 'unclutter-admin'),
+                'email_external' => __('Enviado via outro plugin', 'unclutter-admin'),
+                'email_blocked'  => __('Bloqueado por outro plugin', 'unclutter-admin'),
             ],
             'error' => [
-                'E_ERROR'             => __('Erro fatal (E_ERROR)', 'wp-admin-toolkit'),
-                'E_PARSE'             => __('Erro de sintaxe (E_PARSE)', 'wp-admin-toolkit'),
-                'E_CORE_ERROR'        => __('Erro fatal do PHP (E_CORE_ERROR)', 'wp-admin-toolkit'),
-                'E_COMPILE_ERROR'     => __('Erro de compilação (E_COMPILE_ERROR)', 'wp-admin-toolkit'),
-                'E_USER_ERROR'        => __('Erro (E_USER_ERROR)', 'wp-admin-toolkit'),
-                'E_RECOVERABLE_ERROR' => __('Erro recuperável (E_RECOVERABLE_ERROR)', 'wp-admin-toolkit'),
-                'E_WARNING'           => __('Warning (E_WARNING)', 'wp-admin-toolkit'),
-                'E_CORE_WARNING'      => __('Warning (E_CORE_WARNING)', 'wp-admin-toolkit'),
-                'E_COMPILE_WARNING'   => __('Warning (E_COMPILE_WARNING)', 'wp-admin-toolkit'),
-                'E_USER_WARNING'      => __('Warning (E_USER_WARNING)', 'wp-admin-toolkit'),
-                'E_NOTICE'            => __('Notice (E_NOTICE)', 'wp-admin-toolkit'),
-                'E_USER_NOTICE'       => __('Notice (E_USER_NOTICE)', 'wp-admin-toolkit'),
-                'E_STRICT'            => __('Strict (E_STRICT)', 'wp-admin-toolkit'),
-                'E_DEPRECATED'        => __('Deprecated (E_DEPRECATED)', 'wp-admin-toolkit'),
-                'E_USER_DEPRECATED'   => __('Deprecated (E_USER_DEPRECATED)', 'wp-admin-toolkit'),
+                'E_ERROR'             => __('Erro fatal (E_ERROR)', 'unclutter-admin'),
+                'E_PARSE'             => __('Erro de sintaxe (E_PARSE)', 'unclutter-admin'),
+                'E_CORE_ERROR'        => __('Erro fatal do PHP (E_CORE_ERROR)', 'unclutter-admin'),
+                'E_COMPILE_ERROR'     => __('Erro de compilação (E_COMPILE_ERROR)', 'unclutter-admin'),
+                'E_USER_ERROR'        => __('Erro (E_USER_ERROR)', 'unclutter-admin'),
+                'E_RECOVERABLE_ERROR' => __('Erro recuperável (E_RECOVERABLE_ERROR)', 'unclutter-admin'),
+                'E_WARNING'           => __('Warning (E_WARNING)', 'unclutter-admin'),
+                'E_CORE_WARNING'      => __('Warning (E_CORE_WARNING)', 'unclutter-admin'),
+                'E_COMPILE_WARNING'   => __('Warning (E_COMPILE_WARNING)', 'unclutter-admin'),
+                'E_USER_WARNING'      => __('Warning (E_USER_WARNING)', 'unclutter-admin'),
+                'E_NOTICE'            => __('Notice (E_NOTICE)', 'unclutter-admin'),
+                'E_USER_NOTICE'       => __('Notice (E_USER_NOTICE)', 'unclutter-admin'),
+                'E_STRICT'            => __('Strict (E_STRICT)', 'unclutter-admin'),
+                'E_DEPRECATED'        => __('Deprecated (E_DEPRECATED)', 'unclutter-admin'),
+                'E_USER_DEPRECATED'   => __('Deprecated (E_USER_DEPRECATED)', 'unclutter-admin'),
             ],
         ];
     }
@@ -2529,77 +2529,77 @@ class WPAT_System_Logs {
             'levels'  => self::level_labels(),
             'actions' => self::action_labels(),
             'strings' => [
-                'colDate'        => __('Data', 'wp-admin-toolkit'),
-                'colUser'        => __('Usuário', 'wp-admin-toolkit'),
-                'colIp'          => __('IP', 'wp-admin-toolkit'),
-                'colAction'      => __('Ação', 'wp-admin-toolkit'),
-                'colObject'      => __('Objeto', 'wp-admin-toolkit'),
-                'colMessage'     => __('Mensagem', 'wp-admin-toolkit'),
-                'colTo'          => __('Destinatário', 'wp-admin-toolkit'),
-                'colSubject'     => __('Assunto', 'wp-admin-toolkit'),
-                'colStatus'      => __('Status', 'wp-admin-toolkit'),
-                'colLastSeen'    => __('Última ocorrência', 'wp-admin-toolkit'),
-                'colLevel'       => __('Nível', 'wp-admin-toolkit'),
-                'colFile'        => __('Arquivo:linha', 'wp-admin-toolkit'),
-                'colComponent'   => __('Componente', 'wp-admin-toolkit'),
-                'colCount'       => __('Contagem', 'wp-admin-toolkit'),
-                'view'           => __('Ver', 'wp-admin-toolkit'),
-                'system'         => __('Sistema', 'wp-admin-toolkit'),
-                'guest'          => __('Visitante', 'wp-admin-toolkit'),
-                'systemOrGuest'  => __('Sistema / visitante', 'wp-admin-toolkit'),
-                'loading'        => __('Carregando...', 'wp-admin-toolkit'),
-                'empty'          => __('Nenhum registro encontrado para os filtros atuais.', 'wp-admin-toolkit'),
-                'loadError'      => __('Erro ao carregar os registros.', 'wp-admin-toolkit'),
+                'colDate'        => __('Data', 'unclutter-admin'),
+                'colUser'        => __('Usuário', 'unclutter-admin'),
+                'colIp'          => __('IP', 'unclutter-admin'),
+                'colAction'      => __('Ação', 'unclutter-admin'),
+                'colObject'      => __('Objeto', 'unclutter-admin'),
+                'colMessage'     => __('Mensagem', 'unclutter-admin'),
+                'colTo'          => __('Destinatário', 'unclutter-admin'),
+                'colSubject'     => __('Assunto', 'unclutter-admin'),
+                'colStatus'      => __('Status', 'unclutter-admin'),
+                'colLastSeen'    => __('Última ocorrência', 'unclutter-admin'),
+                'colLevel'       => __('Nível', 'unclutter-admin'),
+                'colFile'        => __('Arquivo:linha', 'unclutter-admin'),
+                'colComponent'   => __('Componente', 'unclutter-admin'),
+                'colCount'       => __('Contagem', 'unclutter-admin'),
+                'view'           => __('Ver', 'unclutter-admin'),
+                'system'         => __('Sistema', 'unclutter-admin'),
+                'guest'          => __('Visitante', 'unclutter-admin'),
+                'systemOrGuest'  => __('Sistema / visitante', 'unclutter-admin'),
+                'loading'        => __('Carregando...', 'unclutter-admin'),
+                'empty'          => __('Nenhum registro encontrado para os filtros atuais.', 'unclutter-admin'),
+                'loadError'      => __('Erro ao carregar os registros.', 'unclutter-admin'),
                 /* translators: %s: quantidade de registros */
-                'records'        => __('%s registro(s)', 'wp-admin-toolkit'),
+                'records'        => __('%s registro(s)', 'unclutter-admin'),
                 /* translators: 1: página atual, 2: total de páginas */
-                'pageOf'         => __('Página %1$s de %2$s', 'wp-admin-toolkit'),
-                'first'          => __('Primeira página', 'wp-admin-toolkit'),
-                'prev'           => __('Página anterior', 'wp-admin-toolkit'),
-                'next'           => __('Próxima página', 'wp-admin-toolkit'),
-                'last'           => __('Última página', 'wp-admin-toolkit'),
+                'pageOf'         => __('Página %1$s de %2$s', 'unclutter-admin'),
+                'first'          => __('Primeira página', 'unclutter-admin'),
+                'prev'           => __('Página anterior', 'unclutter-admin'),
+                'next'           => __('Próxima página', 'unclutter-admin'),
+                'last'           => __('Última página', 'unclutter-admin'),
                 /* translators: %s: nome do tipo de log (ex.: Atividades, E-mails, Erros) */
-                'confirmClear'   => __('Apagar TODOS os registros de "%s"? Esta ação não pode ser desfeita.', 'wp-admin-toolkit'),
-                'cleared'        => __('Registros apagados.', 'wp-admin-toolkit'),
-                'exportStarted'  => __('Exportação iniciada — o download começa em instantes.', 'wp-admin-toolkit'),
-                'exportEmpty'    => __('Nada para exportar com os filtros atuais.', 'wp-admin-toolkit'),
-                'saving'         => __('Salvando...', 'wp-admin-toolkit'),
-                'saved'          => __('Salvo!', 'wp-admin-toolkit'),
-                'saveError'      => __('Erro ao salvar', 'wp-admin-toolkit'),
-                'error'          => __('Erro', 'wp-admin-toolkit'),
-                'close'          => __('Fechar', 'wp-admin-toolkit'),
-                'details'        => __('Detalhes do registro', 'wp-admin-toolkit'),
-                'fieldDate'      => __('Data', 'wp-admin-toolkit'),
-                'fieldFirstSeen' => __('Primeira ocorrência', 'wp-admin-toolkit'),
-                'fieldLastSeen'  => __('Última ocorrência', 'wp-admin-toolkit'),
-                'fieldCount'     => __('Ocorrências', 'wp-admin-toolkit'),
-                'fieldUser'      => __('Usuário', 'wp-admin-toolkit'),
-                'fieldIp'        => __('IP', 'wp-admin-toolkit'),
-                'fieldLevel'     => __('Nível', 'wp-admin-toolkit'),
-                'fieldAction'    => __('Ação', 'wp-admin-toolkit'),
-                'fieldObject'    => __('Objeto', 'wp-admin-toolkit'),
-                'fieldMessage'   => __('Mensagem', 'wp-admin-toolkit'),
-                'fieldFile'      => __('Arquivo', 'wp-admin-toolkit'),
-                'fieldComponent' => __('Componente', 'wp-admin-toolkit'),
-                'fieldUrl'       => __('URL', 'wp-admin-toolkit'),
-                'fieldContext'   => __('Contexto', 'wp-admin-toolkit'),
-                'fieldFrom'      => __('Remetente', 'wp-admin-toolkit'),
-                'fieldTo'        => __('Para', 'wp-admin-toolkit'),
-                'fieldSubject'   => __('Assunto', 'wp-admin-toolkit'),
-                'fieldStatus'    => __('Status', 'wp-admin-toolkit'),
-                'fieldError'     => __('Erro', 'wp-admin-toolkit'),
-                'fieldHeaders'   => __('Cabeçalhos', 'wp-admin-toolkit'),
-                'fieldAttach'    => __('Anexos', 'wp-admin-toolkit'),
-                'fieldBody'      => __('Corpo', 'wp-admin-toolkit'),
-                'bodyNotStored'  => __('O corpo deste e-mail não foi guardado (opção desligada no momento do envio).', 'wp-admin-toolkit'),
-                'bodyTruncated'  => __('Corpo truncado: só os primeiros 100 KB foram guardados.', 'wp-admin-toolkit'),
-                'remoteBlocked'  => __('Imagens e recursos externos estão bloqueados nesta visualização.', 'wp-admin-toolkit'),
-                'remoteShow'     => __('Carregar imagens externas', 'wp-admin-toolkit'),
+                'confirmClear'   => __('Apagar TODOS os registros de "%s"? Esta ação não pode ser desfeita.', 'unclutter-admin'),
+                'cleared'        => __('Registros apagados.', 'unclutter-admin'),
+                'exportStarted'  => __('Exportação iniciada — o download começa em instantes.', 'unclutter-admin'),
+                'exportEmpty'    => __('Nada para exportar com os filtros atuais.', 'unclutter-admin'),
+                'saving'         => __('Salvando...', 'unclutter-admin'),
+                'saved'          => __('Salvo!', 'unclutter-admin'),
+                'saveError'      => __('Erro ao salvar', 'unclutter-admin'),
+                'error'          => __('Erro', 'unclutter-admin'),
+                'close'          => __('Fechar', 'unclutter-admin'),
+                'details'        => __('Detalhes do registro', 'unclutter-admin'),
+                'fieldDate'      => __('Data', 'unclutter-admin'),
+                'fieldFirstSeen' => __('Primeira ocorrência', 'unclutter-admin'),
+                'fieldLastSeen'  => __('Última ocorrência', 'unclutter-admin'),
+                'fieldCount'     => __('Ocorrências', 'unclutter-admin'),
+                'fieldUser'      => __('Usuário', 'unclutter-admin'),
+                'fieldIp'        => __('IP', 'unclutter-admin'),
+                'fieldLevel'     => __('Nível', 'unclutter-admin'),
+                'fieldAction'    => __('Ação', 'unclutter-admin'),
+                'fieldObject'    => __('Objeto', 'unclutter-admin'),
+                'fieldMessage'   => __('Mensagem', 'unclutter-admin'),
+                'fieldFile'      => __('Arquivo', 'unclutter-admin'),
+                'fieldComponent' => __('Componente', 'unclutter-admin'),
+                'fieldUrl'       => __('URL', 'unclutter-admin'),
+                'fieldContext'   => __('Contexto', 'unclutter-admin'),
+                'fieldFrom'      => __('Remetente', 'unclutter-admin'),
+                'fieldTo'        => __('Para', 'unclutter-admin'),
+                'fieldSubject'   => __('Assunto', 'unclutter-admin'),
+                'fieldStatus'    => __('Status', 'unclutter-admin'),
+                'fieldError'     => __('Erro', 'unclutter-admin'),
+                'fieldHeaders'   => __('Cabeçalhos', 'unclutter-admin'),
+                'fieldAttach'    => __('Anexos', 'unclutter-admin'),
+                'fieldBody'      => __('Corpo', 'unclutter-admin'),
+                'bodyNotStored'  => __('O corpo deste e-mail não foi guardado (opção desligada no momento do envio).', 'unclutter-admin'),
+                'bodyTruncated'  => __('Corpo truncado: só os primeiros 100 KB foram guardados.', 'unclutter-admin'),
+                'remoteBlocked'  => __('Imagens e recursos externos estão bloqueados nesta visualização.', 'unclutter-admin'),
+                'remoteShow'     => __('Carregar imagens externas', 'unclutter-admin'),
                 /* translators: 1: quantidade de atividades, 2: quantidade de e-mails, 3: quantidade de erros, 4: total de ocorrências dos erros */
-                'statsLine'      => __('Atividades: %1$s · E-mails: %2$s · Erros: %3$s (%4$s ocorrências)', 'wp-admin-toolkit'),
+                'statsLine'      => __('Atividades: %1$s · E-mails: %2$s · Erros: %3$s (%4$s ocorrências)', 'unclutter-admin'),
                 /* translators: %s: data do registro mais antigo */
-                'statsOldest'    => __('Registro mais antigo: %s', 'wp-admin-toolkit'),
-                'statsEmpty'     => __('Nenhum registro ainda.', 'wp-admin-toolkit'),
+                'statsOldest'    => __('Registro mais antigo: %s', 'unclutter-admin'),
+                'statsEmpty'     => __('Nenhum registro ainda.', 'unclutter-admin'),
             ],
         ];
     }
@@ -2624,11 +2624,11 @@ class WPAT_System_Logs {
     private function verify_ajax($json = true) {
         $fail = '';
         if (!check_ajax_referer(self::NONCE_ACTION, 'nonce', false)) {
-            $fail = __('Nonce inválido.', 'wp-admin-toolkit');
+            $fail = __('Nonce inválido.', 'unclutter-admin');
         } elseif (!current_user_can('manage_options')) {
-            $fail = __('Sem permissão.', 'wp-admin-toolkit');
+            $fail = __('Sem permissão.', 'unclutter-admin');
         } elseif (!self::user_can_access_plugin()) {
-            $fail = __('Sem acesso ao plugin.', 'wp-admin-toolkit');
+            $fail = __('Sem acesso ao plugin.', 'unclutter-admin');
         }
         if ($fail === '') {
             return;
@@ -2782,20 +2782,20 @@ class WPAT_System_Logs {
         if ((int) $row->user_id > 0) {
             return (string) $row->user_login;
         }
-        return ($ctx['_actor'] ?? '') === 'system' ? __('Sistema', 'wp-admin-toolkit') : __('Visitante', 'wp-admin-toolkit');
+        return ($ctx['_actor'] ?? '') === 'system' ? __('Sistema', 'unclutter-admin') : __('Visitante', 'unclutter-admin');
     }
 
     private static function object_type_label($object_type) {
         $fixed = [
-            'user'       => __('Usuário', 'wp-admin-toolkit'),
-            'plugin'     => __('Plugin', 'wp-admin-toolkit'),
-            'theme'      => __('Tema', 'wp-admin-toolkit'),
-            'core'       => __('WordPress', 'wp-admin-toolkit'),
-            'option'     => __('Configuração', 'wp-admin-toolkit'),
-            'email'      => __('E-mail', 'wp-admin-toolkit'),
-            'php'        => __('PHP', 'wp-admin-toolkit'),
-            'logs'       => __('Logs', 'wp-admin-toolkit'),
-            'attachment' => __('Mídia', 'wp-admin-toolkit'),
+            'user'       => __('Usuário', 'unclutter-admin'),
+            'plugin'     => __('Plugin', 'unclutter-admin'),
+            'theme'      => __('Tema', 'unclutter-admin'),
+            'core'       => __('WordPress', 'unclutter-admin'),
+            'option'     => __('Configuração', 'unclutter-admin'),
+            'email'      => __('E-mail', 'unclutter-admin'),
+            'php'        => __('PHP', 'unclutter-admin'),
+            'logs'       => __('Logs', 'unclutter-admin'),
+            'attachment' => __('Mídia', 'unclutter-admin'),
         ];
         if (isset($fixed[$object_type])) {
             return $fixed[$object_type];
@@ -2968,10 +2968,10 @@ class WPAT_System_Logs {
         $src  = wp_unslash($_POST);
         $type = self::request_type($src);
         if ($type === '') {
-            wp_send_json_error(['message' => __('Tipo de log inválido.', 'wp-admin-toolkit')], 400);
+            wp_send_json_error(['message' => __('Tipo de log inválido.', 'unclutter-admin')], 400);
         }
         if (!self::table_ready()) {
-            wp_send_json_error(['message' => __('A tabela de logs não existe. Recarregue a página para tentar criá-la.', 'wp-admin-toolkit')], 500);
+            wp_send_json_error(['message' => __('A tabela de logs não existe. Recarregue a página para tentar criá-la.', 'unclutter-admin')], 500);
         }
 
         $response = null;
@@ -3031,7 +3031,7 @@ class WPAT_System_Logs {
                 foreach ((array) $users as $u) {
                     $user_opts[] = [
                         'id'    => (int) $u->user_id,
-                        'label' => (int) $u->user_id > 0 ? (string) $u->user_login : __('Sistema / visitante', 'wp-admin-toolkit'),
+                        'label' => (int) $u->user_id > 0 ? (string) $u->user_login : __('Sistema / visitante', 'unclutter-admin'),
                     ];
                 }
                 $action_opts = [];
@@ -3046,7 +3046,7 @@ class WPAT_System_Logs {
         }
 
         if ($response === null) {
-            wp_send_json_error(['message' => __('Erro ao consultar os logs.', 'wp-admin-toolkit')], 500);
+            wp_send_json_error(['message' => __('Erro ao consultar os logs.', 'unclutter-admin')], 500);
         }
         wp_send_json_success($response);
     }
@@ -3096,7 +3096,7 @@ class WPAT_System_Logs {
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verificado em verify_ajax() na linha anterior.
         $id = isset($_POST['id']) ? absint($_POST['id']) : 0;
         if (!$id || !self::table_ready()) {
-            wp_send_json_error(['message' => __('Registro não encontrado.', 'wp-admin-toolkit')], 404);
+            wp_send_json_error(['message' => __('Registro não encontrado.', 'unclutter-admin')], 404);
         }
         global $wpdb;
         $suppress = $wpdb->suppress_errors(true);
@@ -3105,7 +3105,7 @@ class WPAT_System_Logs {
         // phpcs:enable
         $wpdb->suppress_errors($suppress);
         if (!$row) {
-            wp_send_json_error(['message' => __('Registro não encontrado.', 'wp-admin-toolkit')], 404);
+            wp_send_json_error(['message' => __('Registro não encontrado.', 'unclutter-admin')], 404);
         }
         $entry = null;
         try {
@@ -3114,7 +3114,7 @@ class WPAT_System_Logs {
             $entry = null;
         }
         if ($entry === null) {
-            wp_send_json_error(['message' => __('Erro ao ler o registro.', 'wp-admin-toolkit')], 500);
+            wp_send_json_error(['message' => __('Erro ao ler o registro.', 'unclutter-admin')], 500);
         }
         wp_send_json_success(['entry' => $entry]);
     }
@@ -3137,43 +3137,43 @@ class WPAT_System_Logs {
     private static function csv_columns($type) {
         if ($type === 'email') {
             return [
-                __('Data', 'wp-admin-toolkit'),
-                __('Status', 'wp-admin-toolkit'),
-                __('Destinatário', 'wp-admin-toolkit'),
-                __('Assunto', 'wp-admin-toolkit'),
-                __('Remetente', 'wp-admin-toolkit'),
-                __('Erro', 'wp-admin-toolkit'),
-                __('Cabeçalhos', 'wp-admin-toolkit'),
-                __('Anexos', 'wp-admin-toolkit'),
-                __('Usuário', 'wp-admin-toolkit'),
-                __('IP', 'wp-admin-toolkit'),
+                __('Data', 'unclutter-admin'),
+                __('Status', 'unclutter-admin'),
+                __('Destinatário', 'unclutter-admin'),
+                __('Assunto', 'unclutter-admin'),
+                __('Remetente', 'unclutter-admin'),
+                __('Erro', 'unclutter-admin'),
+                __('Cabeçalhos', 'unclutter-admin'),
+                __('Anexos', 'unclutter-admin'),
+                __('Usuário', 'unclutter-admin'),
+                __('IP', 'unclutter-admin'),
             ];
         }
         if ($type === 'error') {
             return [
-                __('Última ocorrência', 'wp-admin-toolkit'),
-                __('Primeira ocorrência', 'wp-admin-toolkit'),
-                __('Nível', 'wp-admin-toolkit'),
-                __('Tipo', 'wp-admin-toolkit'),
-                __('Mensagem', 'wp-admin-toolkit'),
-                __('Arquivo', 'wp-admin-toolkit'),
-                __('Linha', 'wp-admin-toolkit'),
-                __('Componente', 'wp-admin-toolkit'),
-                __('Contagem', 'wp-admin-toolkit'),
-                __('URL', 'wp-admin-toolkit'),
+                __('Última ocorrência', 'unclutter-admin'),
+                __('Primeira ocorrência', 'unclutter-admin'),
+                __('Nível', 'unclutter-admin'),
+                __('Tipo', 'unclutter-admin'),
+                __('Mensagem', 'unclutter-admin'),
+                __('Arquivo', 'unclutter-admin'),
+                __('Linha', 'unclutter-admin'),
+                __('Componente', 'unclutter-admin'),
+                __('Contagem', 'unclutter-admin'),
+                __('URL', 'unclutter-admin'),
             ];
         }
         return [
-            __('Data', 'wp-admin-toolkit'),
-            __('Usuário', 'wp-admin-toolkit'),
-            __('Função', 'wp-admin-toolkit'),
-            __('IP', 'wp-admin-toolkit'),
-            __('Ação', 'wp-admin-toolkit'),
-            __('Nível', 'wp-admin-toolkit'),
-            __('Objeto', 'wp-admin-toolkit'),
-            __('ID do objeto', 'wp-admin-toolkit'),
-            __('Mensagem', 'wp-admin-toolkit'),
-            __('Contexto', 'wp-admin-toolkit'),
+            __('Data', 'unclutter-admin'),
+            __('Usuário', 'unclutter-admin'),
+            __('Função', 'unclutter-admin'),
+            __('IP', 'unclutter-admin'),
+            __('Ação', 'unclutter-admin'),
+            __('Nível', 'unclutter-admin'),
+            __('Objeto', 'unclutter-admin'),
+            __('ID do objeto', 'unclutter-admin'),
+            __('Mensagem', 'unclutter-admin'),
+            __('Contexto', 'unclutter-admin'),
         ];
     }
 
@@ -3240,9 +3240,9 @@ class WPAT_System_Logs {
         $type = self::request_type($src);
         if ($type === '' || !self::table_ready()) {
             if ($check) {
-                wp_send_json_error(['message' => __('Nada para exportar.', 'wp-admin-toolkit')], 400);
+                wp_send_json_error(['message' => __('Nada para exportar.', 'unclutter-admin')], 400);
             }
-            wp_die(esc_html__('Nada para exportar.', 'wp-admin-toolkit'), '', ['response' => 400]);
+            wp_die(esc_html__('Nada para exportar.', 'unclutter-admin'), '', ['response' => 400]);
         }
         global $wpdb;
         $t = self::table_name();
@@ -3313,10 +3313,10 @@ class WPAT_System_Logs {
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verificado em verify_ajax() na linha anterior; request_type() aceita só tipos da whitelist.
         $type = self::request_type(wp_unslash($_POST));
         if ($type === '') {
-            wp_send_json_error(['message' => __('Tipo de log inválido.', 'wp-admin-toolkit')], 400);
+            wp_send_json_error(['message' => __('Tipo de log inválido.', 'unclutter-admin')], 400);
         }
         if (!self::table_ready()) {
-            wp_send_json_error(['message' => __('A tabela de logs não existe.', 'wp-admin-toolkit')], 500);
+            wp_send_json_error(['message' => __('A tabela de logs não existe.', 'unclutter-admin')], 500);
         }
         global $wpdb;
         $suppress = $wpdb->suppress_errors(true);
@@ -3325,7 +3325,7 @@ class WPAT_System_Logs {
         // phpcs:enable
         $wpdb->suppress_errors($suppress);
         if ($deleted === false) {
-            wp_send_json_error(['message' => __('Falha ao apagar os registros.', 'wp-admin-toolkit')], 500);
+            wp_send_json_error(['message' => __('Falha ao apagar os registros.', 'unclutter-admin')], 500);
         }
         // Trilha de auditoria: apagar logs é exatamente o que alguém faria para
         // esconder rastros. Gravado DEPOIS do DELETE para sobreviver quando o tipo
@@ -3348,7 +3348,7 @@ class WPAT_System_Logs {
         wp_send_json_success([
             'settings' => $settings,
             'stats'    => self::get_stats(),
-            'message'  => __('Configurações salvas!', 'wp-admin-toolkit'),
+            'message'  => __('Configurações salvas!', 'unclutter-admin'),
         ]);
     }
 }

@@ -1,5 +1,5 @@
 /**
- * WP Admin Toolkit — aba Imagens
+ * Unclutter Admin — aba Imagens
  *
  * - Auto-save dos campos que o admin.js não escuta (range/number/textarea/select),
  *   via um checkbox-ponte sem name (#wpat-images-save-bridge): disparar "change"

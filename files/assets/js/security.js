@@ -1,5 +1,5 @@
 /**
- * WP Admin Toolkit — Segurança (aba "Segurança" da settings page)
+ * Unclutter Admin — Segurança (aba "Segurança" da settings page)
  *
  * Auto-save das configurações (endpoint próprio wpat_security_save_settings), lista
  * de IPs bloqueados (desbloquear / limpar), verificação de integridade sob demanda e

@@ -1,5 +1,5 @@
 /**
- * WP Admin Toolkit — gerador de QR Code (ISO/IEC 18004), sem dependências.
+ * Unclutter Admin — gerador de QR Code (ISO/IEC 18004), sem dependências.
  *
  * Escopo deliberadamente pequeno: só o que o 2FA precisa para desenhar uma URI
  * otpauth:// — modo byte (UTF-8), nível de correção M, versões 1 a 10 (até 213

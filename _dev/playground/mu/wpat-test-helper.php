@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: WPAT Test Helper (somente local)
- * Description: Andaime de teste do WP Admin Toolkit no WordPress Playground local. NÃO faz parte do plugin.
+ * Description: Andaime de teste do Unclutter Admin no WordPress Playground local. NÃO faz parte do plugin.
  *
  * Responde apenas no host do Playground (127.0.0.1:9400 / localhost:9400).
  * - /?wpat_test_as=<login>&to=<url>  troca de usuário sem senha

@@ -31,8 +31,59 @@ class WPAT_Core {
     }
     
     private function __construct() {
+        // Antes dos módulos: o Menu Editor lê as options no construtor.
+        self::maybe_migrate_old_slug();
         $this->load_modules();
         $this->init_hooks();
+    }
+
+    /** Marca que as options já usam o slug novo (unclutter-admin). */
+    const SLUG_MIGRATED_OPTION = 'wpat_slug_migrated';
+
+    /**
+     * Uma vez por site: o plugin se chamava "WP Admin Toolkit" e a página dele era
+     * admin.php?page=wp-admin-toolkit. O Menu Editor guarda o slug da página (ordem,
+     * grupos, renomes, ícones, itens ocultos, submenus "pai::filho"); troca o slug
+     * antigo pelo novo para os ajustes do próprio item continuarem valendo.
+     */
+    private static function maybe_migrate_old_slug() {
+        if (get_option(self::SLUG_MIGRATED_OPTION)) {
+            return;
+        }
+        foreach (['wpat_menu_editor', 'wpat_menu_editor_smart'] as $option) {
+            $value = get_option($option, null);
+            if (is_array($value)) {
+                $migrated = self::replace_old_slug($value);
+                if ($migrated !== $value) {
+                    update_option($option, $migrated);
+                }
+            }
+        }
+        update_option(self::SLUG_MIGRATED_OPTION, 1, true);
+    }
+
+    /** Troca o token "wp-admin-toolkit" (inteiro, não parte de outro slug) em chaves e valores. */
+    private static function replace_old_slug($value) {
+        if (is_string($value)) {
+            return preg_replace('/(?<![\w-])wp-admin-toolkit(?![\w-])/', 'unclutter-admin', $value);
+        }
+        if (!is_array($value)) {
+            return $value;
+        }
+        $out = [];
+        foreach ($value as $key => $item) {
+            $out[is_string($key) ? self::replace_old_slug($key) : $key] = self::replace_old_slug($item);
+        }
+        return $out;
+    }
+
+    /** Link antigo (admin.php?page=wp-admin-toolkit, de e-mails e favoritos) → página nova. Roda no fim do admin_menu: logo depois o core recusa a página desconhecida (antes do admin_init). */
+    public function redirect_old_page() {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- só lê o slug da página para redirecionar; nada é alterado.
+        if (isset($_GET['page']) && sanitize_key(wp_unslash($_GET['page'])) === 'wp-admin-toolkit') {
+            wp_safe_redirect(add_query_arg('page', 'unclutter-admin'));
+            exit;
+        }
     }
     
     private function load_modules() {
@@ -66,6 +117,7 @@ class WPAT_Core {
 
     private function init_hooks() {
         add_action('admin_menu', [$this, 'add_admin_menu']);
+        add_action('admin_menu', [$this, 'redirect_old_page'], PHP_INT_MAX);
         add_action('admin_enqueue_scripts', [$this, 'enqueue_admin_assets']);
         add_action('admin_enqueue_scripts', [$this, 'enqueue_menu_groups_assets'], 99);
         add_action('wp_ajax_wpat_save_settings', [$this, 'ajax_save_settings']);
@@ -137,10 +189,10 @@ class WPAT_Core {
         }
 
         add_menu_page(
-            __('WP Admin Toolkit', 'wp-admin-toolkit'),
-            __('WP Admin Toolkit', 'wp-admin-toolkit'),
+            __('Unclutter Admin', 'unclutter-admin'),
+            __('Unclutter Admin', 'unclutter-admin'),
             'manage_options',
-            'wp-admin-toolkit',
+            'unclutter-admin',
             [$this, 'render_admin_page'],
             'dashicons-admin-tools',
             80
@@ -190,7 +242,7 @@ class WPAT_Core {
     }
     
     public function enqueue_admin_assets($hook) {
-        $is_settings_page = ($hook === 'toplevel_page_wp-admin-toolkit');
+        $is_settings_page = ($hook === 'toplevel_page_unclutter-admin');
         $is_snippet_edit  = self::has_snippets() && $this->is_snippet_edit_screen($hook);
 
         if (!$is_settings_page && !$is_snippet_edit) {
@@ -243,20 +295,20 @@ class WPAT_Core {
                 'nonce' => wp_create_nonce('wpat_nonce'),
                 'isSmartRenameEnabled' => (bool) $is_smart_enabled,
                 'strings' => [
-                    'saving' => __('Salvando...', 'wp-admin-toolkit'),
-                    'saved' => __('Salvo!', 'wp-admin-toolkit'),
-                    'error' => __('Erro ao salvar', 'wp-admin-toolkit'),
-                    'selectImage' => __('Selecionar Logo (PNG ou JPG)', 'wp-admin-toolkit'),
-                    'useImage' => __('Usar esta imagem', 'wp-admin-toolkit'),
-                    'confirmDelete' => __('Tem certeza?', 'wp-admin-toolkit'),
-                    'saveButton' => __('Salvar Alterações', 'wp-admin-toolkit'),
-                    'invalidFormat' => __('Por favor, selecione apenas arquivos PNG ou JPG.', 'wp-admin-toolkit'),
-                    'noItems' => __('Nenhum item encontrado.', 'wp-admin-toolkit'),
-                    'noItemsFound' => __('Nenhum item encontrado. Navegue pelo admin para capturar os itens.', 'wp-admin-toolkit'),
-                    'loadError' => __('Erro ao carregar itens.', 'wp-admin-toolkit'),
-                    'activated' => __('Ativado!', 'wp-admin-toolkit'),
-                    'deactivated' => __('Desativado!', 'wp-admin-toolkit'),
-                    'save' => __('Salvar', 'wp-admin-toolkit'),
+                    'saving' => __('Salvando...', 'unclutter-admin'),
+                    'saved' => __('Salvo!', 'unclutter-admin'),
+                    'error' => __('Erro ao salvar', 'unclutter-admin'),
+                    'selectImage' => __('Selecionar Logo (PNG ou JPG)', 'unclutter-admin'),
+                    'useImage' => __('Usar esta imagem', 'unclutter-admin'),
+                    'confirmDelete' => __('Tem certeza?', 'unclutter-admin'),
+                    'saveButton' => __('Salvar Alterações', 'unclutter-admin'),
+                    'invalidFormat' => __('Por favor, selecione apenas arquivos PNG ou JPG.', 'unclutter-admin'),
+                    'noItems' => __('Nenhum item encontrado.', 'unclutter-admin'),
+                    'noItemsFound' => __('Nenhum item encontrado. Navegue pelo admin para capturar os itens.', 'unclutter-admin'),
+                    'loadError' => __('Erro ao carregar itens.', 'unclutter-admin'),
+                    'activated' => __('Ativado!', 'unclutter-admin'),
+                    'deactivated' => __('Desativado!', 'unclutter-admin'),
+                    'save' => __('Salvar', 'unclutter-admin'),
                 ],
             ]);
 
@@ -366,7 +418,7 @@ class WPAT_Core {
         // Defense-in-depth: se a restrição estiver configurada e o user não tem acesso,
         // bloqueia mesmo via URL direta (add_menu_page já evita o link aparecer no menu).
         if (!$this->current_user_can_access_plugin()) {
-            wp_die(esc_html__('Você não tem permissão para acessar esta página.', 'wp-admin-toolkit'), 403);
+            wp_die(esc_html__('Você não tem permissão para acessar esta página.', 'unclutter-admin'), 403);
         }
 
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- leitura da aba a exibir (navegação); não altera estado.
@@ -374,31 +426,31 @@ class WPAT_Core {
         
         $tabs = [
             'admin-panel' => [
-                'title' => __('Admin Panel', 'wp-admin-toolkit'),
+                'title' => __('Admin Panel', 'unclutter-admin'),
                 'icon' => 'dashicons-admin-appearance',
             ],
             'menu-editor' => [
-                'title' => __('Menu Editor', 'wp-admin-toolkit'),
+                'title' => __('Menu Editor', 'unclutter-admin'),
                 'icon' => 'dashicons-menu',
             ],
             'utilities' => [
-                'title' => __('Utilities', 'wp-admin-toolkit'),
+                'title' => __('Utilities', 'unclutter-admin'),
                 'icon' => 'dashicons-admin-tools',
             ],
             'security' => [
-                'title' => __('Segurança', 'wp-admin-toolkit'),
+                'title' => __('Segurança', 'unclutter-admin'),
                 'icon' => 'dashicons-shield',
             ],
             'images' => [
-                'title' => __('Imagens', 'wp-admin-toolkit'),
+                'title' => __('Imagens', 'unclutter-admin'),
                 'icon' => 'dashicons-format-image',
             ],
             'snippets' => [
-                'title' => __('Snippets', 'wp-admin-toolkit'),
+                'title' => __('Snippets', 'unclutter-admin'),
                 'icon' => 'dashicons-editor-code',
             ],
             'logs' => [
-                'title' => __('Logs', 'wp-admin-toolkit'),
+                'title' => __('Logs', 'unclutter-admin'),
                 'icon' => 'dashicons-list-view',
             ],
         ];
@@ -433,14 +485,14 @@ class WPAT_Core {
         check_ajax_referer('wpat_nonce', 'nonce');
 
         if (!current_user_can('manage_options')) {
-            wp_send_json_error(['message' => __('Permissão negada', 'wp-admin-toolkit')]);
+            wp_send_json_error(['message' => __('Permissão negada', 'unclutter-admin')]);
         }
 
         // Defesa: nonce de settings continua válido 12–24h. Um admin restringido que
         // tinha a página aberta antes da restrição não pode continuar salvando
         // (nem remover a própria restrição) via este endpoint.
         if (!$this->current_user_can_access_plugin()) {
-            wp_send_json_error(['message' => __('Sem acesso ao plugin.', 'wp-admin-toolkit')], 403);
+            wp_send_json_error(['message' => __('Sem acesso ao plugin.', 'unclutter-admin')], 403);
         }
 
         $module = isset($_POST['module']) ? sanitize_key($_POST['module']) : '';
@@ -450,7 +502,7 @@ class WPAT_Core {
         $settings = isset($_POST['settings']) ? wp_unslash($_POST['settings']) : [];
 
         if (empty($module)) {
-            wp_send_json_error(['message' => __('Módulo não especificado', 'wp-admin-toolkit')]);
+            wp_send_json_error(['message' => __('Módulo não especificado', 'unclutter-admin')]);
         }
 
         // Whitelist explícita: este endpoint genérico só salva admin_panel, utilities e images.
@@ -460,15 +512,15 @@ class WPAT_Core {
         $allowed_modules = ['admin_panel', 'utilities', 'images'];
         if (!in_array($module, $allowed_modules, true)) {
             if ($module === 'menu_editor') {
-                wp_send_json_error(['message' => __('Use o endpoint dedicado para salvar o Menu Editor.', 'wp-admin-toolkit')]);
+                wp_send_json_error(['message' => __('Use o endpoint dedicado para salvar o Menu Editor.', 'unclutter-admin')]);
             }
-            wp_send_json_error(['message' => __('Módulo inválido.', 'wp-admin-toolkit')]);
+            wp_send_json_error(['message' => __('Módulo inválido.', 'unclutter-admin')]);
         }
 
         $sanitized = $this->sanitize_settings($module, $settings);
         update_option('wpat_' . $module, $sanitized);
 
-        wp_send_json_success(['message' => __('Configurações salvas!', 'wp-admin-toolkit')]);
+        wp_send_json_success(['message' => __('Configurações salvas!', 'unclutter-admin')]);
     }
     
     private function sanitize_settings($module, $settings) {
@@ -501,7 +553,7 @@ class WPAT_Core {
                 // não mudar sites já salvos assim). Desmarcar todas as roles com o recurso
                 // ligado gravaria o OPOSTO do que a tela mostra — então é recusado.
                 if ($sanitized['hide_admin_nags'] && empty($sanitized['hide_nags_roles'])) {
-                    wp_send_json_error(['message' => __('Admin Notices: selecione ao menos uma role. Para não ocultar os avisos de ninguém, desligue "Ocultar Admin Notices".', 'wp-admin-toolkit')]);
+                    wp_send_json_error(['message' => __('Admin Notices: selecione ao menos uma role. Para não ocultar os avisos de ninguém, desligue "Ocultar Admin Notices".', 'unclutter-admin')]);
                 }
 
                 // Disable Comments — toggle simples; os filtros pre_option_* fazem o resto.
@@ -537,7 +589,7 @@ class WPAT_Core {
                         }, array_values($own_roles));
                         wp_send_json_error(['message' => sprintf(
                             /* translators: %s: role name(s) */
-                            __('Restringir Acesso: você tem a role %s e perderia o acesso ao plugin. Desmarque-a ou use "Mostrar apenas para o usuário logado neste momento".', 'wp-admin-toolkit'),
+                            __('Restringir Acesso: você tem a role %s e perderia o acesso ao plugin. Desmarque-a ou use "Mostrar apenas para o usuário logado neste momento".', 'unclutter-admin'),
                             implode(', ', $labels)
                         )]);
                     }
@@ -558,7 +610,7 @@ class WPAT_Core {
             case 'menu_editor':
                 // Menu editor changes go through ajax_save_menu which has its own sanitization.
                 // Generic save endpoint is not the correct path for menu_editor.
-                wp_send_json_error(['message' => __('Use o endpoint dedicado para salvar o Menu Editor.', 'wp-admin-toolkit')]);
+                wp_send_json_error(['message' => __('Use o endpoint dedicado para salvar o Menu Editor.', 'unclutter-admin')]);
                 return;
 
         }
@@ -570,11 +622,11 @@ class WPAT_Core {
         check_ajax_referer('wpat_nonce', 'nonce');
 
         if (!current_user_can('manage_options')) {
-            wp_send_json_error(['message' => __('Permissão negada', 'wp-admin-toolkit')]);
+            wp_send_json_error(['message' => __('Permissão negada', 'unclutter-admin')]);
         }
 
         if (!$this->current_user_can_access_plugin()) {
-            wp_send_json_error(['message' => __('Sem acesso ao plugin.', 'wp-admin-toolkit')], 403);
+            wp_send_json_error(['message' => __('Sem acesso ao plugin.', 'unclutter-admin')], 403);
         }
 
         $items = get_transient('wpat_admin_bar_nodes');

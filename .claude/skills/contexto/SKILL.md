@@ -5,7 +5,7 @@ description: Use when starting a new conversation or session to restore full pro
 
 # Restaurar Contexto do Projeto
 
-Restaura o contexto do WP Admin Toolkit lendo os docs em camadas: a camada 1 sempre, o resto só quando o trabalho pedir. Onde cada fato mora: `_docs/REGRAS_CONDUTA.md` §7.
+Restaura o contexto do Unclutter Admin lendo os docs em camadas: a camada 1 sempre, o resto só quando o trabalho pedir. Onde cada fato mora: `_docs/REGRAS_CONDUTA.md` §7.
 
 ## Camada 1 — sempre
 

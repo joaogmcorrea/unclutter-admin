@@ -1,5 +1,5 @@
 /**
- * WP Admin Toolkit - Admin JavaScript
+ * Unclutter Admin - Admin JavaScript
  * Menu Editor Avançado com Grupos Colapsáveis
  */
 

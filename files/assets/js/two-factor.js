@@ -1,5 +1,5 @@
 /**
- * WP Admin Toolkit — Verificação em duas etapas (2FA)
+ * Unclutter Admin — Verificação em duas etapas (2FA)
  *
  * Um arquivo, três telas (detectadas pelo DOM):
  *  1. Login (wp-login.php?action=wpat_2fa): QR da configuração forçada, copiar/baixar

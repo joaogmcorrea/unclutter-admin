@@ -1,4 +1,4 @@
-# Scripts & Lógica — WP Admin Toolkit
+# Scripts & Lógica — Unclutter Admin
 
 > **Para agentes de IA — este arquivo é o MAPA do plugin.** Diz o que cada arquivo faz hoje, os contratos (options, post types, metas, transients, AJAX, hooks) e os invariantes que mordem ao mexer, no formato `⚠️ … porque …`.
 > - **O código é a verdade.** Se o mapa divergir de `files/`, vale o código: corrija a linha do mapa.
@@ -14,7 +14,8 @@
 
 | arquivo | o que faz hoje · quem consome · ⚠️ principal |
 |---|---|
-| `wp-admin-toolkit.php` | Entry point: header do plugin, constantes `WPAT_*`, autoloader, `wpat_init()` no `plugins_loaded`, ativação (cria options default), desativação (crons, bloco do `.htaccess`) e a guarda de cópias no admin. · WordPress; `empacotar.sh` lê a versão. · ⚠️ header `Version:` e `define('WPAT_VERSION')` precisam ser iguais, porque o empacotador recusa a tag quando divergem. |
+| `unclutter-admin.php` | Entry point: header, `wpat_retire_other_copies()`, constantes `WPAT_*`, autoloader, closure no `plugins_loaded`, ativação (options default), desativação (crons, `.htaccess`), guarda de cópias. · WordPress; `empacotar.sh` lê a versão. · ⚠️ `Version:` = `define('WPAT_VERSION')`, senão o empacotador recusa a tag. |
+| ↳ ⚠️ | código já carregado por outra cópia (WP Admin Toolkit) → só agenda a desativação dela e sai · nenhuma função global além da de migração: a cópia antiga declara `wpat_init` |
 | `uninstall.php` | Limpeza total ao excluir (nenhuma se há outra cópia): sidecars e metas de imagem, options, tabela de logs, crons, user metas de Segurança/2FA, snippets (todos os status), termos, transients `wpat_*` e travas. · WordPress, com o plugin NÃO carregado. · ⚠️ toda option/tabela/cron/meta nova precisa ser espelhada aqui. |
 | ↳ ⚠️ | guarda de cópia primeiro, com `return` (não `exit`: o WP ainda apaga a pasta) · CPT e taxonomia registrados localmente antes de `get_terms` (sem o plugin não existem) · snippets buscados por `post_type` no `$wpdb`, porque `post_status=any` não alcança `wpat-error`/trash · sidecars apagados antes do meta que os lista, só `<arquivo>.webp/.avif` dentro do uploads (realpath). |
 
@@ -22,16 +23,17 @@
 
 | arquivo | o que faz hoje · quem consome · ⚠️ principal |
 |---|---|
-| `class-core.php` | Singleton `WPAT_Core`: instancia os módulos em ordem fixa, menu `wp-admin-toolkit`, página com 7 abas, assets da settings page e do edit screen de snippet, AJAX `wpat_save_settings`/`wpat_get_admin_bar_items`, regra "Restringir Acesso". · Todos os módulos e templates. · ⚠️ ver "Ordem de carregamento e Core". · `has_snippets()`: Snippets é opcional. |
+| `class-core.php` | Singleton `WPAT_Core`: migração única do slug antigo nas options do Menu Editor (`wpat_slug_migrated`), redirect de `page=wp-admin-toolkit` (fim do `admin_menu`), módulos em ordem fixa, menu `unclutter-admin` (7 abas), assets, AJAX `wpat_save_settings`/`wpat_get_admin_bar_items`, Restringir Acesso. · Todos. · ⚠️ "Ordem de carregamento e Core". |
 | ↳ ⚠️ | `WPAT_Core::user_can_access_plugin()` só em tempo de request, nunca em construtor de módulo, porque os módulos nascem dentro do construtor do Core e `get_instance()` recriaria o singleton em loop · whitelist de módulos do `wpat_save_settings`: ver "Ações AJAX". |
-| `class-duplicate-guard.php` | `WPAT_Duplicate_Guard`: acha outras cópias (arquivo `wp-admin-toolkit.php` + nome em `NAMES`, as duas edições, qualquer pasta), protege a exclusão delas (`pre_uninstall_plugin` apaga o `uninstall.php` da outra antes de o WP incluí-lo) e avisa em Plugins. · `wp-admin-toolkit.php` (admin), `uninstall.php`. · Sessão 24. |
-| ↳ ⚠️ | options/snippets/logs são comuns às cópias, por isso o `uninstall.php` de uma apagaria os da que fica · sem apagar o arquivo, interrompe a exclusão (fail closed) · aviso no `pre_current_active_plugins`, porque o "Ocultar Admin Notices" esvazia o `admin_notices` |
+| `class-duplicate-guard.php` | `WPAT_Duplicate_Guard`: acha outras cópias (`MAIN_FILES` `unclutter-admin.php`/`wp-admin-toolkit.php` + nome em `NAMES`, qualquer pasta, via `get_plugins()`), desativa a outra se as duas estiverem ativas (`admin_init`), avisa em Plugins e carrega o legacy guard se o arquivo existir. · `unclutter-admin.php` (admin), `uninstall.php`. · Sessões 24 e 29. |
+| `class-legacy-copy-guard.php` | Só na edição GitHub (o `empacotar-wporg.sh` remove): `pre_uninstall_plugin` apaga o `uninstall.php` da OUTRA cópia antes de o WP incluí-lo — o do WP Admin Toolkit antigo não reconhece o nome novo e apagaria as configurações. · `WPAT_Duplicate_Guard::init`. |
+| ↳ ⚠️ | options/snippets/logs são comuns às cópias, por isso o `uninstall.php` de uma apagaria os da que fica · legacy guard: sem apagar o arquivo, interrompe a exclusão (fail closed); sem ele (WordPress.org), o aviso manda apagar a pasta pela hospedagem · aviso no `pre_current_active_plugins`, porque o "Ocultar Admin Notices" esvazia o `admin_notices` |
 
 ### `includes/modules/`
 
 | arquivo | o que faz hoje · quem consome · ⚠️ principal |
 |---|---|
-| `class-admin-panel.php` | `WPAT_Admin_Panel`: CSS "Custom Interface" no `admin_head`, classe `wpat-custom-ui-active` no body, logo da admin bar, captura e ocultação de nós da admin bar por role. · Option `wpat_admin_panel`; `admin.css` (accent), `partials/admin-panel.php`. · ⚠️ a captura só grava o transient quando ele está ausente, porque gravar a cada pageview é write no hot path. |
+| `class-admin-panel.php` | `WPAT_Admin_Panel`: Custom Interface (inline num handle vazio, `admin_enqueue_scripts` @999), classe `wpat-custom-ui-active`, logo da admin bar, nós da admin bar por role. · `wpat_admin_panel`; `admin.css`, `partials/admin-panel.php`. · ⚠️ a captura só grava o transient ausente (nada de write por pageview). |
 | `class-menu-editor.php` | `WPAT_Menu_Editor`: captura o menu original, aplica ocultar/renomear/ícones/custom items/ordem (flat ou grupos Smart), 5 AJAX do editor, Smart Renaming. · `admin.js` (MenuEditor), `admin-menu-groups.js`, `partials/menu-editor.php`. · ⚠️ toda leitura/escrita escolhe a option pelo flag `wpat_smart_rename_enabled` (Sessão 3). |
 | ↳ ⚠️ | `$menu` não está ordenado no `admin_menu`: `sort_like_core()` antes de capturar/reordenar · ordem final travada nos filtros `custom_menu_order`/`menu_order`, porque o WooCommerce reordena depois (Sessão 26) · custom items pelo id HTML `menu-custom-<id>` (`$menu[5]`) e slug único (Sessão 20/26). |
 | `class-utilities.php` | `WPAT_Utilities`: upload de SVG com sanitizador por allowlist, ocultar admin notices por role, fechar comentários (`pre_option_*`), URL de login customizada, auto-ocultar Comentários no Menu Editor. · Option `wpat_utilities`; `partials/utilities.php`. · ⚠️ `wp-login.php` só é carregado no `wp_loaded`, nunca antes do `init` (Sessão 22). |
@@ -101,8 +103,8 @@
 | `_dev/playground/testimg/gen.php` + `mk.py` | `gen.php` (GD): imagens-base (foto 3000×2000, PNG, logo, JPG de 1 KB, GIF); `mk.py`, depois: EXIF/GPS/XMP/comentário e Orientation 6 nos JPEGs, GIF animado de 2 quadros. · `start.sh`; saída em `~/Library/Caches/wpat-playground/testimg`, servida em `/wp-content/wpat-testimg/`. |
 | `_dev/playground/README.md` | Como subir, requisitos (Node em `~/.local/node`, PHP com GD, Python 3), ações do helper. |
 | `_docs/docs-check.py` | Fiscal dos docs (stdlib, Python 3.9+): orçamentos em bytes, linha > 400 caracteres e história neste mapa, CHANGELOG, rascunhos, sessões, ponteiros, versão × CHANGELOG × tag × zip; `--regenerar` reescreve o índice do MEMORIA.md. · `/fechar-sessao`, `versionamento`. · ⚠️ só propõe: vermelho não fecha sessão nem versiona sem o owner aceitar. |
-| `_docs/empacotar.sh` | Gera `files/wp-admin-toolkit-X.Y.Z.zip` por `git archive` da tag `vX.Y.Z:files`, sob `wp-admin-toolkit/`; apaga o zip anterior (fica um; `files/*.zip` no `.gitignore`). · Release. · ⚠️ recusa se a tag não existe ou se `Version`/`WPAT_VERSION` dentro dela divergem; mudanças depois da tag não entram. |
-| `_docs/empacotar-wporg.sh` + `_docs/wporg/readme.txt` | Edição WordPress.org: `files/site-admin-toolkit-X.Y.Z.zip` (tag) ou `--dev` (`files/`). Sem Snippets, nome "Site Admin Toolkit", text domain `site-admin-toolkit` só no gettext, `readme.txt`. · ⚠️ arquivo principal e slug da página não mudam; o guard fica fora da troca de nome. |
+| `_docs/empacotar.sh` | Gera `files/unclutter-admin-X.Y.Z.zip` por `git archive` da tag `vX.Y.Z:files`, sob `unclutter-admin/`; apaga o zip anterior da edição GitHub (o `-wporg` fica; `files/*.zip` no `.gitignore`). · Release. · ⚠️ recusa se a tag não existe ou se `Version`/`WPAT_VERSION` dentro dela divergem; mudanças depois da tag não entram. |
+| `_docs/empacotar-wporg.sh` + `_docs/wporg/readme.txt` | Edição WordPress.org: `files/unclutter-admin-wporg-X.Y.Z.zip` (tag) ou `--dev` (`files/`). Sem Snippets e sem `class-legacy-copy-guard.php`, com `readme.txt`. Mesmo nome, slug, text domain e pasta da edição GitHub. |
 
 ---
 
@@ -150,7 +152,7 @@ WPAT_DISABLE_2FA // true → 2FA desligado (emergência)
 | `wp_ajax_wpat_get_admin_bar_items` | — | `ajax_get_admin_bar_items()` | Devolve o transient `wpat_admin_bar_nodes` |
 
 ### Página de configurações
-- Slug `wp-admin-toolkit`; hook de tela `toplevel_page_wp-admin-toolkit`; cap `manage_options`; ícone `dashicons-admin-tools`; posição 80.
+- Slug `unclutter-admin` (o antigo `wp-admin-toolkit` redireciona); hook de tela `toplevel_page_unclutter-admin`; cap `manage_options`; ícone `dashicons-admin-tools`; posição 80.
 - Abas (`?tab=`, nesta ordem): `admin-panel` (padrão), `menu-editor`, `utilities`, `security`, `images`, `snippets`, `logs`.
 - `$options` do template: `admin_panel`, `menu_editor` (option pelo flag smart), `utilities`, `images` (`WPAT_Image_Optimizer::get_options()`); `$roles` = `wp_roles()->get_names()`.
 - Snippets: edit screen nativo (`post.php` / `post-new.php`); sem subpágina oculta.
@@ -219,9 +221,9 @@ window.wpatSnippetEditor = { settings: { php, css, js } | null }  // edit screen
 ### Hooks registrados
 | Hook | Prioridade | Condição | Faz |
 |---|---|---|---|
-| `admin_head` | 999 | `custom_interface_enabled` | `<style id="wpat-custom-interface">`: sidebar 220px `#2d343c`, conteúdo deslocado, padding da admin bar, esconde welcome panel e site health do dashboard |
+| `admin_enqueue_scripts` | 999 | `custom_interface_enabled` | inline do handle vazio `wpat-custom-interface`: sidebar 220px `#2d343c`, conteúdo deslocado, padding da admin bar, esconde welcome panel e site health do dashboard |
 | `admin_body_class` | 10 | sempre (devolve intacto se OFF) | Adiciona `wpat-custom-ui-active` |
-| `admin_head` + `wp_head` | 10 | `admin_bar_logo` | `<style id="wpat-admin-bar-logo">`: logo da admin bar = imagem (`full`), esconde o submenu do logo |
+| `admin_enqueue_scripts` + `wp_enqueue_scripts` | 10 | `admin_bar_logo` | `wp_add_inline_style('admin-bar')`: logo da admin bar = imagem (`full`), esconde o submenu do logo; só sai com a admin bar |
 | `admin_bar_menu` | 999 | admin (`manage_options`), fora de AJAX | Nós de 1º nível com título → transient `wpat_admin_bar_nodes` (1h); captura uma vez por contexto (admin/front, em `wpat_admin_bar_nodes_seen`) e funde os dois |
 | `admin_bar_menu` | 9999 | sempre (sai se lista vazia) | Remove `admin_bar_items` para quem tem role em `admin_bar_roles` (`guest` = visitante deslogado) |
 
@@ -409,7 +411,7 @@ Todos os AJAX: nonce `wpat_nonce` + `manage_options` + `deny_if_no_plugin_access
 - ⚠️ comparar `localName` em minúsculas e remover com `removeAttributeNode`, porque `tagName`/`removeAttribute` deixam passar prefixos e atributos com namespace.
 
 ### Ocultar admin notices
-- `admin_init` @999: `remove_all_actions('admin_notices')` e `remove_all_actions('all_admin_notices')` + CSS no `admin_head` escondendo `.notice:not(.wpat-notice)`, `.update-nag`, `.updated`, `.error`, `.is-dismissible`.
+- `admin_init` @999: `remove_all_actions('admin_notices')` e `remove_all_actions('all_admin_notices')` + CSS inline (handle vazio `wpat-hide-notices`, `admin_enqueue_scripts`) escondendo `.notice:not(.wpat-notice)`, `.update-nag`, `.updated`, `.error`, `.is-dismissible`.
 - ⚠️ aviso que precisa sobreviver é registrado no `admin_init` depois de 999 (Segurança @1000, 2FA @`PHP_INT_MAX`).
 
 ---
@@ -532,7 +534,7 @@ Todos os AJAX: nonce `wpat_nonce` + `manage_options` + `deny_if_no_plugin_access
 ```json
 {
   "version": 1,
-  "plugin": "wp-admin-toolkit",
+  "plugin": "unclutter-admin",
   "exported_at": "2026-05-22T14:30:00+00:00",
   "snippets": [
     { "title": "Desabilitar Gutenberg", "type": "php",
@@ -768,7 +770,7 @@ KEY type_created (type, created_at), KEY user_id (user_id), KEY hash (hash)
     'integrity_enabled'             => bool,   // true
     'strong_passwords'              => bool,   // true
     'strong_passwords_scope'        => string, // publishers | all
-    'breached_passwords'            => bool,   // true
+    'breached_passwords'            => bool,   // false (opt-in: envia o prefixo do hash ao HIBP)
     'breached_passwords_scope'      => string, // admins | publishers | all
     'alert_recipients'              => string, // e-mails, um por linha (≤ 20); vazio = admin_email
     'alert_on_lockout'              => bool,   // true
@@ -830,7 +832,7 @@ KEY type_created (type, created_at), KEY user_id (user_id), KEY hash (hash)
 - oEmbed sem `author_name`/`author_url`; sitemap `users` desligado.
 
 ### PHP na pasta de uploads
-- Bloco `# BEGIN WP Admin Toolkit` … `# END WP Admin Toolkit` no `uploads/.htaccess` negando `php[3-8]`, `phtml`, `phar`, `pht`, `phps` (Apache 2.2 e 2.4).
+- Bloco `# BEGIN Unclutter Admin` … `# END Unclutter Admin` no `uploads/.htaccess` (o marcador antigo `WP Admin Toolkit` é reconhecido, removido e trocado ao regravar) negando `php[3-8]`, `phtml`, `phar`, `pht`, `phps` (Apache 2.2 e 2.4).
 - Ligar no save aplica e confere; falha → volta a desligado e a UI mostra o motivo. Nginx/IIS não leem `.htaccess`: a aba mostra o snippet de Nginx em vez de fingir proteção.
 - `maybe_sync_uploads_htaccess()` (`admin_init`, admin, fora de AJAX, no máximo a cada 12h via `wpat_sec_htaccess_sync`) reaplica o bloco sumido.
 - Desativação e uninstall removem o bloco.

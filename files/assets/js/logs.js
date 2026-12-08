@@ -1,5 +1,5 @@
 /**
- * WP Admin Toolkit — Logs (aba "Logs" da settings page)
+ * Unclutter Admin — Logs (aba "Logs" da settings page)
  *
  * Sub-abas Atividades | E-mails | Erros | Configurações, listas via AJAX com
  * filtros/paginação/ordenação, modal de detalhes, export CSV, limpar por tipo e

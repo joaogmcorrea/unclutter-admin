@@ -1,24 +1,24 @@
-# Status — WP Admin Toolkit
+# Status — Unclutter Admin
 
 > **Para Agentes de IA:** este é o ESTADO do projeto — a última release, o que está em andamento, o que depende do owner, o que só se valida fora do ambiente de teste e a dívida técnica. É **reescrito** a cada fechamento de sessão: item resolvido **sai** daqui (a sessão registra a resolução; aqui nada se acumula). Orçamento: 12 KB (`python3 _docs/docs-check.py`). História em `_docs/sessoes/`; regras vigentes no `CONTEXTO.md`; o que cada arquivo faz, no `SCRIPTS-LOGIC.md`.
 
-**Atualizado em:** 08/12/2026 — Sessão 28 (Smart Renaming e três rodadas de revisão em todos os módulos; v1.1.0).
+**Atualizado em:** 08/12/2026 — Sessão 29 (revisão do WordPress.org atendida; plugin renomeado para Unclutter Admin; v1.2.0).
 
 ## Versões
 
 | | versão | como se sabe |
 |---|---|---|
-| **Última release** | **v1.1.0** — Smart Renaming (itens novos classificados, SITE primeiro, renomes do WooCommerce, teclado) e correções das rodadas de revisão (Segurança/2FA, Snippets, Utilities, Imagens, Logs) | tag `v1.1.0` no git e Release no GitHub; zips `files/wp-admin-toolkit-1.1.0.zip` (`empacotar.sh`) e `files/site-admin-toolkit-1.1.0.zip` (`empacotar-wporg.sh`, edição do diretório, também na Release). No diretório, a submissão em revisão é a 1.1.0 |
+| **Última release** | **v1.2.0** — renomeado para Unclutter Admin (com migração do WP Admin Toolkit), pontos da revisão do WordPress.org (filas de CSS/JS, sanitização, senhas vazadas opt-in) | tag `v1.2.0` no git e Release no GitHub (repositório `joaogmcorrea/unclutter-admin`); zips `files/unclutter-admin-1.2.0.zip` (`empacotar.sh`) e `files/unclutter-admin-wporg-1.2.0.zip` (`empacotar-wporg.sh`, também na Release). No diretório, a submissão em revisão é a 1.2.0 |
 | **Em desenvolvimento** | nada em `[Unreleased]` | `_docs/CHANGELOG.md` |
 
 Histórico no git: tags `v0.4.0`–`v0.8.0` importadas dos snapshots de `versions/` (só o código); `v0.9.0` em diante com o projeto completo. Não há snapshot de 0.1.0–0.3.1, 0.5.0 e 0.7.0.
 
 ## Frentes em andamento
 
-- **Diretório do WordPress.org** — "Site Admin Toolkit" (slug `site-admin-toolkit`, conta `joaogcorrea`) submetido em 08/12/2026 com a 0.9.6 (varredura automática: Pass) e atualizado para a 1.0.0 e a 1.1.0 no mesmo dia. ⚠️ **Aguarda o owner:** a revisão manual já respondeu ("Being Reviewed — waiting on action from you"; e-mail "[WordPress Plugin Directory] Review in Progress: Site Admin Toolkit", de 08/12/2026). O conteúdo do e-mail ainda não foi lido aqui: responder ao e-mail avisando da 1.1.0 e tratar os pontos pedidos. A revisão manual leva de 1 a 10 dias e responde por e-mail para contato@hodesign.com.br. Resposta da revisão volta para cá. Versão nova antes da aprovação: na própria página de envio, "Upload updated … plugin for review" (não submeter de novo pelo formulário); depois de aprovado, atualizações vão por SVN.
+- **Diretório do WordPress.org** — submetido como "Site Admin Toolkit" (conta `joaogcorrea`); a revisão (e-mail de 08/12/2026, "Review in Progress: Site Admin Toolkit") pediu nome menos genérico, CSS/JS pelas filas do WP, sanitização, HIBP opt-in, não mexer em arquivos de outro plugin e não elevar limite do PHP fora do necessário. Tudo atendido na 1.2.0, enviada pela página de envio. ⚠️ **Aguarda o owner:** responder ao mesmo e-mail (texto curto em `_docs/sessoes/S029-2026-12-08-revisao-wporg-unclutter.md`) pedindo o slug novo `unclutter-admin`; o diretório ainda mostra o slug antigo até a equipe trocar. Depois de aprovado, atualizações vão por SVN.
 
-- **Menu Editor no Contei (produção)** — a 0.9.3 está no ar e passou no reteste; a sessão do projeto Contei sobe a versão nova (hoje a 1.1.0) e retesta. Bugs novos voltam para cá até não sobrar nenhum.
-- **Atualizar os demais sites de clientes para a 1.1.0** — os instalados por zip do Finder ganham uma segunda cópia na primeira atualização: seguir a ordem segura do CONTEXTO (desativar a antiga → ativar a nova → excluir a antiga).
+- **Menu Editor no Contei (produção)** — a 0.9.3 está no ar e passou no reteste; a sessão do projeto Contei sobe a versão nova (hoje a 1.2.0, já como Unclutter Admin) e retesta. Bugs novos voltam para cá até não sobrar nenhum.
+- **Migrar os sites de clientes para o Unclutter Admin 1.2.0** — entra como plugin novo: enviar o zip e ativar (o WP Admin Toolkit é desativado sozinho, configurações mantidas) e depois excluir o WP Admin Toolkit pelo link "Excluir" (CONTEXTO, "Site que ainda roda o WP Admin Toolkit"). Até lá, sites com o nome antigo seguem funcionando.
 
 
 ## Decisões do owner em aberto
@@ -44,7 +44,7 @@ Histórico no git: tags `v0.4.0`–`v0.8.0` importadas dos snapshots de `version
 ## Dívida técnica e limitações conhecidas (não bloqueiam)
 
 ### Docs
-- `SCRIPTS-LOGIC.md` com 99 KB do orçamento de 100 KB (enxugado na Sessão 28): a próxima mudança grande pede subir o orçamento ou mover detalhe para guias.
+- `SCRIPTS-LOGIC.md` com 99,9 KB do orçamento de 100 KB (enxugado nas Sessões 28 e 29): a próxima mudança grande pede subir o orçamento ou mover detalhe para guias.
 
 ### Menu Editor
 - Custom links antigos cujo destino foi salvo como slug cru de página (`woocommerce`, `wc-admin&…`) viraram `http://woocommerce` no save e são links externos quebrados; refazer o link (o editor agora oferece a URL certa).
@@ -71,7 +71,7 @@ Histórico no git: tags `v0.4.0`–`v0.8.0` importadas dos snapshots de `version
 
 ### Segurança e 2FA
 - Bloqueio por IPv6 é por endereço, não por /64. Fonte "Cloudflare" não confere se o `REMOTE_ADDR` é da Cloudflare; `X-Forwarded-For` é falsificável se o proxy não sobrescrever o cabeçalho (há aviso na tela).
-- "Esqueci a senha" ainda revela "usuário não encontrado"; URLs bonitas de autor (`/author/<slug>/`) expõem o slug.
+- URLs bonitas de autor (`/author/<slug>/`) expõem o slug.
 - Usuário proibido mostra duas mensagens juntas no login (genérica + bloqueio) — cosmético.
 - 2FA: plugins que autenticam REST com a senha da conta sem `wp_signon` pulam o 2FA (só XML-RPC é coberto); login por AJAX de terceiros recebe 403 para quem tem 2FA; o token do login é preso ao IP; dispositivos lembrados só se esquecem todos de uma vez.
 - Integridade não verifica `wp-content` nem a raiz; varredura cortada pelo tempo não é retomada.

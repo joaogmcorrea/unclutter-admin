@@ -1,30 +1,29 @@
 #!/bin/bash
 # ==============================================================================
-# empacotar-wporg.sh — gera a edição do diretório do WordPress.org ("Site Admin Toolkit").
+# empacotar-wporg.sh — gera a edição do diretório do WordPress.org do Unclutter Admin.
 #
-#   bash _docs/empacotar-wporg.sh 0.9.5   → files/site-admin-toolkit-0.9.5.zip (a partir da tag)
+#   bash _docs/empacotar-wporg.sh 1.2.0  → files/unclutter-admin-wporg-1.2.0.zip (a partir da tag)
 #   bash _docs/empacotar-wporg.sh --dev [saida.zip] → mesmo pacote a partir de files/ como está (Plugin Check);
-#                                            sem saída, files/site-admin-toolkit-dev.zip
+#                                          sem saída, files/unclutter-admin-wporg-dev.zip
 #
 # Por que existe: o diretório não aceita plugins que executam código arbitrário,
 # então a edição sai SEM o módulo Snippets (o core só carrega Snippets se o arquivo
-# existir: WPAT_Core::has_snippets). E o nome precisa ser distinto: "WP Admin Toolkit"
-# vira "Site Admin Toolkit", slug e text domain `site-admin-toolkit`.
+# existir: WPAT_Core::has_snippets). Também sai sem class-legacy-copy-guard.php (apaga
+# o uninstall.php de cópias antigas do WP Admin Toolkit — só faz sentido para quem
+# vem do GitHub; o duplicate guard só o carrega se o arquivo existir).
 # O que muda em relação ao zip normal (empacotar.sh):
-#   - sem class-snippets.php, partials/snippets.php, snippets.css, snippets-list.js;
-#   - header Plugin Name / Text Domain e os textos "WP Admin Toolkit" trocados
-#     (menos no class-duplicate-guard.php, que precisa reconhecer os dois nomes);
-#   - text domain 'wp-admin-toolkit' → 'site-admin-toolkit' só nas chamadas de tradução
-#     (o slug da página admin.php?page=wp-admin-toolkit continua igual);
-#   - readme.txt de _docs/wporg/ com a versão preenchida;
-#   - pasta interna site-admin-toolkit/. O arquivo principal continua wp-admin-toolkit.php.
+#   - sem class-snippets.php, partials/snippets.php, snippets.css, snippets-list.js
+#     e class-legacy-copy-guard.php;
+#   - readme.txt de _docs/wporg/ com a versão preenchida.
+# Nome, slug, text domain e pasta (unclutter-admin/) são os mesmos das duas edições;
+# só o nome do zip muda (-wporg), para os dois conviverem em files/.
 # ==============================================================================
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-SLUG="site-admin-toolkit"
-NAME="Site Admin Toolkit"
-MAIN="files/wp-admin-toolkit.php"
+SLUG="unclutter-admin"
+NAME="Unclutter Admin"
+MAIN="files/$SLUG.php"
 ARG="${1:-}"
 
 TMP="$(mktemp -d)"
@@ -35,36 +34,27 @@ mkdir -p "$DEST"
 if [ "$ARG" = "--dev" ]; then
     V=$(sed -n "s/.*define([[:space:]]*'WPAT_VERSION',[[:space:]]*'\([^']*\)'.*/\1/p" "$MAIN" | head -1)
     rsync -a --exclude '.DS_Store' --exclude '*.zip' files/ "$DEST/"
-    OUT="${2:-$PWD/files/$SLUG-dev.zip}"
+    OUT="${2:-$PWD/files/$SLUG-wporg-dev.zip}"
 else
     V="${ARG#v}"
     [ -n "$V" ] || { echo "Uso: bash _docs/empacotar-wporg.sh X.Y.Z | --dev"; exit 1; }
     git rev-parse -q --verify "refs/tags/v$V" >/dev/null || { echo "Erro: a tag v$V não existe."; exit 1; }
     git archive "v$V:files" | tar -x -C "$DEST"
-    OUT="$PWD/files/$SLUG-$V.zip"
-    rm -f "$PWD"/files/"$SLUG"-*.zip
+    OUT="$PWD/files/$SLUG-wporg-$V.zip"
+    rm -f "$PWD"/files/"$SLUG"-wporg-*.zip
 fi
 
 rm -f "$DEST/includes/modules/class-snippets.php" "$DEST/templates/partials/snippets.php" \
-      "$DEST/assets/css/snippets.css" "$DEST/assets/js/snippets-list.js"
+      "$DEST/assets/css/snippets.css" "$DEST/assets/js/snippets-list.js" \
+      "$DEST/includes/class-legacy-copy-guard.php"
 find "$DEST" -name '.DS_Store' -delete
-
-# Text domain nas chamadas de tradução: ", 'wp-admin-toolkit')" (também quando o domínio
-# está sozinho numa linha antes do ")").
-find "$DEST" -name '*.php' -print0 | xargs -0 perl -0pi -e "s/,(\s*)'wp-admin-toolkit'(\s*)\)/,\1'$SLUG'\2)/g"
-find "$DEST" -name '*.php' -print0 | xargs -0 perl -pi -e "s/^ \* Text Domain: wp-admin-toolkit\$/ * Text Domain: $SLUG/"
-# Nome visível (menos no guard, que reconhece os dois nomes).
-find "$DEST" \( -name '*.php' -o -name '*.js' \) ! -name 'class-duplicate-guard.php' -print0 \
-    | xargs -0 perl -pi -e "s/WP Admin Toolkit/$NAME/g"
 
 sed "s/{{VERSION}}/$V/g" _docs/wporg/readme.txt > "$DEST/readme.txt"
 
-grep -q "Plugin Name: $NAME" "$DEST/wp-admin-toolkit.php" || { echo "Erro: header não trocado."; exit 1; }
-SOBRA=$(grep -rn "'wp-admin-toolkit'" "$DEST" --include='*.php' | grep -v -E "add_menu_page|toplevel_page|page=wp-admin-toolkit|'plugin'|^[^:]+:[0-9]+:\s*'wp-admin-toolkit',\s*$" || true)
+grep -q "Plugin Name: $NAME" "$DEST/$SLUG.php" || { echo "Erro: header sem 'Plugin Name: $NAME'."; exit 1; }
 
 rm -f "$OUT"
 (cd "$TMP" && zip -qr -9 "$OUT" "$SLUG")
 echo "--------------------------------------------------------"
 echo "Edição WordPress.org: $OUT ($(du -h "$OUT" | cut -f1 | tr -d ' '), versão $V, pasta $SLUG/)"
-[ -z "$SOBRA" ] || { echo "Atenção — 'wp-admin-toolkit' ainda aparece em:"; echo "$SOBRA"; }
 echo "--------------------------------------------------------"

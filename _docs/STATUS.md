@@ -2,22 +2,26 @@
 
 > **Para Agentes de IA:** este é o ESTADO do projeto — a última release, o que está em andamento, o que depende do owner, o que só se valida fora do ambiente de teste e a dívida técnica. É **reescrito** a cada fechamento de sessão: item resolvido **sai** daqui (a sessão registra a resolução; aqui nada se acumula). Orçamento: 12 KB (`python3 _docs/docs-check.py`). História em `_docs/sessoes/`; regras vigentes no `CONTEXTO.md`; o que cada arquivo faz, no `SCRIPTS-LOGIC.md`.
 
-**Atualizado em:** 06/11/2026 — Sessão 25 (grupo oculto do Smart Renaming no sidebar; v0.9.2).
+**Atualizado em:** 08/12/2026 — Sessão 26 (bugs do Menu Editor achados em uso real, B1–B9; ainda sem release).
 
 ## Versões
 
 | | versão | como se sabe |
 |---|---|---|
 | **Última release** | **v0.9.2** — grupo oculto do Smart Renaming não aparece mais no menu lateral | tag `v0.9.2` no git; zip em `files/wp-admin-toolkit-0.9.2.zip` (`bash _docs/empacotar.sh 0.9.2`) |
-| **Em desenvolvimento** | nada em `[Unreleased]` | `_docs/CHANGELOG.md` |
+| **Em desenvolvimento** | correções do Menu Editor (modais, auto-save sem reload, badges, custom links, ordem com WooCommerce, grupo OUTROS) em `[Unreleased]` | `_docs/CHANGELOG.md` |
 
 Histórico no git: tags `v0.4.0`–`v0.8.0` importadas dos snapshots de `versions/` (só o código); `v0.9.0` em diante com o projeto completo. Não há snapshot de 0.1.0–0.3.1, 0.5.0 e 0.7.0.
 
 ## Frentes em andamento
 
+- **Release das correções do Menu Editor** — tudo em `[Unreleased]`, verificado no Playground com WooCommerce (`start.sh --woo`); falta o owner autorizar o versionamento.
+
 - **Atualizar os sites de clientes para a 0.9.2** — os instalados por zip do Finder ganham uma segunda cópia na primeira atualização: seguir a ordem segura do CONTEXTO (desativar a antiga → ativar a nova → excluir a antiga).
 
 ## Decisões do owner em aberto
+
+- **Contei (produção, Smart ligado): "Pedidos" no grupo LOJA** — depois de atualizar o plugin, o item sem grupo aparece sob "OUTROS"; levá-lo para LOJA é arrastar no editor. A heurística nova de LOJA só vale para grupos gerados do zero (Restaurar + religar o Smart).
 
 - **Manter os dados ao excluir o plugin** — hoje o `uninstall.php` apaga tudo (exceto com outra cópia instalada); muitos plugins só apagam com uma opção marcada ("Apagar todos os dados ao excluir").
 - **Site em que os ajustes se perderam** — só voltam por backup do banco na hospedagem (Sessão 24).
@@ -29,18 +33,19 @@ Histórico no git: tags `v0.4.0`–`v0.8.0` importadas dos snapshots de `version
 
 ## Validar fora do Playground
 
+- **Menu Editor num site real com WooCommerce + HPOS** (ex.: Contei): badge do "Pedidos" ao renomear, ordem de Produtos e o grupo OUTROS. O Playground usou o WooCommerce atual e menus de teste com badge aninhado.
+
 - **AVIF em imagens grandes:** o PHP em WebAssembly falha acima de ~300 px ("Encoding of color planes failed"); o plugin registra o erro e serve WebP. Validar num servidor com libavif.
 - **WebP animado:** o ImageMagick do Playground grava só 1 quadro (o plugin descarta e mantém o GIF). Validar com ImageMagick + libwebp com animação.
 
 ## Dívida técnica e limitações conhecidas (não bloqueiam)
 
 ### Docs
-- `SCRIPTS-LOGIC.md` com 96 KB do orçamento de 100 KB: quando o fiscal acusar, enxugar ou subir o orçamento.
+- `SCRIPTS-LOGIC.md` com 98 KB do orçamento de 100 KB: na próxima mudança grande, enxugar ou subir o orçamento.
 
 ### Menu Editor
-- Renomear/ocultar/trocar ícone de um **custom item** aparece no editor, mas não no sidebar (opções chaveadas pelo id `custom_…`; quem aplica casa pelo slug real; o hide roda antes de os custom items entrarem).
-- Modo Smart: itens sem grupo ficam abaixo do header do último grupo e não recolhem com ele.
-- Modo Smart com WooCommerce: o filtro `menu_order` do WooCommerce põe Produtos logo depois de WooCommerce, depois do nosso reagrupamento — no sidebar, Produtos fica fora da ordem do editor e, se estiver noutro grupo, no meio do grupo errado.
+- Custom links antigos cujo destino foi salvo como slug cru de página (`woocommerce`, `wc-admin&…`) viraram `http://woocommerce` no save e são links externos quebrados; refazer o link (o editor agora oferece a URL certa).
+- Separadores nativos aparecem no editor só como uma linha sob o item (modo plano); não dá para arrastá-los nem removê-los.
 
 ### Snippets
 - Single-use que chama `exit`/`die` não roda de novo (correto), mas fica `publish` em vez de `draft`.

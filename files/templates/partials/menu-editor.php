@@ -25,6 +25,7 @@ $apply_to_roles = $menu_options['apply_to_roles'] ?? [];
         <div class="wpat-col-left">
             <h4><?php esc_html_e('Smart Renaming', 'wp-admin-toolkit'); ?></h4>
             <p><?php esc_html_e('Ative para reorganizar automaticamente o menu em grupos lógicos: LOJA, BLOG, SITE, PLUGINS e CONFIGURAÇÕES. Quando desligado, o editor mostra a lista plana atual do menu e você pode reordenar/renomear/ocultar livremente.', 'wp-admin-toolkit'); ?></p>
+            <p class="menu-editor-mode-note"><?php esc_html_e('Cada modo guarda as suas próprias personalizações (ordem, nomes, ícones, itens ocultos e links): o que você muda num modo não aparece no outro. Na primeira vez que o Smart Renaming é ligado, ele herda os nomes, ícones, ocultos e links do modo plano.', 'wp-admin-toolkit'); ?></p>
         </div>
         <div class="wpat-col-right">
             <label class="wpat-toggle">
@@ -48,7 +49,7 @@ $apply_to_roles = $menu_options['apply_to_roles'] ?? [];
         <div class="wpat-row">
             <div class="wpat-col-left">
                 <h4><?php esc_html_e('Itens do Menu', 'wp-admin-toolkit'); ?></h4>
-                <p><?php esc_html_e('Arraste para reordenar. Clique duplo para editar títulos. As alterações são salvas automaticamente.', 'wp-admin-toolkit'); ?></p>
+                <p><?php esc_html_e('Arraste para reordenar. Clique duplo para editar títulos. As alterações são salvas automaticamente; o menu lateral mostra o resultado quando a página é recarregada.', 'wp-admin-toolkit'); ?></p>
             </div>
             <div class="wpat-col-right">
 
@@ -72,6 +73,10 @@ $apply_to_roles = $menu_options['apply_to_roles'] ?? [];
                     </div>
                     <div class="toolbar-right">
                         <span class="menu-editor-status" id="menu-editor-status" aria-live="polite"></span>
+                        <button type="button" class="button" id="menu-editor-refresh-sidebar" style="display:none;" title="<?php esc_attr_e('Recarrega a página para o menu lateral mostrar as alterações salvas', 'wp-admin-toolkit'); ?>">
+                            <span class="dashicons dashicons-update"></span>
+                            <?php esc_html_e('Atualizar menu lateral', 'wp-admin-toolkit'); ?>
+                        </button>
                         <button type="button" class="button menu-editor-reset">
                             <?php esc_html_e('Restaurar', 'wp-admin-toolkit'); ?>
                         </button>
@@ -92,6 +97,7 @@ $apply_to_roles = $menu_options['apply_to_roles'] ?? [];
                 <!-- Lista plana (modo flat) e ungrouped (modo grouped) -->
                 <div id="ungrouped-items" class="ungrouped-items-container" style="display:none;">
                     <h5 class="menu-editor-grouped-only"><?php esc_html_e('Itens Não Agrupados', 'wp-admin-toolkit'); ?></h5>
+                    <p class="description menu-editor-grouped-only"><?php esc_html_e('No menu lateral, ficam no fim, sob o grupo OUTROS. Arraste para um grupo para organizá-los.', 'wp-admin-toolkit'); ?></p>
                     <ul id="ungrouped-items-list" class="menu-items-sortable"></ul>
                 </div>
 

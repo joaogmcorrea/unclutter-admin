@@ -103,8 +103,15 @@ class WPAT_Core {
             true
         );
 
+        // O módulo acrescenta o grupo virtual "OUTROS" quando há itens sem grupo no sidebar.
+        $groups = $menu_options['groups'];
+        $menu_editor = $this->get_module('menu_editor');
+        if ($menu_editor && method_exists($menu_editor, 'get_sidebar_groups')) {
+            $groups = $menu_editor->get_sidebar_groups($groups);
+        }
+
         wp_localize_script('wpat-menu-groups', 'wpatMenuGroups', [
-            'groups' => $menu_options['groups'],
+            'groups' => $groups,
         ]);
     }
     

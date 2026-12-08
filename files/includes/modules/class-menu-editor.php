@@ -26,6 +26,21 @@ class WPAT_Menu_Editor {
     // do outro (o custom link sumia). Ver get_menu_item_ref().
     private $custom_item_refs = [];
 
+    // Ordem final de $menu (slugs) depois de apply_flat_order / apply_group_structure.
+    // null = não reordenamos nada neste request. Devolvida no filtro menu_order com
+    // prioridade máxima: o core reordena $menu DEPOIS do admin_menu quando algum plugin
+    // liga custom_menu_order (o WooCommerce liga e põe Produtos logo depois de WooCommerce),
+    // e sem isso o sidebar ignorava a ordem do editor.
+    private $final_menu_order = null;
+
+    // Itens que ficaram fora de todos os grupos neste request (modo Smart). Quando há,
+    // o sidebar ganha um grupo virtual "OUTROS" para eles (get_sidebar_groups).
+    private $has_ungrouped_items = false;
+
+    // Id do grupo virtual dos itens sem grupo. Não colide com os ids do Smart
+    // (loja|blog|site|plugins|configuracoes) nem com os do editor (group_<ts>).
+    const UNGROUPED_GROUP_ID = 'wpat-outros';
+
     // Estrutura predefinida do Smart Renaming
     private $smart_rename_structure = [
         'loja' => [
@@ -42,8 +57,13 @@ class WPAT_Menu_Editor {
                 'wc-settings' => 'Configurações',
                 'wc-admin&path=/payments/overview' => 'Pagamentos',
                 'wc-admin&path=/marketing' => 'Marketing',
+                'woocommerce-marketing' => 'Marketing',
                 'wc-admin&path=/analytics/overview' => 'Análises',
             ],
+            // Além dos itens acima, entra na LOJA todo item de 1º nível que seja da loja
+            // (ver is_store_menu_item): menus próprios do WooCommerce (Pagamentos,
+            // Marketing) e de plugins de pedidos. Antes eles ficavam sem grupo.
+            'include_store_items' => true,
             'hide' => [],
         ],
         'blog' => [
@@ -101,6 +121,8 @@ class WPAT_Menu_Editor {
     private function init_hooks() {
         add_action('admin_menu', [$this, 'capture_menu'], 9999);
         add_action('admin_menu', [$this, 'apply_customizations'], 99999);
+        add_filter('custom_menu_order', [$this, 'filter_custom_menu_order'], PHP_INT_MAX);
+        add_filter('menu_order', [$this, 'filter_menu_order'], PHP_INT_MAX);
         
         // AJAX handlers
         add_action('wp_ajax_wpat_get_menu_structure', [$this, 'ajax_get_menu_structure']);
@@ -136,8 +158,9 @@ class WPAT_Menu_Editor {
         // core insere Posts/Páginas depois de Comentários. Sem ordenar aqui o editor
         // mostrava Dashboard, Mídia, Comentários, Posts, Páginas — e o primeiro
         // auto-save no modo flat gravava essa ordem errada no sidebar real.
-        $sorted_menu = $menu;
-        uksort($sorted_menu, 'strnatcasecmp');
+        // Ordem igual à do sidebar: uksort do core + o filtro menu_order (WooCommerce põe
+        // Produtos logo depois de WooCommerce). Sem o filtro o editor listava outra ordem.
+        $sorted_menu = $this->sort_like_core($menu);
 
         foreach ($sorted_menu as $position => $item) {
             $classes = isset($item[4]) ? $item[4] : '';
@@ -167,6 +190,7 @@ class WPAT_Menu_Editor {
                 'type' => 'menu',
                 'id' => $item[2],
                 'title' => $this->clean_title($item[0]),
+                'badge' => $this->badge_count($item[0]),
                 'title_raw' => $item[0],
                 'capability' => $item[1],
                 'slug' => $item[2],
@@ -185,6 +209,7 @@ class WPAT_Menu_Editor {
                         'type' => 'submenu',
                         'id' => $sub_item[2],
                         'title' => $this->clean_title($sub_item[0]),
+                        'badge' => $this->badge_count($sub_item[0]),
                         'title_raw' => $sub_item[0],
                         'capability' => $sub_item[1],
                         'slug' => $sub_item[2],
@@ -201,6 +226,102 @@ class WPAT_Menu_Editor {
     }
 
     /**
+     * Cópia de $menu na ordem em que o core vai mostrá-la: uksort(strnatcasecmp) e, se
+     * algum plugin ligou custom_menu_order, o filtro menu_order com o mesmo critério de
+     * sort_menu() do core (wp-admin/includes/menu.php). $menu ainda não está ordenado no
+     * hook admin_menu. Nosso próprio filter_menu_order só age depois de reordenarmos,
+     * então aqui ele devolve a lista sem mexer.
+     */
+    private function sort_like_core($menu_items) {
+        $sorted = (array) $menu_items;
+        uksort($sorted, 'strnatcasecmp');
+
+        if (!apply_filters('custom_menu_order', false)) {
+            return $sorted;
+        }
+
+        $default_slugs = [];
+        foreach ($sorted as $item) {
+            $default_slugs[] = isset($item[2]) ? (string) $item[2] : '';
+        }
+        $order = apply_filters('menu_order', $default_slugs);
+        if (!is_array($order)) {
+            return $sorted;
+        }
+        $order   = array_flip($order);
+        $default = array_flip($default_slugs);
+
+        usort($sorted, function ($a, $b) use ($order, $default) {
+            $a = isset($a[2]) ? (string) $a[2] : '';
+            $b = isset($b[2]) ? (string) $b[2] : '';
+            $in_a = isset($order[$a]);
+            $in_b = isset($order[$b]);
+            if ($in_a && !$in_b) return -1;
+            if (!$in_a && $in_b) return 1;
+            if ($in_a && $in_b) {
+                return $order[$a] <=> $order[$b];
+            }
+            return ($default[$a] ?? 0) <=> ($default[$b] ?? 0);
+        });
+        return $sorted;
+    }
+
+    /**
+     * Liga custom_menu_order quando reordenamos o menu neste request (ver $final_menu_order).
+     */
+    public function filter_custom_menu_order($enabled) {
+        return $this->final_menu_order !== null ? true : $enabled;
+    }
+
+    /**
+     * Devolve a nossa ordem final, por cima do filtro do WooCommerce e de qualquer outro.
+     * Slug que chegou depois (plugin que mexe no menu após o nosso admin_menu) vai pro fim.
+     */
+    public function filter_menu_order($menu_order) {
+        if ($this->final_menu_order === null) {
+            return $menu_order;
+        }
+        $final = $this->final_menu_order;
+        $seen  = array_flip($final);
+        foreach ((array) $menu_order as $slug) {
+            if (!isset($seen[$slug])) {
+                $final[] = $slug;
+                $seen[$slug] = true;
+            }
+        }
+        return $final;
+    }
+
+    /**
+     * Grupos que o admin-menu-groups.js monta no sidebar: os salvos e, se houve item sem
+     * grupo neste request, o grupo virtual "OUTROS" (os itens já vêm com a classe dele).
+     * Antes esses itens ficavam soltos sob o header do último grupo e não recolhiam.
+     */
+    public function get_sidebar_groups($groups) {
+        $groups = array_values((array) $groups);
+        if ($this->has_ungrouped_items) {
+            $groups[] = [
+                'id' => self::UNGROUPED_GROUP_ID,
+                'label' => __('OUTROS', 'wp-admin-toolkit'),
+                'icon' => 'dashicons-menu',
+                'items' => [],
+            ];
+        }
+        return $groups;
+    }
+
+    /**
+     * Roles de hidden_items: [] (ou valor não-array) = oculto pra todos; [roles] = oculto
+     * só pra quem tem uma delas.
+     */
+    private function is_hidden_for_current_user($roles) {
+        if (!is_array($roles) || empty($roles)) {
+            return true;
+        }
+        return !empty(array_intersect(wp_get_current_user()->roles, $roles));
+    }
+
+    /**
      * Detecta slugs deixados em groups[].items[] por capturas antigas que confundiam
      * os separators nativos do WP (`separator1`, `separator2`, `separator-last`, etc.)
      * com itens vazios. Esses slugs não representam itens reais e devem ser ignorados
@@ -211,17 +332,74 @@ class WPAT_Menu_Editor {
     }
     
     /**
-     * Remove tags HTML e contadores do título (preserva badge).
-     * Public porque é usado por callbacks de usort em apply_group_structure (sort_alpha por grupo).
+     * Separa o título de um item de menu em texto e HTML dos badges de contagem.
+     *
+     * Badge = <span> cuja classe tem awaiting-mod, update-plugins, menu-counter ou count-N,
+     * com tudo o que estiver dentro dele. O formato do core e do WooCommerce é ANINHADO
+     * (<span class="awaiting-mod count-27"><span class="processing-count">27</span></span>),
+     * então o fim do badge é achado contando aberturas e fechamentos de <span>: um regex
+     * "até o primeiro </span>" cortava o badge no meio e perdia a contagem.
+     *
+     * @return array{text: string, badges: string} text ainda pode ter HTML que não é badge.
+     */
+    private function split_title_badges($title) {
+        $rest   = (string) $title;
+        $badges = [];
+        $offset = 0;
+        $open   = '/<span\b[^>]*\bclass\s*=\s*(["\'])[^"\']*\b(?:awaiting-mod|update-plugins|menu-counter|count-\d+)\b[^"\']*\1[^>]*>/i';
+
+        while ($offset < strlen($rest) && preg_match($open, $rest, $m, PREG_OFFSET_CAPTURE, $offset)) {
+            $start = $m[0][1];
+            $pos   = $start;
+            $depth = 0;
+            while (preg_match('/<(\/?)span\b[^>]*>/i', $rest, $tag, PREG_OFFSET_CAPTURE, $pos)) {
+                $depth += ($tag[1][0] === '/') ? -1 : 1;
+                $pos    = $tag[0][1] + strlen($tag[0][0]);
+                if ($depth === 0) break;
+            }
+            if ($depth !== 0) {
+                $pos = strlen($rest); // HTML desbalanceado: o badge vai até o fim
+            }
+            $badges[] = substr($rest, $start, $pos - $start);
+            $rest     = substr($rest, 0, $start) . substr($rest, $pos);
+            $offset   = $start;
+        }
+
+        return ['text' => $rest, 'badges' => implode(' ', $badges)];
+    }
+
+    /**
+     * Título em texto puro, sem badge nem HTML. É o que o editor mostra e edita e o que o
+     * sort_alpha compara. A contagem do badge vai à parte (badge_count), porque juntá-la
+     * ao título fazia o renomear pelo editor gravar "Pedidos (27)" como nome fixo.
+     * Public porque é usado por callbacks de usort em apply_group_structure.
      */
     public function clean_title($title) {
-        // Preservar badge de contagem
-        preg_match('/<span class="[^"]*awaiting-mod[^"]*"[^>]*>([0-9]+)<\/span>/i', $title, $badge_match);
-        $badge = isset($badge_match[1]) ? ' (' . $badge_match[1] . ')' : '';
-        
-        // Remove spans
-        $title = preg_replace('/<span[^>]*>.*?<\/span>/i', '', $title);
-        return trim(wp_strip_all_tags($title)) . $badge;
+        $text = $this->split_title_badges($title)['text'];
+        // Texto para leitor de tela (fora de badge) não faz parte do nome visível.
+        $text = preg_replace('/<span\b[^>]*\bscreen-reader-text\b[^>]*>.*?<\/span>/is', '', $text);
+        return trim(wp_strip_all_tags($text));
+    }
+
+    /**
+     * Número do badge do título (primeiro número dentro dele), ou '' se não há badge.
+     */
+    private function badge_count($title) {
+        $badges = $this->split_title_badges($title)['badges'];
+        if ($badges === '' || !preg_match('/>\s*(\d[\d.,]*)\s*</', $badges, $m)) {
+            return '';
+        }
+        return $m[1];
+    }
+
+    /**
+     * Novo título com os badges do título original anexados, no formato do core
+     * ("Nome <span class=…>"). Sem isso renomear apagava a contagem de pedidos,
+     * comentários e atualizações.
+     */
+    private function title_keeping_badges($new_title, $original_title) {
+        $badges = $this->split_title_badges($original_title)['badges'];
+        return $badges === '' ? $new_title : $new_title . ' ' . $badges;
     }
     
     /**
@@ -271,6 +449,15 @@ class WPAT_Menu_Editor {
             $this->apply_group_structure($groups);
         } elseif (!$this->is_smart_enabled && !empty($menu_order)) {
             $this->apply_flat_order($menu_order);
+        } else {
+            return;
+        }
+
+        // 6. Trava a ordem contra o reordenamento do core (custom_menu_order + menu_order),
+        //    que roda depois deste hook. Ver filter_menu_order().
+        $this->final_menu_order = [];
+        foreach ($menu as $menu_item) {
+            $this->final_menu_order[] = isset($menu_item[2]) ? (string) $menu_item[2] : '';
         }
     }
 
@@ -329,8 +516,7 @@ class WPAT_Menu_Editor {
         // $menu ainda NÃO está ordenado neste hook (o WP faz uksort + strnatcasecmp só
         // depois do admin_menu, e o core insere Posts/Páginas depois de Comentários).
         // "Ordem original" = cópia ordenada do mesmo jeito que o WP vai ordenar.
-        $sorted = $menu;
-        uksort($sorted, 'strnatcasecmp');
+        $sorted = $this->sort_like_core($menu);
 
         // 1. Índice ref => entrada (primeira ocorrência) e âncora de cada separator.
         //    A âncora é o último item NÃO-separator visto antes dele. Como hide_menu_items
@@ -425,42 +611,46 @@ class WPAT_Menu_Editor {
         
         // Armazenar links externos para redirecionamento
         $external_links = [];
-        
+
+        // Renomear/ícone/ocultar de um custom item ficam chaveados pelo id (custom_<ts>):
+        // é o que o editor grava. hide/rename/change_icons casam pelo slug de $menu e
+        // rodam antes deste método, então o custom item é tratado aqui mesmo.
+        $hidden_items  = (array) ($this->options['hidden_items'] ?? []);
+        $renamed_items = (array) ($this->options['renamed_items'] ?? []);
+        $icon_changes  = (array) ($this->options['icon_changes'] ?? []);
+
         foreach ($custom_items as $item) {
             // Pular separadores e labels - eles são visuais apenas
             if (empty($item['title'])) {
                 continue;
             }
-            
+
             $type = $item['type'] ?? 'link';
             if ($type === 'separator' || $type === 'label') {
                 continue;
             }
-            
-            $url = !empty($item['url']) ? $item['url'] : '#';
-            $icon = !empty($item['icon']) ? $item['icon'] : 'dashicons-admin-links';
+
             $item_id = !empty($item['id']) ? $item['id'] : 'custom_' . $position;
-            
-            // Verificar se URL é externa
-            $is_external = (strpos($url, 'http://') === 0 || strpos($url, 'https://') === 0);
-            
-            // Verificar se é URL admin interna (sem http)
-            $is_admin_url = !$is_external && (
-                strpos($url, '.php') !== false || 
-                strpos($url, 'admin.php') !== false ||
-                strpos($url, '?page=') !== false
-            );
-            
-            if ($is_external) {
-                // Link externo: criar slug único para redirecionamento
+
+            if (array_key_exists($item_id, $hidden_items) && $this->is_hidden_for_current_user($hidden_items[$item_id])) {
+                continue;
+            }
+
+            $title = !empty($renamed_items[$item_id]) ? $renamed_items[$item_id] : $item['title'];
+            $url   = !empty($item['url']) ? $item['url'] : '#';
+            $icon  = !empty($icon_changes[$item_id]) ? $icon_changes[$item_id]
+                   : (!empty($item['icon']) ? $item['icon'] : 'dashicons-admin-links');
+
+            if (strpos($url, 'http://') === 0 || strpos($url, 'https://') === 0) {
+                // Link externo: página oculta que redireciona (slug único).
                 $menu_slug = 'wpat-ext-' . sanitize_key($item_id);
                 $external_links[$menu_slug] = $url;
-            } else if ($is_admin_url) {
-                // URL admin interna: usar direto
-                $menu_slug = $url;
             } else {
-                // Outro tipo de link
-                $menu_slug = $url;
+                // Link interno: slug ÚNICO (a URL com o marcador wpat_link). Com o mesmo
+                // slug de um item nativo (ex.: upload.php), o reordenamento do core por
+                // slug (custom_menu_order, ligado pelo WooCommerce) jogava o nativo para
+                // o fim, e o link herdava o submenu dele ($submenu['upload.php']).
+                $menu_slug = $this->internal_link_slug($url, $item_id);
             }
 
             // Registra o mapeamento id => slug real. menu_order e custom_items[].group
@@ -477,10 +667,10 @@ class WPAT_Menu_Editor {
             // fora delas. 'read' aqui é intencional pra permitir links visíveis a users
             // de baixo privilégio quando o admin assim configurou.
             $menu[$position] = [
-                $item['title'],                                    // [0] Título
+                $title,                                            // [0] Título
                 'read',                                            // [1] Capability
                 $menu_slug,                                        // [2] Slug/URL
-                $item['title'],                                    // [3] Page title
+                $title,                                            // [3] Page title
                 'menu-top menu-custom-item',                       // [4] Classes
                 $html_id,                                          // [5] ID (vira o id do <li>; admin-menu-groups.js acha o item por ele)
                 $icon,                                             // [6] Ícone
@@ -495,6 +685,30 @@ class WPAT_Menu_Editor {
         }
     }
     
+    /**
+     * Slug de $menu para um custom link interno: a própria URL (o core usa o slug como
+     * href) com o marcador wpat_link=<id>, que nenhum item nativo tem. Slug de página
+     * sem arquivo (ex.: "woocommerce", "wc-admin&path=/x") vira admin.php?page=….
+     */
+    private function internal_link_slug($url, $item_id) {
+        $url      = (string) $url;
+        $fragment = '';
+        $hash     = strpos($url, '#');
+        if ($hash !== false) {
+            $fragment = substr($url, $hash);
+            $url      = substr($url, 0, $hash);
+        }
+        if ($url !== '' && strpos($url, '.php') === false && strpos($url, '/') === false
+            && preg_match('/^[A-Za-z0-9_\-]+(?:&|$)/', $url)) {
+            $url = 'admin.php?page=' . $url;
+        }
+        $marker = 'wpat_link=' . rawurlencode((string) $item_id);
+        if ($url === '') {
+            return '#' . $marker;
+        }
+        return $url . (strpos($url, '?') === false ? '?' : '&') . $marker . $fragment;
+    }
+
     /**
      * Registra páginas de redirecionamento para links externos
      */
@@ -563,13 +777,9 @@ class WPAT_Menu_Editor {
     
     private function hide_menu_items($items_to_hide) {
         global $menu, $submenu;
-        $user = wp_get_current_user();
-        $user_roles = $user->roles;
-        
+
         foreach ($items_to_hide as $item_id => $roles) {
-            if (is_array($roles) && !empty($roles)) {
-                if (empty(array_intersect($user_roles, $roles))) continue;
-            }
+            if (!$this->is_hidden_for_current_user($roles)) continue;
             
             if (strpos($item_id, '::') !== false) {
                 list($parent, $sub_slug) = explode('::', $item_id);
@@ -604,7 +814,7 @@ class WPAT_Menu_Editor {
                 if (isset($submenu[$parent])) {
                     foreach ($submenu[$parent] as $key => $sub_item) {
                         if ($sub_item[2] === $sub_slug) {
-                            $submenu[$parent][$key][0] = $new_title;
+                            $submenu[$parent][$key][0] = $this->title_keeping_badges($new_title, $sub_item[0]);
                             break;
                         }
                     }
@@ -612,7 +822,7 @@ class WPAT_Menu_Editor {
             } else {
                 foreach ($menu as $key => $item) {
                     if (isset($item[2]) && $item[2] === $item_id) {
-                        $menu[$key][0] = $new_title;
+                        $menu[$key][0] = $this->title_keeping_badges($new_title, $item[0]);
                         break;
                     }
                 }
@@ -647,8 +857,7 @@ class WPAT_Menu_Editor {
         // Índice ref => entrada de $menu, na ordem visual do WP ($menu ainda não está
         // ordenado neste hook). ref = id do custom item (custom_<ts>) ou slug — o mesmo
         // vocabulário de groups[].items. Ver get_menu_item_ref().
-        $sorted = $menu;
-        uksort($sorted, 'strnatcasecmp');
+        $sorted = $this->sort_like_core($menu);
         $by_ref = [];
         foreach ($sorted as $menu_item) {
             if (!isset($menu_item[2])) continue;
@@ -742,6 +951,9 @@ class WPAT_Menu_Editor {
         // Itens não agrupados (fallback): tudo que existe em $menu e não está em nenhum grupo
         // — plugin instalado depois, item removido de um grupo no editor, grupos preservados
         // ao reativar o Smart Renaming — entra no fim, na ordem visual do WP. Nada some.
+        // Ganham a classe do grupo virtual "OUTROS" (get_sidebar_groups): sem header
+        // próprio pareciam fazer parte do último grupo e não recolhiam com ele.
+        $ungrouped_class = $this->group_css_class(self::UNGROUPED_GROUP_ID);
         foreach ($sorted as $menu_item) {
             if (!isset($menu_item[2])) continue;
             if (empty($menu_item[0]) && empty($menu_item[2])) continue;
@@ -754,6 +966,8 @@ class WPAT_Menu_Editor {
 
             if (isset($used_items[$this->get_menu_item_ref($menu_item)])) continue;
 
+            $menu_item[4] = trim((isset($menu_item[4]) ? (string) $menu_item[4] : '') . ' ' . $ungrouped_class);
+            $this->has_ungrouped_items = true;
             $new_menu[$position] = $menu_item;
             $position++;
         }
@@ -1186,8 +1400,13 @@ class WPAT_Menu_Editor {
      * @return array|WP_Error ['preserved' => bool, 'groups' => array]
      */
     private function enable_smart_mode() {
-        $existing = get_option('wpat_menu_editor_smart', []);
-        if (!is_array($existing)) {
+        $existing = get_option('wpat_menu_editor_smart', null);
+        if ($existing === null || $existing === false) {
+            // Primeira ativação (a option Smart nunca existiu): herda do modo plano o que
+            // não é estrutura — renomes, ocultos, ícones, links e "Aplicar Para". Sem isso
+            // o que o usuário fez no plano sumia ao ligar o Smart, sem aviso.
+            $existing = $this->inheritable_flat_customizations();
+        } elseif (!is_array($existing)) {
             $existing = [];
         }
 
@@ -1218,6 +1437,30 @@ class WPAT_Menu_Editor {
         update_option('wpat_smart_rename_enabled', true);
 
         return ['preserved' => false, 'groups' => $options['groups']];
+    }
+
+    /**
+     * Personalizações do modo plano que fazem sentido no Smart. Custom items perdem o
+     * grupo (no plano não há grupo) e entram em "Não Agrupados" / OUTROS.
+     */
+    private function inheritable_flat_customizations() {
+        $flat = get_option('wpat_menu_editor', []);
+        if (!is_array($flat)) {
+            return [];
+        }
+        $custom_items = [];
+        foreach ((array) ($flat['custom_items'] ?? []) as $ci) {
+            if (!is_array($ci)) continue;
+            $ci['group'] = '';
+            $custom_items[] = $ci;
+        }
+        return [
+            'hidden_items' => (array) ($flat['hidden_items'] ?? []),
+            'renamed_items' => (array) ($flat['renamed_items'] ?? []),
+            'icon_changes' => (array) ($flat['icon_changes'] ?? []),
+            'apply_to_roles' => (array) ($flat['apply_to_roles'] ?? []),
+            'custom_items' => $custom_items,
+        ];
     }
 
     /**
@@ -1262,6 +1505,9 @@ class WPAT_Menu_Editor {
         $renamed_items = [];
         $hidden_items = [];
         $woo_active = class_exists('WooCommerce');
+        // Slugs já postos num grupo (vale entre grupos): um item que a LOJA pegou pela
+        // capability não pode entrar também em PLUGINS.
+        $assigned = [];
         
         // Mapear slugs
         $available_slugs = [];
@@ -1319,10 +1565,21 @@ class WPAT_Menu_Editor {
                     }
                 }
 
-                if ($found) {
+                if ($found && !isset($assigned[$found])) {
                     $group_items[] = $found;
                     $used_slugs[] = $found;
+                    $assigned[$found] = true;
                     $renamed_items[$found] = $label;
+                }
+            }
+
+            if (!empty($config['include_store_items'])) {
+                foreach ($original_menu as $item) {
+                    if ($item['type'] === 'separator' || isset($assigned[$item['slug']])) continue;
+                    if (!$this->is_store_menu_item($item)) continue;
+                    $group_items[] = $item['slug'];
+                    $used_slugs[] = $item['slug'];
+                    $assigned[$item['slug']] = true;
                 }
             }
             
@@ -1344,9 +1601,10 @@ class WPAT_Menu_Editor {
                             }
                         }
                         
-                        if (!$is_woo && !in_array($item['slug'], $used_slugs)) {
+                        if (!$is_woo && !in_array($item['slug'], $used_slugs) && !isset($assigned[$item['slug']])) {
                             $group_items[] = $item['slug'];
                             $used_slugs[] = $item['slug'];
+                            $assigned[$item['slug']] = true;
                         }
                     }
                 }
@@ -1383,6 +1641,23 @@ class WPAT_Menu_Editor {
         ];
     }
     
+    /**
+     * Item de 1º nível que pertence à loja: slug do WooCommerce (wc-*, woocommerce*,
+     * produtos, pedidos, cupons) ou capability de loja (plugins de pedidos costumam usar
+     * edit_shop_orders / manage_woocommerce).
+     */
+    private function is_store_menu_item($item) {
+        $slug = (string) ($item['slug'] ?? '');
+        $page = preg_match('/[?&]page=([^&]+)/', $slug, $m) ? $m[1] : $slug;
+        if (strpos($page, 'wc-') === 0 || strpos($page, 'woocommerce') === 0) return true;
+        foreach (['post_type=product', 'post_type=shop_order', 'post_type=shop_coupon'] as $needle) {
+            if (strpos($slug, $needle) !== false) return true;
+        }
+        $store_caps = ['manage_woocommerce', 'edit_shop_orders', 'edit_others_shop_orders',
+            'view_woocommerce_reports', 'edit_products', 'edit_shop_coupons'];
+        return in_array((string) ($item['capability'] ?? ''), $store_caps, true);
+    }
+
     public static function get_dashicons() {
         return [
             'dashicons-admin-appearance','dashicons-admin-comments','dashicons-admin-customizer',

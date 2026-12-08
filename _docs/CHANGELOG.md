@@ -12,6 +12,19 @@
 
 ## [Unreleased] - Em desenvolvimento
 
+### Corrigido
+- Menu Editor: escolher, cancelar ou fechar o seletor de ícone não fecha mais o modal "Novo Link", "Novo Grupo" ou "Editar Item"; Esc fecha só o modal de cima.
+- Menu Editor: renomear um item mantém o contador (pedidos, comentários, atualizações) no menu lateral, inclusive no formato do WooCommerce.
+- Menu Editor: um link customizado para uma página que já está no menu (ex.: Mídia) não move mais o item original para o fim nem herda o submenu dele.
+- Menu Editor: renomear, trocar o ícone e ocultar um link customizado agora valem no menu lateral.
+- Menu Editor com WooCommerce: o menu lateral segue a ordem do editor (Produtos não é mais puxado para depois de WooCommerce), nos dois modos.
+- Smart Renaming: Pagamentos, Marketing e menus de loja entram em LOJA; itens sem grupo ficam sob um grupo "OUTROS", que recolhe.
+
+### Alterado
+- Menu Editor: o salvamento automático não recarrega mais a página (a rolagem e os modais ficam onde estão). O botão "Atualizar menu lateral" aparece depois de salvar.
+- Menu Editor: na primeira vez que o Smart Renaming é ligado, ele herda os nomes, ícones, ocultos e links do modo plano. A tela avisa que cada modo guarda suas próprias personalizações.
+- Menu Editor: o editor mostra o contador atual de cada item, "N subitens" no lugar de "(N)" e onde ficam os separadores. O handle de arraste ficou alinhado.
+
 ---
 
 ## [0.9.2] - 06/11/2026

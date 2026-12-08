@@ -33,7 +33,7 @@
 |---|---|
 | `class-admin-panel.php` | `WPAT_Admin_Panel`: CSS "Custom Interface" no `admin_head`, classe `wpat-custom-ui-active` no body, logo da admin bar, captura e ocultação de nós da admin bar por role. · Option `wpat_admin_panel`; `admin.css` (accent), `partials/admin-panel.php`. · ⚠️ a captura só grava o transient quando ele está ausente, porque gravar a cada pageview é write no hot path. |
 | `class-menu-editor.php` | `WPAT_Menu_Editor`: captura o menu original, aplica ocultar/renomear/ícones/custom items/ordem (flat ou grupos Smart), 5 AJAX do editor, Smart Renaming. · `admin.js` (MenuEditor), `admin-menu-groups.js`, `partials/menu-editor.php`. · ⚠️ toda leitura/escrita escolhe a option pelo flag `wpat_smart_rename_enabled` (Sessão 3). |
-| ↳ ⚠️ | `$menu` ainda não está ordenado no `admin_menu`: ordenar uma cópia com `uksort(strnatcasecmp)` antes de capturar/reordenar · custom items identificados pelo id HTML `menu-custom-<id>` (`$menu[5]`), não pelo slug, porque um custom link pode ter o slug de um item nativo (Sessão 20) · captura só para `manage_options`. |
+| ↳ ⚠️ | `$menu` não está ordenado no `admin_menu`: `sort_like_core()` (uksort + filtro `menu_order`) antes de capturar/reordenar · a ordem final é travada nos filtros `custom_menu_order`/`menu_order` (WooCommerce reordena depois, Sessão 26) · custom items pelo id HTML `menu-custom-<id>` (`$menu[5]`) e slug único (Sessão 20/26) · captura só p/ `manage_options`. |
 | `class-utilities.php` | `WPAT_Utilities`: upload de SVG com sanitizador por allowlist, ocultar admin notices por role, fechar comentários (`pre_option_*`), URL de login customizada, auto-ocultar Comentários no Menu Editor. · Option `wpat_utilities`; `partials/utilities.php`. · ⚠️ `wp-login.php` só é carregado no `wp_loaded`, nunca antes do `init` (Sessão 22). |
 | ↳ ⚠️ | SVG: `LIBXML_NONET`, nunca `LIBXML_NOENT` (XXE) · comparar por `localName` minúsculo e remover atributos com `removeAttributeNode`, porque prefixo/namespace escapava da checagem (Sessão 18, Sessão 19). |
 | `class-snippets.php` | `WPAT_Snippets`: CPT `wpat_snippet` (PHP/CSS/JS), engine no `init` @1 (eval do PHP, fila de impressão CSS/JS), crash protection, single-use com trava atômica, safe mode, metaboxes do editor nativo, 5 AJAX da lista, import/export JSON. · `partials/snippets.php`, `snippets-list.js`, script inline do edit screen (via Core). · ⚠️ ver seção Snippets. |
@@ -67,7 +67,7 @@
 
 | arquivo | o que faz hoje · quem consome · ⚠️ principal |
 |---|---|
-| `admin.js` | `WPAdminToolkit` da settings page: auto-save de `#wpat-form` (`wpat_save_settings`), media picker do logo, itens da admin bar, MenuEditor (drag & drop, grupos, custom items, renomear, ícones, modal de ocultar, A-Z, auto-save 2 s, Smart Renaming). · `wpatAdmin`. · ⚠️ escuta `#wpat-form`, `.wpat-main-toggle`, `.wpat-suboption`, `.wpat-save-btn` globalmente. |
+| `admin.js` | `WPAdminToolkit` da settings page: auto-save de `#wpat-form` (`wpat_save_settings`), media picker do logo, itens da admin bar, MenuEditor (drag & drop, grupos, custom items, ícones, ocultar, A-Z, auto-save sem reload, Smart). · `wpatAdmin`. · ⚠️ escuta `#wpat-form`, `.wpat-main-toggle`, `.wpat-suboption`, `.wpat-save-btn` globalmente; modal do editor fecha só a si (`closeModal`). |
 | ↳ ⚠️ | `getDomHiddenSlugs()` tira a classe `.collapsed` dos grupos antes de medir, porque grupo recolhido parecia "oculto por CSS" e o auto-save apagava itens (Sessão 20) · há código de UI WebP (`initWebpToggle`, `.wpat-webp-options`) sem markup correspondente: inerte. |
 | `admin-menu-groups.js` | Em toda tela admin com grupos: injeta headers colapsáveis no `#adminmenu`, marca itens com `data-group`, guarda o estado recolhido em `localStorage['wpat_collapsed_groups']`. · `wpatMenuGroups.groups`. · ⚠️ itens do grupo = `<li>` com a classe `wpat-group-<id>` gravada pelo PHP, nunca casados pelo href (Sessão 25); valor não-array no localStorage é descartado. |
 | `snippets-list.js` | Lista de snippets: filtros live (busca, tipo, escopo, tag), toggle inline, bulk, import (multipart), export (form POST). · `wpatAdmin.nonce` (`wpat_nonce`). · ⚠️ linha sem `data-type` conta como `php`. |
@@ -95,6 +95,7 @@
 |---|---|
 | `_dev/playground/start.sh` | Sobe o WordPress Playground (CLI 3.1.59, PHP 8.3, SQLite) em `127.0.0.1:9400` com o plugin montado de uma CÓPIA de `files/` em `~/Library/Caches/wpat-playground/plugin` (sem `.DS_Store` nem `*.zip`); gera as imagens de teste. · `.claude/launch.json` → `wpat-playground`. · ⚠️ nunca montar `files/` direto: "Excluir plugin" no WP de teste apagaria o código-fonte. |
 | `_dev/playground/blueprint.json` | Passos do Playground: `WP_DEBUG`/`WP_DEBUG_LOG`, ativa o plugin, cria `author1`/`editor1`, abre na página do plugin. · `start.sh`. · Site efêmero: cada start é um WordPress zerado. |
+| `_dev/playground/blueprint-woo.json` + `mu/wpat-test-badges.php` | Modo `start.sh --woo` (launch `wpat-playground-woo`): instala o WooCommerce e cria menus com badge aninhado, para testar o Menu Editor. |
 | `_dev/playground/mu/wpat-test-helper.php` | MU-plugin de teste: `?wpat_test_as=<login>` troca de usuário sem senha; `?wpat_test_dump=<ação>` inspeciona e prepara estado (options, posts, snippets, logs, anexos, cron, mail, usuários `tfa_*`). · `start.sh` monta em `mu-plugins`. · ⚠️ só responde em `127.0.0.1:9400`/`localhost:9400` e nunca entra no pacote. |
 | `_dev/playground/testimg/gen.php` | Gera com GD as imagens-base de teste (foto 3000×2000, PNG, logo, JPG de 1 KB, GIF). · `start.sh`, saída em `~/Library/Caches/wpat-playground/testimg`, servida em `/wp-content/wpat-testimg/`. |
 | `_dev/playground/testimg/mk.py` | Injeta EXIF/GPS/XMP/comentário e Orientation 6 nos JPEGs e monta um GIF animado de 2 quadros. · `start.sh`, depois do `gen.php`. |
@@ -250,6 +251,7 @@ window.wpatSnippetEditor = { settings: { php, css, js } | null }  // edit screen
 |---|---|---|---|
 | `admin_menu` | 9999 | `capture_menu()` | Snapshot do menu original → transient `wpat_original_menu` |
 | `admin_menu` | 99999 | `apply_customizations()` | Ocultar, renomear, ícones, custom items, ordem |
+| `custom_menu_order` / `menu_order` | `PHP_INT_MAX` | `filter_*` | Devolvem a ordem final de `$menu` quando reordenamos (senão passam direto) |
 | `wp_ajax_wpat_get_menu_structure` | — | `ajax_get_menu_structure()` | Snapshot + estado atual para o editor |
 | `wp_ajax_wpat_save_menu` | — | `ajax_save_menu()` | Salva na option do modo atual |
 | `wp_ajax_wpat_reset_menu` | — | `ajax_reset_menu()` | Flag false, apaga as duas options e o transient |
@@ -289,21 +291,22 @@ Todos os AJAX: nonce `wpat_nonce` + `manage_options` + `deny_if_no_plugin_access
 
 ### Option auxiliar e transient
 - `wpat_smart_rename_enabled` (bool): modo global. true → `wpat_menu_editor_smart`; false → `wpat_menu_editor`.
-- `wpat_original_menu` (transient, `DAY_IN_SECONDS`): lista de `{type: menu|separator, id, title, title_raw, capability, slug, icon, position, classes, submenu[]}`. Apagado por save e reset (recaptura no próximo load).
+- `wpat_original_menu` (transient, `DAY_IN_SECONDS`): lista de `{type: menu|separator, id, title, badge, title_raw, capability, slug, icon, position, classes, submenu[]}` — `title` em texto puro, `badge` = número do contador (ou `''`). Apagado por save e reset.
 
 ### Captura (`capture_menu`)
-- Só para `manage_options`, porque o snapshot é global e o menu de um editor (sem Plugins/Usuários) faria o save do admin apagar esses slugs dos grupos.
-- Ordena uma cópia de `$menu` com `uksort(strnatcasecmp)`, igual ao core depois do hook.
-- Separator = classe `wp-menu-separator` em `$item[4]` (ou título e slug vazios), porque os separators nativos (`separator1`, `separator-last`) têm slug.
+- Só para `manage_options`: o snapshot é global e o menu de um editor faria o save do admin apagar slugs dos grupos.
+- Ordena uma cópia com `sort_like_core()`: uksort + `menu_order` se `custom_menu_order` (mesmo critério do `sort_menu()` do core).
+- Badge = `<span>` com `awaiting-mod|update-plugins|menu-counter|count-N`, aninhado; o fim é achado contando `<span>`/`</span>` (`split_title_badges`).
+- Separator = classe `wp-menu-separator` em `$item[4]` (ou título e slug vazios): os nativos têm slug.
 - Aplica `current_user_can()` em itens e submenus, espelhando o filtro do WP (Sessão 4).
 
 ### Aplicação (`apply_customizations`)
 - Sai se `enabled` vazio ou se `apply_to_roles` não casa com o usuário.
-- Ordem: 1 ocultar → 2 renomear → 3 ícones → 4 custom items → 5 reordenar (Smart com `groups` → `apply_group_structure`; flat com `menu_order` → `apply_flat_order`).
+- Ordem: 1 ocultar → 2 renomear (mantém os badges do título original) → 3 ícones → 4 custom items → 5 reordenar (Smart → `apply_group_structure`; flat com `menu_order` → `apply_flat_order`) → 6 `final_menu_order` para os filtros do core.
 - **Flat:** refs salvas primeiro, o resto no fim na ordem visual do WP. Separators nativos reinseridos ancorados ao item visível anterior: nunca no início, nunca dois seguidos, nunca no fim. Slug duplicado: só a 1ª ocorrência.
-- **Smart:** grupos na ordem salva; grupo com `hidden_roles` aplicável some inteiro (itens marcados como consumidos para não caírem no fim); `sort_alpha` ordena pelo título limpo; sem separators entre grupos (decisão de produto, Sessão 12); item fora de qualquer grupo entra no fim (nada some); custom item só com `custom_items[].group` (dado antigo) entra no fim do grupo.
-- ⚠️ cada item agrupado ganha a classe `wpat-group-<id>` em `$menu[4]` (vira o `class` do `<li>`): é por ela que o `admin-menu-groups.js` monta headers e recolhe, porque casar pelo href puxava itens de outro grupo (Sessão 25). Grupo oculto não tem itens marcados → sem header.
-- **Custom items:** posição = maior posição inteira + 1 (cast `int`, porque posição decimal viraria chave float); cap `read`; `type` separator/label não entra no `$menu`; link externo vira slug `wpat-ext-<id>` numa página oculta (`add_submenu_page('')`) que redireciona no `load-<hook>` com `esc_url_raw`.
+- **Smart:** grupos na ordem salva; grupo com `hidden_roles` aplicável some inteiro (itens consumidos); `sort_alpha` pelo título limpo; sem separators entre grupos (Sessão 12); item fora de grupo vai pro fim com a classe do grupo virtual `wpat-outros` ("OUTROS", `get_sidebar_groups()` → Core); custom item só com `custom_items[].group` (legado) no fim do grupo.
+- ⚠️ cada item agrupado ganha a classe `wpat-group-<id>` em `$menu[4]` (`class` do `<li>`): o `admin-menu-groups.js` monta headers por ela, porque casar pelo href puxava itens de outro grupo (Sessão 25).
+- **Custom items:** posição = maior inteira + 1 (cast `int`); cap `read`; separator/label fora do `$menu`; rename/ícone/ocultar chaveados pelo id aplicados aqui; link externo → slug `wpat-ext-<id>` (página oculta que redireciona no `load-<hook>`); interno → URL + `wpat_link=<id>` (slug nunca igual a um nativo; slug de página vira `admin.php?page=`).
 
 ### Save (`ajax_save_menu`)
 - Recebe um JSON único em `menu_data` (`stripslashes` + `json_decode`); cada chave tem sanitizador próprio.
@@ -311,20 +314,20 @@ Todos os AJAX: nonce `wpat_nonce` + `manage_options` + `deny_if_no_plugin_access
 - Grava na option do modo atual e confere `last_modified`; divergência → erro "Falha ao verificar salvamento".
 
 ### Smart Renaming
-- Ligar (`enable_smart_mode()`): se `wpat_menu_editor_smart` tem estrutura (algum grupo com itens ou custom item atribuído), reusa e garante `enabled = 1` (`preserved: true`); senão gera com `build_smart_rename_options()` a partir do snapshot.
-- Estrutura padrão: `loja` (só com WooCommerce), `blog`, `site`, `plugins` (todo item não-core e não-Woo), `configuracoes`. Renomes/ocultos/ícones/custom items/`apply_to_roles` já salvos vencem os automáticos.
+- Ligar (`enable_smart_mode()`): se `wpat_menu_editor_smart` tem estrutura, reusa e garante `enabled = 1` (`preserved: true`); senão gera com `build_smart_rename_options()`. Option Smart inexistente (1ª ativação) → herda do plano renomes, ocultos, ícones, custom items (sem grupo) e `apply_to_roles`.
+- Estrutura padrão: `loja` (só com WooCommerce; + todo item de loja: slug `wc-*`/`woocommerce*`/produto/pedido/cupom ou cap de loja), `blog`, `site`, `plugins` (o resto não-core), `configuracoes`; item num grupo não entra em outro. Personalizações já salvas vencem as automáticas.
 - Match dos itens: exato, depois por `page=` (com `path=` opcional para `wc-admin`); nunca `strpos` solto, porque `edit.php` casava com `edit.php?post_type=wp_template` (Sessão 4).
-- ⚠️ grava a option antes do flag, porque falha no meio deve deixar o modo flat intacto em vez de Smart sem estrutura.
+- ⚠️ grava a option antes do flag: falha no meio deixa o modo flat intacto.
 - Desligar: só o flag; as duas options ficam. Regenerar do zero = "Restaurar" (reset) e ligar de novo.
 
 ### Invariantes
 - ⚠️ quem lê/escreve as options do editor escolhe pela flag: Core (`enqueue_menu_groups_assets`, `render_admin_page`), partial, Utilities (auto-hide) e o próprio módulo.
 - ⚠️ `is_phantom_separator_slug()` (`^separator[-_]?(\d+|last)$`) filtra slugs fantasmas em `apply_*`, `ajax_get_menu_structure`, `sanitize_groups` e `sanitize_menu_order`.
 - ⚠️ slugs são desduplicados entre grupos no get e no save; `apply_group_structure` também deduplica em runtime.
-- ⚠️ listas de roles salvas com `array_values`, porque chave não sequencial vira objeto no JSON e o editor não reconhece as roles marcadas.
+- ⚠️ listas de roles salvas com `array_values`: chave não sequencial vira objeto no JSON.
 - ⚠️ modal de ocultar: nenhuma role marcada = remove a chave; todas marcadas = grava `[]` (vale para roles futuras); `[]` abre com todas marcadas. Igual para `groups[].hidden_roles` (Sessão 6).
 - ⚠️ `ajax_get_menu_structure` relê flag e option do banco, porque `$this->options` do construtor pode estar defasado depois de um toggle no mesmo carregamento.
-- No `admin.js`: o editor sempre carrega; o toggle só muda `data-mode` (`grouped` / `flat`); auto-save com debounce de 2 s e 4 estados (`pending`, `saving`, `saved`, `error`), sem reload no sucesso.
+- No `admin.js`: o editor sempre carrega; o toggle muda `data-mode` (`grouped`/`flat`); auto-save com debounce de 2 s, um save por vez, **nunca recarrega** (botão "Atualizar menu lateral"); `flushSave()` antes de recarregar ou trocar o modo; `sendBeacon` no `pagehide` (Sessão 26).
 
 ---
 

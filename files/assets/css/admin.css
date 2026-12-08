@@ -195,6 +195,10 @@ body.wpat-custom-ui-active .wpat-wrap {
     line-height: 1.5;
 }
 
+.wpat-col-left p.menu-editor-mode-note {
+    margin-top: 8px;
+}
+
 /* =====================================================
    FORM FIELDS
    ===================================================== */
@@ -1078,20 +1082,26 @@ body.wpat-custom-ui-active .wpat-wrap {
     content: ' *';
 }
 
-.menu-item-handle {
+/* Seletor com a mesma especificidade do core (.menu-item-bar .menu-item-handle, das
+   telas de Menus/Widgets, carregado em todo o admin): com só .menu-item-handle o core
+   vencia e o handle virava uma caixa com borda, desalinhada da barra do item. */
+.menu-item-bar .menu-item-handle {
     cursor: move;
+    position: static;
     padding: 10px 8px 10px 12px;
     color: #ccc;
     box-shadow: none;
+    height: auto;
     min-height: 0;
     max-width: none;
     line-height: 1;
     border: 0;
     margin-left: 0;
     background: transparent;
+    overflow: visible;
 }
 
-.menu-item-handle:hover {
+.menu-item-bar .menu-item-handle:hover {
     color: var(--wpat-accent);
 }
 
@@ -1152,7 +1162,35 @@ body.wpat-custom-ui-active .wpat-wrap {
 .menu-item-count {
     font-size: 11px;
     color: #999;
-    margin-left: 5px;
+    margin-left: 8px;
+    white-space: nowrap;
+}
+
+/* Badge atual do item (pedidos, comentários...): mesma pílula do sidebar do WP. */
+.menu-item-badge {
+    display: inline-block;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    margin-left: 6px;
+    border-radius: 9px;
+    background: #d63638;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 18px;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+/* Item seguido de um separador nativo no menu lateral (modo plano). */
+.menu-item.has-separator-after {
+    border-bottom: 3px double #dcdcde;
+}
+
+.ungrouped-items-container p.description {
+    margin: -4px 0 8px;
+    font-size: 12px;
 }
 
 .menu-item-actions {

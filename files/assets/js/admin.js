@@ -499,8 +499,14 @@
         isSmartMode: false,
         
         // Timer e estado do auto-save (debounce de 2s após qualquer alteração).
+        // O save NUNCA recarrega a página (decisão do owner, Sessão 26): o reload com
+        // modal aberto fechava o modal e perdia o texto digitado, e a rolagem voltava ao
+        // topo a cada arraste. O sidebar só muda no próximo carregamento — o botão
+        // "Atualizar menu lateral" aparece depois do primeiro save.
         autoSaveTimer: null,
         autoSaveDelay: 2000,
+        saveRequest: null,      // jqXHR do save em andamento
+        saveAgain: false,       // houve mudança durante o save → salvar de novo ao terminar
 
         init: function() {
             if (!$('#menu-editor-container').length) return;
@@ -519,11 +525,15 @@
             // Toggle Smart Renaming — não controla mais visibilidade, só o modo.
             $(document).on('change', '#smart_rename_enabled', function() {
                 var isEnabled = $(this).is(':checked');
-                if (isEnabled) {
-                    self.applySmartRename();
-                } else {
-                    self.disableSmartRename();
-                }
+                // Grava antes o que estiver pendente: depois da troca o save iria para a
+                // option do outro modo.
+                self.flushSave().always(function() {
+                    if (isEnabled) {
+                        self.applySmartRename();
+                    } else {
+                        self.disableSmartRename();
+                    }
+                });
             });
             
             // Novo Grupo
@@ -664,14 +674,49 @@
                 });
             });
             
-            // Modais
+            // Modais: cada um fecha SÓ a si mesmo. O seletor de ícone abre por cima de
+            // "Novo Link" / "Novo Grupo" / "Editar Item"; fechar todos aqui fazia o modal
+            // de baixo sumir junto ao escolher, cancelar ou fechar o ícone (B1).
             $(document).on('click', '.modal-close, .modal-cancel', function() {
-                self.closeAllModals();
+                self.closeModal($(this).closest('.menu-editor-modal').attr('id'));
             });
             
             $(document).on('click', '.menu-editor-modal', function(e) {
                 if ($(e.target).hasClass('menu-editor-modal')) {
-                    self.closeAllModals();
+                    self.closeModal(e.target.id);
+                }
+            });
+
+            // Esc fecha só o modal de cima (o último aberto no DOM = o seletor de ícone).
+            $(document).on('keydown', function(e) {
+                if (e.key !== 'Escape') return;
+                var $open = $('.menu-editor-modal:visible');
+                if ($open.length) {
+                    self.closeModal($open.last().attr('id'));
+                }
+            });
+
+            // Recarregar para ver o menu lateral com as alterações salvas.
+            $(document).on('click', '#menu-editor-refresh-sidebar', function() {
+                var $btn = $(this).prop('disabled', true);
+                self.flushSave().always(function() {
+                    location.reload();
+                });
+                setTimeout(function() { $btn.prop('disabled', false); }, 5000);
+            });
+
+            // Saindo da página com um save agendado: envia na hora (sendBeacon sobrevive
+            // ao unload). Sem reload automático, sair logo depois de mexer é o caso comum.
+            $(window).on('pagehide', function() {
+                if (!self.autoSaveTimer) return;
+                clearTimeout(self.autoSaveTimer);
+                self.autoSaveTimer = null;
+                if (navigator.sendBeacon) {
+                    var fd = new FormData();
+                    fd.append('action', 'wpat_save_menu');
+                    fd.append('nonce', wpatAdmin.nonce);
+                    fd.append('menu_data', JSON.stringify(self.collectData()));
+                    navigator.sendBeacon(wpatAdmin.ajaxUrl, fd);
                 }
             });
             
@@ -934,6 +979,23 @@
                 // pra ordem natural do menuData. Itens novos (não em menu_order) ficam ao final.
                 var savedOrder = (this.options && this.options.menu_order) || [];
                 var byslug = {};
+
+                // Separators nativos não são itens do editor: o PHP os reinsere logo depois
+                // do item que os precedia (apply_flat_order). Marca esse item para mostrar
+                // a linha do separador abaixo dele.
+                var prevSlug = null;
+                $.each(this.menuData, function(_, item) {
+                    if (item.type === 'separator') {
+                        if (prevSlug) {
+                            var anchor = self.findMenuItem(prevSlug);
+                            if (anchor) anchor.separator_after = true;
+                            prevSlug = null;
+                        }
+                        return;
+                    }
+                    if (domHidden.indexOf(item.slug) !== -1) return;
+                    prevSlug = item.slug;
+                });
                 $.each(this.menuData, function(_, item) {
                     if (item.type === 'separator') return;
                     if (domHidden.indexOf(item.slug) !== -1) return;
@@ -1019,7 +1081,8 @@
             var isHidden = this.hiddenItems[slug] !== undefined;
             var isSeparator = item.type === 'separator';
             
-            var html = '<li class="menu-item' + (isHidden ? ' is-hidden' : '') + (isSeparator ? ' is-separator' : '') + '" data-slug="' + slug + '">';
+            var sepAfter = !!item.separator_after;
+            var html = '<li class="menu-item' + (isHidden ? ' is-hidden' : '') + (isSeparator ? ' is-separator' : '') + (sepAfter ? ' has-separator-after' : '') + '" data-slug="' + slug + '"' + (sepAfter ? ' title="Seguido de um separador no menu lateral (ele acompanha o item)"' : '') + '>';
             html += '<div class="menu-item-bar">';
             html += '<span class="menu-item-handle"><span class="dashicons dashicons-move"></span></span>';
 
@@ -1037,8 +1100,15 @@
 
                 html += '<span class="menu-item-title">' + title + '</span>';
 
+                // Badge atual do item (pedidos, comentários, atualizações). Fica fora do
+                // título: renomear não mexe nele, e o PHP o mantém no sidebar.
+                if (item.badge && item.badge !== '0') {
+                    html += '<span class="menu-item-badge" title="Contador atual do item no menu lateral">' + item.badge + '</span>';
+                }
+
                 if (item.submenu && item.submenu.length > 0) {
-                    html += '<span class="menu-item-count">(' + item.submenu.length + ')</span>';
+                    var n = item.submenu.length;
+                    html += '<span class="menu-item-count" title="Itens no submenu">' + n + (n === 1 ? ' subitem' : ' subitens') + '</span>';
                 }
             }
 
@@ -1117,11 +1187,12 @@
         },
         
         openModal: function(modalId) {
-            $('#' + modalId).fadeIn(200);
+            $('#' + modalId).stop(true, true).fadeIn(200);
         },
-        
-        closeAllModals: function() {
-            $('.menu-editor-modal').fadeOut(200);
+
+        closeModal: function(modalId) {
+            if (!modalId) return;
+            $('#' + modalId).stop(true, true).fadeOut(200);
         },
         
         createNewGroup: function() {
@@ -1155,7 +1226,7 @@
             });
             
             this.markChanged();
-            this.closeAllModals();
+            this.closeModal('modal-new-group');
             
             // Limpar form
             $('#new-group-name').val('');
@@ -1218,7 +1289,7 @@
             }
             
             this.markChanged();
-            this.closeAllModals();
+            this.closeModal('modal-new-item');
             this.updateUngroupedVisibility();
             
             // Limpar form
@@ -1226,6 +1297,9 @@
             $('#new-item-target').val('');
             $('#new-item-url').val('');
             $('#field-custom-url').hide();
+            $('#new-item-icon').val('dashicons-admin-links');
+            $('#modal-new-item .icon-picker-trigger .dashicons').attr('class', 'dashicons dashicons-admin-links');
+            $('#modal-new-item .icon-name').text('dashicons-admin-links');
         },
         
         populateAdminPages: function() {
@@ -1252,18 +1326,34 @@
                 $optgroup.append('<option value="' + page.slug + '">' + page.title + '</option>');
             });
             
+            // URL de verdade do item, como o WP monta o href: slug com .php é o próprio
+            // arquivo; slug de página (add_menu_page) vira admin.php?page=…, ou
+            // pai.php?page=… quando o pai é um arquivo. O slug cru ("woocommerce") passava
+            // pelo esc_url_raw do save como "http://woocommerce".
+            function pageUrl(slug, parent) {
+                slug = String(slug || '');
+                if (slug.indexOf('.php') !== -1 || /^https?:/.test(slug)) return slug;
+                if (parent && String(parent).indexOf('.php') !== -1) {
+                    return parent + (parent.indexOf('?') === -1 ? '?' : '&') + 'page=' + slug;
+                }
+                return 'admin.php?page=' + slug;
+            }
+            function opt(value, label) {
+                return $('<option>', { value: value, text: label });
+            }
+
             // Adicionar itens do menu capturado
             $optgroup.append('<option disabled>── Do Menu Atual ──</option>');
             $.each(this.menuData, function(i, item) {
                 if (item.type === 'separator') return;
                 
                 // Item principal
-                $optgroup.append('<option value="' + item.slug + '">' + item.title + '</option>');
+                $optgroup.append(opt(pageUrl(item.slug), item.title));
                 
                 // Subitens
                 if (item.submenu && item.submenu.length > 0) {
                     $.each(item.submenu, function(j, sub) {
-                        $optgroup.append('<option value="' + sub.slug + '">  └ ' + sub.title + '</option>');
+                        $optgroup.append(opt(pageUrl(sub.slug, item.slug), '  └ ' + sub.title));
                     });
                 }
             });
@@ -1272,7 +1362,7 @@
         enableInlineEdit: function($title) {
             var currentText = $title.text();
             var $item = $title.closest('.menu-item');
-            var slug = $item.data('slug');
+            var slug = String($item.attr('data-slug'));
             
             // Construção via objeto (não interpolação em string HTML): um título
             // renomeado com aspas (ex.: " onfocus="...) quebraria o atributo e
@@ -1283,24 +1373,73 @@
             $input.focus().select();
             
             var self = this;
-            
-            $input.on('blur keypress', function(e) {
-                if (e.type === 'blur' || e.which === 13) {
+            var done = false;
+
+            // keydown (keypress não dispara para Esc). "done" evita que o blur causado
+            // por remover o input salve depois de um Esc.
+            $input.on('blur keydown', function(e) {
+                if (done) return;
+                if (e.type === 'keydown' && e.key === 'Escape') {
+                    done = true;
+                    $input.remove();
+                    $title.show();
+                    return;
+                }
+                if (e.type === 'blur' || e.key === 'Enter') {
+                    done = true;
                     var newText = $input.val().trim();
                     if (newText && newText !== currentText) {
                         $title.text(newText);
-                        self.renamedItems[slug] = newText;
+                        self.setItemTitle(slug, newText);
                         self.markChanged();
                         $item.addClass('has-unsaved-changes');
                     }
                     $input.remove();
                     $title.show();
                 }
-                if (e.which === 27) { // Escape
-                    $input.remove();
-                    $title.show();
-                }
             });
+        },
+
+        // Título/ícone de um item. Custom item: muda o próprio objeto em customItems (é o
+        // que o PHP usa pra montar o link). Item do WP: renamed_items / icon_changes, e só
+        // quando difere do original — voltar ao nome/ícone original remove a chave (antes
+        // editar só o título gravava também o ícone atual em icon_changes).
+        setItemTitle: function(slug, title) {
+            var ci = this.getCustomItemRef(slug);
+            if (ci) {
+                ci.title = title;
+                delete this.renamedItems[slug];
+                return;
+            }
+            var original = this.findMenuItem(slug);
+            if (original && title === original.title) {
+                delete this.renamedItems[slug];
+            } else {
+                this.renamedItems[slug] = title;
+            }
+        },
+
+        setItemIcon: function(slug, icon) {
+            var ci = this.getCustomItemRef(slug);
+            if (ci) {
+                ci.icon = icon;
+                delete this.iconChanges[slug];
+                return;
+            }
+            var original = this.findMenuItem(slug);
+            if (original && icon === (original.icon || '')) {
+                delete this.iconChanges[slug];
+            } else {
+                this.iconChanges[slug] = icon;
+            }
+        },
+
+        // Referência (não cópia) do custom item com esse id, ou null.
+        getCustomItemRef: function(id) {
+            for (var i = 0; i < this.customItems.length; i++) {
+                if (this.customItems[i] && this.customItems[i].id === id) return this.customItems[i];
+            }
+            return null;
         },
         
         enableGroupInlineEdit: function($group) {
@@ -1333,7 +1472,7 @@
         },
         
         openEditModal: function($item) {
-            var slug = $item.data('slug');
+            var slug = String($item.attr('data-slug'));
             var title = $item.find('.menu-item-title').text();
             var icon = $item.find('.menu-item-icon .dashicons').attr('class') || '';
             icon = icon.replace('dashicons ', '').trim();
@@ -1355,20 +1494,21 @@
             var title = $('#edit-item-title').val().trim();
             var icon = $('#edit-item-icon').val();
             
-            var $item = $('.menu-item[data-slug="' + slug + '"]');
+            var $item = $('.menu-item').filter(function() { return $(this).attr('data-slug') === slug; });
             
             if (title) {
                 $item.find('.menu-item-title').text(title);
-                this.renamedItems[slug] = title;
+                this.setItemTitle(slug, title);
             }
             
             if (icon) {
-                $item.find('.menu-item-icon .dashicons').attr('class', 'dashicons ' + icon);
-                this.iconChanges[slug] = icon;
+                // Ícone em imagem/SVG (data:, http) é trocado por um dashicon no editor.
+                $item.find('.menu-item-icon').html('<span class="dashicons ' + icon + '"></span>');
+                this.setItemIcon(slug, icon);
             }
             
             this.markChanged();
-            this.closeAllModals();
+            this.closeModal('modal-edit-item');
         },
         
         // ---------------------------------------------------------------------
@@ -1441,7 +1581,7 @@
             }
 
             this.markChanged();
-            this.closeAllModals();
+            this.closeModal('modal-hide-roles');
         },
 
         openHideGroupRolesModal: function($group) {
@@ -1478,7 +1618,7 @@
             }
 
             this.markChanged();
-            this.closeAllModals();
+            this.closeModal('modal-hide-roles');
         },
         
         selectIcon: function(icon) {
@@ -1490,7 +1630,7 @@
             $trigger.find('.dashicons').attr('class', 'dashicons ' + icon);
             $trigger.find('.icon-name').text(icon);
             
-            this.closeAllModals();
+            this.closeModal('modal-icon-picker');
         },
         
         collectData: function() {
@@ -1620,18 +1760,21 @@
         },
         
         // Persiste o estado atual do editor. Chamado pelo timer do auto-save (debounce 2s).
-        // Após o save com sucesso fazemos location.reload(true) pra refletir as mudanças
-        // no sidebar real do WP — o sidebar é renderizado server-side a cada page load,
-        // não tem como atualizá-lo in-place de forma confiável sem refresh.
-        // A reload é adiada por 600ms pra dar tempo de o usuário ver o status "Salvo".
-        // Se durante esses 600ms o user já fez outra mudança (autoSaveTimer reagendado),
-        // não recarregamos — esperamos esse próximo save terminar e ele cuida do reload.
+        // Sem reload (B2): o editor já mostra o estado novo; o sidebar do WP é montado no
+        // servidor e só reflete o save no próximo carregamento, que o usuário pede pelo
+        // botão "Atualizar menu lateral". Um save por vez: mudança durante o save marca
+        // saveAgain e salva de novo ao terminar (dois POSTs simultâneos podiam chegar fora
+        // de ordem e o mais velho vencer). Devolve o jqXHR (flushSave encadeia nele).
         saveMenu: function() {
             var self = this;
+            if (this.saveRequest) {
+                this.saveAgain = true;
+                return this.saveRequest;
+            }
             var data = this.collectData();
             self.setStatus('saving', 'Salvando…');
 
-            $.ajax({
+            this.saveRequest = $.ajax({
                 url: wpatAdmin.ajaxUrl,
                 type: 'POST',
                 data: {
@@ -1642,31 +1785,64 @@
                 success: function(response) {
                     if (response.success) {
                         self.hasChanges = false;
-                        self.setStatus('saved', 'Salvo');
-                        setTimeout(function() {
-                            // Se o user fez outra alteração nesse meio tempo, ele já enfileirou
-                            // outro save — deixa esse próximo cuidar do reload pra evitar duplo
-                            // reload e perda de mudanças que ainda estão na fila.
-                            if (!self.autoSaveTimer) {
-                                location.reload(true);
-                            } else {
-                                self.setStatus('idle', '');
-                            }
-                        }, 600);
+                        $('.menu-item.has-unsaved-changes').removeClass('has-unsaved-changes');
+                        if (!self.autoSaveTimer && !self.saveAgain) {
+                            self.setStatus('saved', 'Salvo');
+                        }
+                        $('#menu-editor-refresh-sidebar').show();
                     } else {
                         var msg = (response.data && response.data.message) ? response.data.message : 'Erro ao salvar';
                         self.setStatus('error', msg);
                     }
+                    self.afterSave();
                 },
                 error: function() {
                     self.setStatus('error', 'Erro de conexão');
+                    self.afterSave();
                 }
             });
+            return this.saveRequest;
+        },
+
+        // Fim de um save. Roda dentro do success/error — antes dos .then() de quem
+        // encadeou (flushSave) —, então quem encadeia já enxerga o save seguinte em
+        // this.saveRequest.
+        afterSave: function() {
+            this.saveRequest = null;
+            if (this.saveAgain) {
+                this.saveAgain = false;
+                if (!this.autoSaveTimer) this.saveMenu();
+            }
+        },
+
+        // Salva já o que estiver pendente (timer agendado ou save em andamento) e devolve
+        // uma promise. Usado antes de recarregar ou de trocar o modo Smart, que muda a
+        // option em que o save grava.
+        flushSave: function() {
+            if (this.autoSaveTimer) {
+                clearTimeout(this.autoSaveTimer);
+                this.autoSaveTimer = null;
+                this.saveAgain = false;
+                var save = this.saveMenu.bind(this);
+                return this.saveRequest ? this.saveRequest.then(save, save) : this.saveMenu();
+            }
+            if (this.saveRequest) {
+                var self = this;
+                return this.saveRequest.then(function() {
+                    return self.saveRequest; // o save seguinte (saveAgain), se houve
+                });
+            }
+            return $.Deferred().resolve().promise();
         },
         
         resetMenu: function() {
             var $btn = $('.menu-editor-reset');
             $btn.prop('disabled', true);
+            // O reset apaga tudo: um save agendado não pode chegar depois e regravar.
+            if (this.autoSaveTimer) {
+                clearTimeout(this.autoSaveTimer);
+                this.autoSaveTimer = null;
+            }
             
             $.ajax({
                 url: wpatAdmin.ajaxUrl,

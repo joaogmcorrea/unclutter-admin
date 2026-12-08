@@ -10,7 +10,7 @@ bash _dev/playground/start.sh
 
 Ou, no Claude Code, pelo `.claude/launch.json` → `wpat-playground`. O site abre em `http://127.0.0.1:9400`.
 
-**Com WooCommerce** (para o Menu Editor): `bash _dev/playground/start.sh --woo` (launch `wpat-playground-woo`). Usa o `blueprint-woo.json` (instala o WooCommerce) e monta `mu/wpat-test-badges.php`, que cria dois menus com badge aninhado ("Pedidos Teste" 27 e "Avisos Teste" 3). A primeira subida baixa o WooCommerce e demora mais.
+**Com WooCommerce** (para o Menu Editor): `bash _dev/playground/start.sh --woo` (launch `wpat-playground-woo`). Usa o `blueprint-woo.json` (instala o WooCommerce) e monta `mu/wpat-test-badges.php`, que cria dois menus com badge aninhado ("Pedidos Teste" 27 e "Avisos Teste" 3) e um com ícone SVG de fill branco ("SVG Teste"). A primeira subida baixa o WooCommerce e demora mais.
 
 - **Site efêmero:** cada start é um WordPress zerado (WP mais recente, PHP 8.3, SQLite).
 - **Plugin montado a partir de uma cópia** de `files/` em `~/Library/Caches/wpat-playground/plugin` — nunca da pasta real (excluir o plugin no WP de teste apagaria o código-fonte). Rode o start de novo para pegar alterações.

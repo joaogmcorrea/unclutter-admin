@@ -538,6 +538,7 @@
             
             // Novo Grupo
             $(document).on('click', '#add-new-group', function() {
+                self.resetNewGroupForm();
                 self.openModal('modal-new-group');
             });
             
@@ -548,6 +549,7 @@
             // Novo Item
             $(document).on('click', '#add-new-item', function() {
                 self.populateAdminPages();
+                self.resetNewItemForm();
                 self.openModal('modal-new-item');
             });
             
@@ -1092,6 +1094,12 @@
                 // Ícone
                 if (icon.indexOf('dashicons') === 0) {
                     html += '<span class="menu-item-icon"><span class="dashicons ' + icon + '"></span></span>';
+                } else if (icon.indexOf('data:image/svg+xml') === 0) {
+                    // SVG de plugin (ex.: WP Mail Logging) costuma vir com fill branco: como
+                    // <img> sumia no fundo branco. Vira máscara pintada com a cor dos
+                    // dashicons (o sidebar faz o mesmo com o wp.svgPainter). A URL entra
+                    // pelo .css() abaixo, não no HTML, por causa das aspas do data URI.
+                    html += '<span class="menu-item-icon"><span class="menu-item-icon-svg"></span></span>';
                 } else if (icon.indexOf('data:') === 0 || icon.indexOf('http') === 0) {
                     html += '<span class="menu-item-icon"><img src="' + icon + '" alt=""></span>';
                 } else {
@@ -1122,7 +1130,12 @@
             html += '</div>';
             html += '</li>';
             
-            return $(html);
+            var $li = $(html);
+            if (!isSeparator && icon.indexOf('data:image/svg+xml') === 0) {
+                var mask = 'url("' + icon.replace(/["\\]/g, '\\$&') + '")';
+                $li.find('.menu-item-icon-svg').css({ '-webkit-mask-image': mask, 'mask-image': mask });
+            }
+            return $li;
         },
         
         // <li> de um custom item (data-slug = id custom_<ts>, o mesmo valor salvo em
@@ -1194,6 +1207,29 @@
             if (!modalId) return;
             $('#' + modalId).stop(true, true).fadeOut(200);
         },
+
+        // "Novo Link" / "Novo Grupo" sempre abrem no padrão: cancelar ou fechar não
+        // limpava, e o rascunho anterior (título, ícone, destino) voltava ao reabrir.
+        // Limpar na ABERTURA cobre Cancelar, ×, overlay e Esc de uma vez.
+        // ("Editar Item" e "Ocultar" já se preenchem a partir do item ao abrir.)
+        setIconPicker: function(modalId, inputId, icon) {
+            $('#' + inputId).val(icon);
+            $('#' + modalId + ' .icon-picker-trigger .dashicons').attr('class', 'dashicons ' + icon);
+            $('#' + modalId + ' .icon-name').text(icon);
+        },
+
+        resetNewItemForm: function() {
+            $('#new-item-title').val('');
+            $('#new-item-target').val('');
+            $('#new-item-url').val('');
+            $('#field-custom-url').hide();
+            this.setIconPicker('modal-new-item', 'new-item-icon', 'dashicons-admin-links');
+        },
+
+        resetNewGroupForm: function() {
+            $('#new-group-name').val('');
+            this.setIconPicker('modal-new-group', 'new-group-icon', 'dashicons-admin-generic');
+        },
         
         createNewGroup: function() {
             var name = $('#new-group-name').val().trim();
@@ -1228,11 +1264,7 @@
             this.markChanged();
             this.closeModal('modal-new-group');
             
-            // Limpar form
-            $('#new-group-name').val('');
-            $('#new-group-icon').val('dashicons-admin-generic');
-            $('#modal-new-group .icon-picker-trigger .dashicons').attr('class', 'dashicons dashicons-admin-generic');
-            $('#modal-new-group .icon-name').text('dashicons-admin-generic');
+            this.resetNewGroupForm();
         },
         
         createNewItem: function() {
@@ -1292,14 +1324,7 @@
             this.closeModal('modal-new-item');
             this.updateUngroupedVisibility();
             
-            // Limpar form
-            $('#new-item-title').val('');
-            $('#new-item-target').val('');
-            $('#new-item-url').val('');
-            $('#field-custom-url').hide();
-            $('#new-item-icon').val('dashicons-admin-links');
-            $('#modal-new-item .icon-picker-trigger .dashicons').attr('class', 'dashicons dashicons-admin-links');
-            $('#modal-new-item .icon-name').text('dashicons-admin-links');
+            this.resetNewItemForm();
         },
         
         populateAdminPages: function() {

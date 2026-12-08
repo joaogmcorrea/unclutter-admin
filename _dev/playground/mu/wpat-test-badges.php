@@ -30,4 +30,15 @@ add_action( 'admin_menu', function () {
 		'dashicons-megaphone',
 		81
 	);
+	// Ícone SVG em data URI com fill branco (formato do WP Mail Logging): no sidebar o
+	// wp.svgPainter repinta; no editor precisa aparecer sobre fundo branco.
+	add_menu_page(
+		'SVG Teste',
+		'SVG Teste',
+		'manage_options',
+		'wpat-test-svg',
+		function () { echo '<div class="wrap"><h1>SVG Teste</h1></div>'; },
+		'data:image/svg+xml;base64,' . base64_encode( '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path fill="#fff" d="M2 4h16v12H2z M4 6l6 5 6-5" stroke="none"/></svg>' ),
+		82
+	);
 } );

@@ -128,17 +128,22 @@ class WPAT_Admin_Panel {
      * Captura os nós da admin bar para listar na interface
      */
     public function capture_admin_bar_nodes($wp_admin_bar) {
-        // Só captura no admin e para quem administra o site: o primeiro usuário
-        // logado em qualquer página (um assinante no front-end, por exemplo) gravava
-        // uma admin bar reduzida e a lista da settings page ficava sem itens.
-        if (!is_admin() || wp_doing_ajax() || !current_user_can('manage_options')) {
+        // Só para quem administra o site: o primeiro usuário logado em qualquer página
+        // (um assinante no front-end, por exemplo) gravava uma admin bar reduzida e a
+        // lista da settings page ficava sem itens.
+        if (wp_doing_ajax() || !current_user_can('manage_options')) {
             return;
         }
 
         // O snapshot só alimenta a lista da settings page. Escrever o transient a
-        // cada pageview (todo admin + todo front-end de user logado) é write inútil
-        // no hot path — só (re)captura quando o cache expirou/está ausente.
-        if (get_transient('wpat_admin_bar_nodes') !== false) {
+        // cada pageview é write inútil no hot path — captura uma vez por contexto
+        // (admin e front-end têm nós diferentes: customize, edit, search…) e funde
+        // os dois na mesma lista, até o cache expirar.
+        $context = is_admin() ? 'admin' : 'front';
+        $seen = get_transient('wpat_admin_bar_nodes_seen');
+        $seen = is_array($seen) ? $seen : [];
+        $existing = get_transient('wpat_admin_bar_nodes');
+        if ($existing !== false && !empty($seen[$context])) {
             return;
         }
 
@@ -168,8 +173,15 @@ class WPAT_Admin_Panel {
             ];
         }
 
-        // Salvar em transient para uso na interface
+        // Salvar em transient para uso na interface (fundindo com o outro contexto)
+        if (is_array($existing) && !empty($seen)) {
+            $items = $existing + $items;
+        } else {
+            $seen = [];
+        }
+        $seen[$context] = 1;
         set_transient('wpat_admin_bar_nodes', $items, HOUR_IN_SECONDS);
+        set_transient('wpat_admin_bar_nodes_seen', $seen, HOUR_IN_SECONDS);
     }
 
     /**

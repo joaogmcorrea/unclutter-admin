@@ -178,6 +178,12 @@ $wpat_sec_level_icons = [
                         <?php endforeach; ?>
                     </div>
 
+                    <p class="wpat-sec-hops">
+                        <label for="wpat_sec_xff_trusted_hops"><?php esc_html_e('Proxies públicos na frente do site (só para X-Forwarded-For):', 'wp-admin-toolkit'); ?></label>
+                        <input type="number" id="wpat_sec_xff_trusted_hops" min="1" max="5" step="1" class="small-text" value="<?php echo esc_attr((int) $wpat_sec['xff_trusted_hops']); ?>" data-wpat-sec-setting="xff_trusted_hops">
+                        <span class="wpat-sec-hint"><?php esc_html_e('1 na maioria dos casos. Use 2 quando há uma CDN na frente do proxy da hospedagem (o último IP da lista é o da CDN). Um número maior que o real deixa o visitante escolher o próprio IP.', 'wp-admin-toolkit'); ?></span>
+                    </p>
+
                     <div class="wpat-field-note warning">
                         <span class="dashicons dashicons-warning"></span>
                         <span>

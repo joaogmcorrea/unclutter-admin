@@ -284,7 +284,7 @@
 
         var isRemove = run.mode === 'remove';
         var action = isRemove ? 'wpat_images_remove_all' : 'wpat_images_process_batch';
-        var data = isRemove ? {} : { force: run.mode === 'force' ? 1 : 0, since: run.since || 0, cursor: run.cursor || 0 };
+        var data = isRemove ? {} : { force: run.mode === 'force' ? 1 : 0, since: run.since || 0, cursor: run.cursor || 0, cont: run.total === null ? 0 : 1 };
 
         run.inFlight = true;
         ajax(action, data).done(function (r) {

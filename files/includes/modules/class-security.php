@@ -195,6 +195,7 @@ class WPAT_Security {
             'bf_forbidden_usernames'        => "admin\nadministrator\nroot",
             'bf_whitelist'                  => '',
             'ip_source'                     => 'remote_addr',
+            'xff_trusted_hops'              => 1,
             'mask_login_errors'             => true,
             'block_user_enumeration'        => true,
             'disable_xmlrpc'                => false,
@@ -218,6 +219,7 @@ class WPAT_Security {
             'bf_max_failures'    => [3, 100],
             'bf_window_minutes'  => [1, 1440],
             'bf_lockout_minutes' => [1, 10080],
+            'xff_trusted_hops'   => [1, 5],
         ];
     }
 
@@ -415,7 +417,7 @@ class WPAT_Security {
     public static function get_client_ip() {
         if (self::$client_ip_cache === null) {
             $s = self::get_settings();
-            self::$client_ip_cache = self::resolve_ip_from_server(is_array($_SERVER) ? $_SERVER : [], $s['ip_source']);
+            self::$client_ip_cache = self::resolve_ip_from_server(is_array($_SERVER) ? $_SERVER : [], $s['ip_source'], (int) $s['xff_trusted_hops']);
         }
         return self::$client_ip_cache;
     }
@@ -432,12 +434,12 @@ class WPAT_Security {
     /**
      * Função pura (testável): resolve o IP a partir de um array no formato $_SERVER.
      */
-    public static function resolve_ip_from_server(array $server, $source) {
+    public static function resolve_ip_from_server(array $server, $source, $xff_hops = 1) {
         $remote  = self::normalize_ip(isset($server['REMOTE_ADDR']) ? $server['REMOTE_ADDR'] : '');
         $headers = self::source_headers();
         if (isset($headers[$source]) && isset($server[$headers[$source]])) {
             $raw = $server[$headers[$source]];
-            $ip  = $source === 'x_forwarded_for' ? self::pick_forwarded_ip($raw) : self::normalize_ip($raw);
+            $ip  = $source === 'x_forwarded_for' ? self::pick_forwarded_ip($raw, $xff_hops) : self::normalize_ip($raw);
             if ($ip !== '') {
                 return $ip;
             }
@@ -448,30 +450,39 @@ class WPAT_Security {
     /**
      * X-Forwarded-For: "cliente, proxy1, proxy2". Cada proxy ACRESCENTA à direita, então
      * só o fim da lista é confiável: o começo é o que o cliente mandou (forjável).
-     * Pegamos o último IP público, de trás para frente, pulando saltos internos (IP
-     * privado do balanceador/Nginx atrás do proxy); sem nenhum público (rede interna),
-     * o último IP válido.
+     * De trás para frente, pulando saltos internos (IP privado do balanceador/Nginx),
+     * pega o N-ésimo IP público ($hops = quantos proxies públicos acrescentam IP: 1 no
+     * caso comum; 2 em CDN → proxy da hospedagem, onde o último é o IP da borda da CDN).
+     * Lista mais curta que $hops: o público mais à esquerda; sem nenhum público (rede
+     * interna), o último IP válido.
      */
-    public static function pick_forwarded_ip($header) {
+    public static function pick_forwarded_ip($header, $hops = 1) {
         if (!is_string($header)) {
             return '';
         }
+        $hops = max(1, min(5, (int) $hops));
         // Corta pelo FIM: num cabeçalho gigante a parte confiável é a da direita.
         $parts = array_reverse(array_slice(explode(',', substr($header, -2048)), -20));
         $fallback = '';
+        $public = '';
+        $seen = 0;
         foreach ($parts as $part) {
             $ip = self::normalize_ip($part);
             if ($ip === '') {
                 continue;
             }
             if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false) {
-                return $ip;
+                $public = $ip;
+                if (++$seen >= $hops) {
+                    return $ip;
+                }
+                continue;
             }
             if ($fallback === '') {
                 $fallback = $ip;
             }
         }
-        return $fallback;
+        return $public !== '' ? $public : $fallback;
     }
 
     /**
@@ -538,7 +549,7 @@ class WPAT_Security {
             if ($source === 'remote_addr') {
                 $ip = self::normalize_ip($raw);
             } else {
-                $ip = $source === 'x_forwarded_for' ? self::pick_forwarded_ip($raw) : self::normalize_ip($raw);
+                $ip = $source === 'x_forwarded_for' ? self::pick_forwarded_ip($raw, (int) self::get_settings()['xff_trusted_hops']) : self::normalize_ip($raw);
             }
             $out[$source] = [
                 'raw'     => self::cut(preg_replace('/[\x00-\x1F\x7F]/', '', $raw), 200),
@@ -561,7 +572,7 @@ class WPAT_Security {
             ],
             'x_forwarded_for'  => [
                 __('Proxy ou balanceador (X-Forwarded-For)', 'wp-admin-toolkit'),
-                __('Usa o último IP público da lista (o que o seu proxy acrescentou); os anteriores podem ter sido enviados pelo próprio visitante.', 'wp-admin-toolkit'),
+                __('Usa o último IP público da lista (o que o seu proxy acrescentou); os anteriores podem ter sido enviados pelo próprio visitante. Com Cloudflare, prefira CF-Connecting-IP.', 'wp-admin-toolkit'),
             ],
             'x_real_ip'        => [
                 __('Proxy reverso Nginx (X-Real-IP)', 'wp-admin-toolkit'),
@@ -1095,7 +1106,13 @@ class WPAT_Security {
      * campo vazio, captcha de outro plugin...).
      */
     public function mask_lostpassword_unknown_user($errors, $user_data = null) {
-        if ($user_data || !($errors instanceof WP_Error) || $errors->has_errors()) {
+        if ($user_data || !($errors instanceof WP_Error)) {
+            return $errors;
+        }
+        // E-mail sem conta: o core já pôs "invalid_email" (= "não há conta") ANTES deste
+        // filtro. Só ele é mascarado; qualquer outro erro (bloqueio, campo vazio, captcha)
+        // continua aparecendo.
+        if (array_diff($errors->get_error_codes(), ['invalid_email'])) {
             return $errors;
         }
         if (!did_action('login_form_lostpassword') && !did_action('login_form_retrievepassword')) {

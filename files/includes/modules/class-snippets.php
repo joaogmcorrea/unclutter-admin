@@ -709,6 +709,13 @@ class WPAT_Snippets {
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- freio de emergência só para manage_options; liga/desliga apenas o modo seguro do próprio usuário.
         $param = isset( $_GET['wpat_safe_mode'] ) ? sanitize_key( wp_unslash( $_GET['wpat_safe_mode'] ) ) : null;
         if ( $param === '1' ) {
+            // Só uma navegação de página grava a flag: um <img>/fetch de outro site
+            // apontando para ?wpat_safe_mode=1 vale só para aquele request (navegadores
+            // antigos sem Sec-Fetch-Dest seguem gravando).
+            $dest = isset( $_SERVER['HTTP_SEC_FETCH_DEST'] ) ? sanitize_key( wp_unslash( $_SERVER['HTTP_SEC_FETCH_DEST'] ) ) : '';
+            if ( $dest !== '' && $dest !== 'document' ) {
+                return true;
+            }
             // Grava a flag: os próximos requests deste admin (links de edição, AJAX
             // para desativar o snippet) não carregam a query string. Sem isto um
             // fatal num hook admin_init de snippet também derrubava esse AJAX.

@@ -154,6 +154,17 @@ add_action( 'wp_loaded', function () {
 			$f   = wp_get_upload_dir()['basedir'] . '/.htaccess';
 			$out = file_exists( $f ) ? file_get_contents( $f ) : null;
 			break;
+		case 'newsize':
+			// Simula plugin que cria um tamanho novo depois (miniatura sob demanda do WooCommerce).
+			$id   = absint( $_GET['id'] ?? 0 );
+			$meta = wp_get_attachment_metadata( $id );
+			$new  = image_make_intermediate_size( get_attached_file( $id ), 222, 222, true );
+			if ( $new && is_array( $meta ) ) {
+				$meta['sizes']['wpat_test_222'] = $new;
+				wp_update_attachment_metadata( $id, $meta );
+			}
+			$out = $new;
+			break;
 		case 'cron':
 			$out = array_values( array_filter( array_map( function ( $ts ) { return $ts; }, array_keys( (array) _get_cron_array() ) ) ) );
 			$hooks = [];

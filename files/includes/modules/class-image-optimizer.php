@@ -518,13 +518,27 @@ class WPAT_Image_Optimizer {
             }
             $changed = $known !== '' && $known !== $main_rel;
             if (!$changed && $meta['files']) {
+                // Mesmo principal, mas com miniatura nova (editada só a "thumbnail",
+                // regeneração de miniaturas, "Incluir miniaturas" ligado depois): os
+                // sidecars válidos ficam e o anexo volta a 'pending' — a retomada do
+                // lote planeja só o que falta. Só os de arquivos que saíram são apagados.
                 $dir_rel = self::rel_dirname($main_rel);
-                foreach ($this->collect_attachment_files($data, $main_rel, $dir_rel, !empty($this->options['optimize_thumbnails'])) as $rel) {
-                    if (!isset($meta['files'][$rel])) {
-                        $changed = true; // miniatura nova (ex.: editada só a "thumbnail")
-                        break;
+                $current = $this->collect_attachment_files($data, $main_rel, $dir_rel, !empty($this->options['optimize_thumbnails']));
+                if (array_diff($current, array_keys($meta['files']))) {
+                    $keep    = array_intersect_key($meta['files'], array_flip($current));
+                    $dropped = array_diff_key($meta['files'], $keep);
+                    if ($dropped) {
+                        $this->remove_sidecars(['files' => $dropped]);
                     }
+                    $pending = $this->build_meta('pending', $meta['formats'], $keep, '');
+                    $pending['exif']   = $meta['exif'];
+                    $pending['errors']  = $meta['errors']; // formato que já falhou continua 'partial'
+                    $pending['attempt'] = $meta['attempt']; // não zera a guarda de crash (MAX_ATTEMPTS)
+                    $this->write_meta($attachment_id, $pending);
+                    $this->log_entry($attachment_id, $main_rel, '', 0, 0, 'removed', __('Miniaturas novas no anexo — a imagem fica pendente para o lote gerar só o que falta.', 'wp-admin-toolkit'));
+                    $this->flush_log();
                 }
+                return $data;
             }
             if (!$changed) {
                 return $data;
@@ -1219,7 +1233,7 @@ class WPAT_Image_Optimizer {
             $old = $this->get_meta($attachment_id);
             $files = $old ? $old['files'] : [];
             $this->discard_unfinished($files);
-            $meta = $this->build_meta('partial', $this->get_active_formats(), $files, 'error');
+            $meta = $this->build_meta('partial', $this->get_active_formats(), $files, 'exception');
             $meta['errors'] = ($old ? (int) $old['errors'] : 0) + 1;
             $this->write_meta($attachment_id, $meta);
         } catch (Throwable $e) {
@@ -2440,7 +2454,7 @@ JS
         if (!empty($this->options['strip_exif']) && empty($meta['exif'])
             && self::mime_from_path($attached_file) === 'image/jpeg'
             && ($meta['status'] === 'optimized'
-                || ($meta['status'] === 'partial' && !in_array($meta['reason'], ['crashed', 'error'], true))
+                || ($meta['status'] === 'partial' && !in_array($meta['reason'], ['crashed', 'exception'], true))
                 || ($meta['status'] === 'skipped' && $meta['reason'] === 'nothing'))) {
             return $pending;
         }
@@ -2596,7 +2610,14 @@ JS
             !empty($this->options['strip_exif']),
             $force_since,
         ]));
-        $state = $cursor > 0 ? get_transient($state_key) : false;
+        // 1ª chamada da execução (cont=0) sempre reconta; as seguintes usam o cache
+        // mesmo com o cursor ainda em 0 (1º candidato pendente por tempo). Config mudou
+        // no meio (assinatura diferente): reconta E volta o cursor ao começo, senão os
+        // anexos abaixo dele que viraram pendentes ficariam de fora desta execução.
+        $state = !empty($_POST['cont']) ? get_transient($state_key) : false; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checado no início do handler.
+        if (is_array($state) && ($state['sig'] ?? '') !== $signature) {
+            $cursor = 0;
+        }
         if (!is_array($state) || ($state['sig'] ?? '') !== $signature || !isset($state['counts'], $state['remaining'])) {
             $full  = $this->scan(0, $force_since);
             $state = ['sig' => $signature, 'counts' => $full['counts'], 'remaining' => $full['remaining']];

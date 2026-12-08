@@ -15,3 +15,4 @@ Nenhum.
 | `2026-05-22-snippets-ux-refactor-design.md` | `_docs/arquivo/0.x/plans/` | Sessão 17 |
 | `2026-11-04-fixes-validacao.diff` | `_docs/arquivo/0.x/plans/` | Sessão 19 |
 | `2026-12-08-menu-editor-relatorio-bugs.md` | `_docs/arquivo/0.x/plans/` | Sessão 26 |
+| `2026-12-08-smart-renaming-relatorio.md` | `_docs/arquivo/0.x/plans/` | Sessão 28 |

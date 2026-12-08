@@ -14,6 +14,25 @@
 
 ---
 
+## [1.1.0] - 08/12/2026
+
+### Adicionado
+- Segurança: "Proxies confiáveis" (1–5) para escolher qual IP do `X-Forwarded-For` é o do visitante.
+- Smart Renaming: plugins e tipos de conteúdo novos entram sozinhos no grupo certo (SITE, LOJA ou PLUGINS); "Perfil" em CONFIGURAÇÕES para quem não é admin; cabeçalhos de grupo pelo teclado e com 44 px no celular.
+
+### Alterado
+- Smart Renaming: SITE vem primeiro na estrutura padrão (Painel no topo); renomes dos submenus do WooCommerce (Pedidos, Clientes, Cupons…). Requer WordPress 6.0+.
+
+### Corrigido
+- Menu lateral minimizado ou estreito com grupos: todos os itens aparecem; o grupo da página atual abre sozinho; A-Z respeita acentos.
+- Segurança e 2FA: "esqueci a senha" não revela se o e-mail existe; limite de falhas do código por conta; XML-RPC só bloqueia quem tem o prazo do 2FA vencido.
+- Snippets: o modo seguro vale até sair (15 min) e o código não é mais alterado ao salvar.
+- Utilities: salvar que trancaria o próprio admin é recusado; o checkbox volta se o save falhar.
+- Imagens: miniatura nova não apaga as versões WebP/AVIF; "Remover EXIF" pega imagens parciais.
+- Logs: tentativas de login seguidas viram uma linha; limpeza pelo WP-Cron.
+
+---
+
 ## [1.0.0] - 08/12/2026
 
 ### Alterado

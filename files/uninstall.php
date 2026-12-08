@@ -123,6 +123,7 @@ $wpdb->query("DELETE FROM {$wpdb->options} WHERE option_name LIKE 'wpat\_2fa\_lo
 
 // Remover transients conhecidos
 delete_transient('wpat_admin_bar_nodes');
+delete_transient('wpat_admin_bar_nodes_seen');
 delete_transient('wpat_original_menu');
 delete_transient('wpat_executing_snippet');
 delete_transient('wpat_last_crash');

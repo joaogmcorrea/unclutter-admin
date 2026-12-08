@@ -144,11 +144,24 @@
         
         autoSave: function(e) {
             var self = this;
+            // Guarda cada checkbox mexido na janela do debounce com o estado de ANTES da
+            // 1ª mudança: se o save for recusado (outra seção inválida), eles voltam a ele
+            // em vez de mostrar algo que não foi gravado.
+            this._autoSaveChanged = this._autoSaveChanged || [];
+            if (e && e.currentTarget && $(e.currentTarget).is(':checkbox')) {
+                var el = e.currentTarget;
+                var known = $.grep(this._autoSaveChanged, function(c) { return c.el === el; });
+                if (!known.length) {
+                    this._autoSaveChanged.push({ el: el, orig: !el.checked });
+                }
+            }
             // Debounce: mudanças rápidas em sequência (marcar 3 checkboxes) coalescem
             // num único save. Sem isto, o módulo admin_panel recarregava a página no
             // 1º save e as mudanças seguintes eram perdidas (o reload matava a fila).
             clearTimeout(this._autoSaveTimer);
             this._autoSaveTimer = setTimeout(function() {
+                var changed = self._autoSaveChanged || [];
+                self._autoSaveChanged = [];
                 self.saveSettings(function(success, message) {
                     if (success) {
                         var module = $('#wpat-form').data('module');
@@ -158,6 +171,9 @@
                             self.showToast(self.str('saved', 'Salvo!'));
                         }
                     } else {
+                        $.each(changed, function(i, c) {
+                            c.el.checked = c.orig;
+                        });
                         self.showToast(message || self.str('error', 'Erro ao salvar'), true);
                     }
                 });
@@ -1010,7 +1026,9 @@
                             if (item) {
                                 $items.append(self.createItemElement(item));
                                 usedSlugs.push(slug);
-                            } else if (slug) {
+                            } else if (slug && !/^(custom|link|label|separator)_\d+$/.test(String(slug))) {
+                                // Itens próprios do editor sem definição foram excluídos:
+                                // não há o que devolver ao grupo.
                                 keepRefs.push(String(slug));
                                 usedSlugs.push(slug);
                             }

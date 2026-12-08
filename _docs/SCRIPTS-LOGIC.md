@@ -15,7 +15,7 @@
 | arquivo | o que faz hoje · quem consome · ⚠️ principal |
 |---|---|
 | `wp-admin-toolkit.php` | Entry point: header do plugin, constantes `WPAT_*`, autoloader, `wpat_init()` no `plugins_loaded`, ativação (cria options default), desativação (crons, bloco do `.htaccess`) e a guarda de cópias no admin. · WordPress; `empacotar.sh` lê a versão. · ⚠️ header `Version:` e `define('WPAT_VERSION')` precisam ser iguais, porque o empacotador recusa a tag quando divergem. |
-| `uninstall.php` | Limpeza total ao excluir o plugin (nenhuma, se há outra cópia instalada): sidecars e metas de imagem, options, tabela de logs, crons, user metas de Segurança/2FA, snippets (todos os status), termos, transients `wpat_*` e travas. · WordPress, com o plugin NÃO carregado. · ⚠️ toda option/tabela/cron/meta nova precisa ser espelhada aqui. |
+| `uninstall.php` | Limpeza total ao excluir (nenhuma se há outra cópia): sidecars e metas de imagem, options, tabela de logs, crons, user metas de Segurança/2FA, snippets (todos os status), termos, transients `wpat_*` e travas. · WordPress, com o plugin NÃO carregado. · ⚠️ toda option/tabela/cron/meta nova precisa ser espelhada aqui. |
 | ↳ ⚠️ | guarda de cópia primeiro, com `return` (não `exit`: o WP ainda apaga a pasta) · CPT e taxonomia registrados localmente antes de `get_terms` (sem o plugin não existem) · snippets buscados por `post_type` no `$wpdb`, porque `post_status=any` não alcança `wpat-error`/trash · sidecars apagados antes do meta que os lista, só `<arquivo>.webp/.avif` dentro do uploads (realpath). |
 
 ### `includes/`
@@ -23,9 +23,9 @@
 | arquivo | o que faz hoje · quem consome · ⚠️ principal |
 |---|---|
 | `class-core.php` | Singleton `WPAT_Core`: instancia os módulos em ordem fixa, menu `wp-admin-toolkit`, página com 7 abas, assets da settings page e do edit screen de snippet, AJAX `wpat_save_settings`/`wpat_get_admin_bar_items`, regra "Restringir Acesso". · Todos os módulos e templates. · ⚠️ ver "Ordem de carregamento e Core". · `has_snippets()`: Snippets é opcional. |
-| ↳ ⚠️ | `WPAT_Core::user_can_access_plugin()` só em tempo de request, nunca em construtor de módulo, porque os módulos nascem dentro do construtor do Core e `get_instance()` recriaria o singleton em loop · `wpat_save_settings` aceita só `admin_panel`, `utilities`, `images`, porque módulo desconhecido gravaria `[]` por cima de uma option. |
-| `class-duplicate-guard.php` | `WPAT_Duplicate_Guard`: acha outras cópias do plugin (arquivo `wp-admin-toolkit.php` + nome em `NAMES`, as duas edições, qualquer pasta), protege a exclusão delas (`pre_uninstall_plugin` apaga o `uninstall.php` da outra cópia antes de o WP incluí-lo) e avisa na tela de Plugins. · `wp-admin-toolkit.php` (admin), `uninstall.php`. · Sessão 24. |
-| ↳ ⚠️ | options/snippets/logs são os mesmos para todas as cópias: o `uninstall.php` de qualquer uma apagaria os da que fica · sem conseguir apagar o arquivo, interrompe a exclusão (fail closed) · aviso no `pre_current_active_plugins`, não no `admin_notices` (o "Ocultar Admin Notices" o esvazia) |
+| ↳ ⚠️ | `WPAT_Core::user_can_access_plugin()` só em tempo de request, nunca em construtor de módulo, porque os módulos nascem dentro do construtor do Core e `get_instance()` recriaria o singleton em loop · whitelist de módulos do `wpat_save_settings`: ver "Ações AJAX". |
+| `class-duplicate-guard.php` | `WPAT_Duplicate_Guard`: acha outras cópias (arquivo `wp-admin-toolkit.php` + nome em `NAMES`, as duas edições, qualquer pasta), protege a exclusão delas (`pre_uninstall_plugin` apaga o `uninstall.php` da outra antes de o WP incluí-lo) e avisa em Plugins. · `wp-admin-toolkit.php` (admin), `uninstall.php`. · Sessão 24. |
+| ↳ ⚠️ | options/snippets/logs são comuns às cópias, por isso o `uninstall.php` de uma apagaria os da que fica · sem apagar o arquivo, interrompe a exclusão (fail closed) · aviso no `pre_current_active_plugins`, porque o "Ocultar Admin Notices" esvazia o `admin_notices` |
 
 ### `includes/modules/`
 
@@ -33,15 +33,15 @@
 |---|---|
 | `class-admin-panel.php` | `WPAT_Admin_Panel`: CSS "Custom Interface" no `admin_head`, classe `wpat-custom-ui-active` no body, logo da admin bar, captura e ocultação de nós da admin bar por role. · Option `wpat_admin_panel`; `admin.css` (accent), `partials/admin-panel.php`. · ⚠️ a captura só grava o transient quando ele está ausente, porque gravar a cada pageview é write no hot path. |
 | `class-menu-editor.php` | `WPAT_Menu_Editor`: captura o menu original, aplica ocultar/renomear/ícones/custom items/ordem (flat ou grupos Smart), 5 AJAX do editor, Smart Renaming. · `admin.js` (MenuEditor), `admin-menu-groups.js`, `partials/menu-editor.php`. · ⚠️ toda leitura/escrita escolhe a option pelo flag `wpat_smart_rename_enabled` (Sessão 3). |
-| ↳ ⚠️ | `$menu` não está ordenado no `admin_menu`: `sort_like_core()` (uksort + filtro `menu_order`) antes de capturar/reordenar · a ordem final é travada nos filtros `custom_menu_order`/`menu_order` (WooCommerce reordena depois, Sessão 26) · custom items pelo id HTML `menu-custom-<id>` (`$menu[5]`) e slug único (Sessão 20/26) · captura só p/ `manage_options`. |
+| ↳ ⚠️ | `$menu` não está ordenado no `admin_menu`: `sort_like_core()` antes de capturar/reordenar · ordem final travada nos filtros `custom_menu_order`/`menu_order`, porque o WooCommerce reordena depois (Sessão 26) · custom items pelo id HTML `menu-custom-<id>` (`$menu[5]`) e slug único (Sessão 20/26). |
 | `class-utilities.php` | `WPAT_Utilities`: upload de SVG com sanitizador por allowlist, ocultar admin notices por role, fechar comentários (`pre_option_*`), URL de login customizada, auto-ocultar Comentários no Menu Editor. · Option `wpat_utilities`; `partials/utilities.php`. · ⚠️ `wp-login.php` só é carregado no `wp_loaded`, nunca antes do `init` (Sessão 22). |
-| ↳ ⚠️ | SVG: `LIBXML_NONET`, nunca `LIBXML_NOENT` (XXE) · comparar por `localName` minúsculo e remover atributos com `removeAttributeNode`, porque prefixo/namespace escapava da checagem (Sessão 18, Sessão 19). |
+| ↳ ⚠️ | SVG: `LIBXML_NONET`/`localName`/`removeAttributeNode`, ver "Sanitizador de SVG" (Sessão 18/19). |
 | `class-snippets.php` | `WPAT_Snippets`: CPT `wpat_snippet` (PHP/CSS/JS), engine no `init` @1 (eval do PHP, fila de impressão CSS/JS), crash protection, single-use com trava atômica, safe mode, metaboxes do editor nativo, 5 AJAX da lista, import/export JSON. · `partials/snippets.php`, `snippets-list.js`, script inline do edit screen (via Core). · ⚠️ ver seção Snippets. |
-| ↳ ⚠️ | `capability_type` próprio (`wpat_snippet`/`wpat_snippets`) com caps primitivos = `manage_options`, porque mapear meta caps para `manage_options` tira do admin o acesso ao site todo (Sessão 19) · validar sintaxe com `token_get_all(TOKEN_PARSE)`, nunca `eval('return;…')` (Sessão 18). |
+| ↳ ⚠️ | caps primitivos próprios = `manage_options`, nunca meta caps (Sessão 19) · sintaxe por `token_get_all(TOKEN_PARSE)`, nunca `eval` (Sessão 18): ver seção. |
 | `class-image-optimizer.php` | `WPAT_Image_Optimizer`: gera sidecars `.webp`/`.avif` ao lado de cada arquivo do anexo (upload, regeneração, lote), entrega via `<picture>`, coluna e ação na Biblioteca, log e totais, 5 AJAX. · Core (save `images`, `get_js_config`), `images.js`, `partials/images.php`, `uninstall.php`. · ⚠️ nunca alterar nem apagar o original e as miniaturas do WP. |
-| ↳ ⚠️ | Toda gravação de meta passa por `write_meta()`, porque `wpat_images_stats` é delta do meta · `on_generate_metadata` nunca quebra o upload (try/catch, devolve o metadata) · não reaproveitar o `WP_Image_Editor` depois de `save()` · sidecar só vale com `filesize > 0` (Sessão 21). |
-| `class-image-editor-imagick.php` | `WPAT_Image_Editor_Imagick`: no `_save` remove todos os metadados (EXIF/XMP/IPTC/comentários) e mantém só o perfil ICC. · Injetado via `filter_image_editors` só durante a gravação de sidecars. · ⚠️ classe declarada dentro de `if (class_exists('WP_Image_Editor_Imagick', false))`, porque a classe-mãe só existe depois do require do core. |
-| `class-image-editor-gd.php` | `WPAT_Image_Editor_GD extends WP_Image_Editor_GD`: converte paleta → truecolor (com alfa) antes de salvar WebP/AVIF. · Mesmo filtro, só na sessão de codificação. · ⚠️ declaração condicional igual à do Imagick; sem a conversão, GIF e PNG de 8 bits saem com 0 byte. |
+| ↳ ⚠️ | Toda gravação de meta passa por `write_meta()`, porque `wpat_images_stats` é delta do meta · `on_generate_metadata` nunca quebra o upload (try/catch, devolve o metadata) · editor pós-`save()` e sidecar 0 byte: ver "Sessão de codificação" (Sessão 21). |
+| `class-image-editor-imagick.php` | `WPAT_Image_Editor_Imagick`: no `_save` tira todo metadado (EXIF/XMP/IPTC/comentários), mantém só o ICC. · `filter_image_editors`, só ao gravar sidecars. · ⚠️ declarada dentro de `if (class_exists('WP_Image_Editor_Imagick', false))`, porque a classe-mãe só existe depois do require do core. |
+| `class-image-editor-gd.php` | `WPAT_Image_Editor_GD extends WP_Image_Editor_GD`: paleta → truecolor (com alfa) antes de WebP/AVIF. · Idem. · ⚠️ declaração condicional como a do Imagick; sem a conversão, GIF/PNG de 8 bits saem com 0 byte. |
 | `class-system-logs.php` | `WPAT_System_Logs`: tabela `{prefix}wpat_logs` (dbDelta), registro de atividades, e-mails e erros PHP, retenção por cron, 5 AJAX, API `WPAT_System_Logs::log()`. · Segurança e 2FA chamam `log()`; `logs.js`, `partials/logs.php`. · ⚠️ é o primeiro módulo carregado (handler de erros cedo). |
 | ↳ ⚠️ | Erros PHP vão para buffer e só são gravados no shutdown, porque o handler pode disparar no meio de uma query do `$wpdb` · toda gravação salva e restaura o estado do `$wpdb` (insert_id, rows_affected, last_error) · hooks só para grupos ligados · nada derruba o site (try/catch + `suppress_errors`). |
 | `class-security.php` | `WPAT_Security`: força bruta por IP, erros de login mascarados, anti-enumeração, XML-RPC e senhas de aplicativo, bloco PHP no `uploads/.htaccess`, integridade do núcleo (cron), senha forte/vazada (HIBP), alertas por e-mail, 5 AJAX. · 2FA (API estática), `security.js`, `partials/security.php`, `uninstall.php`. |
@@ -54,11 +54,11 @@
 | arquivo | o que faz hoje · quem consome · ⚠️ principal |
 |---|---|
 | `admin-page.php` | Layout da settings page: sidebar de abas, cabeçalho e `switch` que inclui o partial da aba. · `WPAT_Core::render_admin_page()` (variáveis `$tabs`, `$current_tab`, `$options`, `$roles`). · ⚠️ aba nova = entrada em `$tabs` no Core + `case` aqui. |
-| `partials/admin-panel.php` | Aba Admin Panel: toggle Custom Interface, logo (Media Library), itens da admin bar (lista via AJAX) e roles. · `#wpat-form data-module="admin_panel"` → auto-save do `admin.js`. |
-| `partials/menu-editor.php` | Aba Menu Editor: toggle Smart Renaming, contêiner do editor (montado pelo `admin.js` via AJAX), "Aplicar Para" e modais (novo grupo, novo link, editar item, ícone, ocultar por role). · `admin.js` (MenuEditor). · ⚠️ lê a option conforme `wpat_smart_rename_enabled`. |
-| `partials/utilities.php` | Aba Utilities: SVG, nota que aponta a conversão WebP para a aba Imagens, admin notices + roles, comentários, visibilidade em buscadores (`blog_public`), URL de login com preview, Restringir Acesso. · `#wpat-form data-module="utilities"` → auto-save do `admin.js`. |
-| `partials/security.php` | Aba Segurança (`#wpat-security`): login, exposição de dados, arquivos, senhas, alertas; inclui `security-2fa.php` no fim. · `security.js` (campos `data-wpat-sec-setting`). · ⚠️ não usar `#wpat-form`, `.wpat-main-toggle`, `.wpat-suboption`, `.wpat-save-btn`, porque o `admin.js` salvaria pelo endpoint genérico. |
-| `partials/security-2fa.php` | Seção 2FA da aba Segurança (`#wpat-2fa-settings`): ligar, funções obrigatórias, prazos, política XML-RPC, contadores. · `two-factor.js` (`wpat_2fa_save_settings`). · ⚠️ mesmas classes proibidas; fica fora do `#wpat-security` para os handlers do `security.js` não pegarem os campos. |
+| `partials/admin-panel.php` | Aba Admin Panel: Custom Interface, logo (Media Library), itens da admin bar (via AJAX) e roles. · `#wpat-form data-module="admin_panel"` → auto-save do `admin.js`. |
+| `partials/menu-editor.php` | Aba Menu Editor: toggle Smart Renaming, contêiner do editor (montado pelo `admin.js` via AJAX), "Aplicar Para", modais (grupo, link, editar item, ícone, ocultar por role). · `admin.js` (MenuEditor). · ⚠️ lê a option pelo `wpat_smart_rename_enabled`. |
+| `partials/utilities.php` | Aba Utilities: SVG, nota apontando WebP para a aba Imagens, admin notices + roles, comentários, buscadores (`blog_public`), URL de login com preview, Restringir Acesso. · `#wpat-form data-module="utilities"` → auto-save do `admin.js`. |
+| `partials/security.php` | Aba Segurança (`#wpat-security`): login, exposição de dados, arquivos, senhas, alertas; inclui `security-2fa.php` no fim. · `security.js` (campos `data-wpat-sec-setting`). · ⚠️ sem `#wpat-form`, `.wpat-main-toggle`, `.wpat-suboption`, `.wpat-save-btn`, porque o `admin.js` salvaria pelo endpoint genérico. |
+| `partials/security-2fa.php` | Seção 2FA da aba Segurança (`#wpat-2fa-settings`): ligar, funções obrigatórias, prazos, política XML-RPC, contadores. · `two-factor.js` (`wpat_2fa_save_settings`). · ⚠️ mesmas classes proibidas; fora do `#wpat-security`, porque os handlers do `security.js` pegariam os campos. |
 | `partials/images.php` | Aba Imagens (`#wpat-images-app`): form de configurações (`#wpat-form data-module="images"`), lote com progresso, log. · `admin.js` (auto-save) + `images.js`. · ⚠️ checkbox-ponte `#wpat-images-save-bridge` sem `name`; lote e log ficam fora do form. |
 | `partials/snippets.php` | Aba Snippets: lista custom (busca, filtros tipo/escopo/tag, toggle, bulk, import/export, banner de safe mode); "Adicionar" leva a `post-new.php?post_type=wpat_snippet`. · `snippets-list.js`. · ⚠️ não abrir wrapper `.wpat-wrap` (o layout já abre). |
 | `partials/logs.php` | Aba Logs (`#wpat-logs`): sub-abas Atividades/E-mails/Erros/Configurações, filtros, tabelas vazias, modal de detalhes. · `logs.js` preenche por AJAX. · ⚠️ mesmas classes proibidas do `admin.js`. |
@@ -67,21 +67,21 @@
 
 | arquivo | o que faz hoje · quem consome · ⚠️ principal |
 |---|---|
-| `admin.js` | `WPAdminToolkit` da settings page: auto-save de `#wpat-form` (`wpat_save_settings`), media picker do logo, itens da admin bar, MenuEditor (drag & drop, grupos, custom items, ícones, ocultar, A-Z, auto-save sem reload, Smart). · `wpatAdmin`. · ⚠️ escuta `#wpat-form`, `.wpat-main-toggle`, `.wpat-suboption`, `.wpat-save-btn` globalmente; modal do editor fecha só a si (`closeModal`). |
-| ↳ ⚠️ | `getDomHiddenSlugs()` tira a classe `.collapsed` dos grupos antes de medir, porque grupo recolhido parecia "oculto por CSS" e o auto-save apagava itens (Sessão 20) · há código de UI WebP (`initWebpToggle`, `.wpat-webp-options`) sem markup correspondente: inerte. |
-| `admin-menu-groups.js` | Em toda tela admin com grupos: injeta headers colapsáveis no `#adminmenu`, marca itens com `data-group`, guarda o estado recolhido em `localStorage['wpat_collapsed_groups']`. · `wpatMenuGroups.groups`. · ⚠️ itens do grupo = `<li>` com a classe `wpat-group-<id>` gravada pelo PHP, nunca casados pelo href (Sessão 25); valor não-array no localStorage é descartado. |
+| `admin.js` | `WPAdminToolkit` da settings page: auto-save de `#wpat-form` (`wpat_save_settings`), media picker do logo, itens da admin bar, MenuEditor (drag & drop, grupos, custom items, ícones, ocultar, A-Z, Smart; ver Menu Editor). · `wpatAdmin`. · ⚠️ escuta `#wpat-form`, `.wpat-main-toggle`, `.wpat-suboption`, `.wpat-save-btn` globalmente; modal do editor fecha só a si (`closeModal`). |
+| ↳ ⚠️ | `getDomHiddenSlugs()` tira `.collapsed` dos grupos antes de medir, porque grupo recolhido parecia "oculto por CSS" e o auto-save apagava itens (Sessão 20) · código de UI WebP (`initWebpToggle`, `.wpat-webp-options`) sem markup: inerte. |
+| `admin-menu-groups.js` | Toda tela admin com grupos: headers colapsáveis no `#adminmenu`, `data-group` nos itens, estado recolhido em `localStorage['wpat_collapsed_groups']` (não-array é descartado). · `wpatMenuGroups.groups`. · ⚠️ itens do grupo = `<li>` com a classe `wpat-group-<id>` do PHP, nunca pelo href (Sessão 25). |
 | `snippets-list.js` | Lista de snippets: filtros live (busca, tipo, escopo, tag), toggle inline, bulk, import (multipart), export (form POST). · `wpatAdmin.nonce` (`wpat_nonce`). · ⚠️ linha sem `data-type` conta como `php`. |
-| `images.js` | Aba Imagens: dispara `change` na ponte para o auto-save, lote (`scan`/`process_batch`/`remove_all`) com Pausar/Continuar/Cancelar, log. · `wpatAdmin` + `wpatImages`. · ⚠️ o estado do lote vive no meta de cada anexo; o JS só repete chamadas. |
+| `images.js` | Aba Imagens: `change` na ponte para o auto-save, lote (`scan`/`process_batch`/`remove_all`) com Pausar/Continuar/Cancelar, log. · `wpatAdmin` + `wpatImages`. · ⚠️ o estado do lote vive no meta de cada anexo; o JS só repete chamadas. |
 | `logs.js` | Aba Logs: listas por AJAX com filtros/paginação/ordenação, modal, export CSV, limpar por tipo, auto-save das configurações, hash `#logs-<tipo>`. · `wpatLogs`. · ⚠️ texto de log só via `.text()`/atributos; corpo HTML de e-mail só num `<iframe sandbox>` via `srcdoc`. |
 | `security.js` | Aba Segurança: auto-save (`wpat_security_save_settings`), lista de IPs bloqueados (desbloquear/limpar), integridade sob demanda, e-mail de teste. · `wpatSecurity`. · ⚠️ usuário tentado e nomes de arquivo vêm do atacante: só `.text()`, nunca `.html()`. |
-| `two-factor.js` | JS puro (sem jQuery) para três telas: etapa do login (QR, códigos, teclado numérico), perfil (ativar, reconfigurar, desativar, códigos, dispositivos, reset por admin) e seção 2FA da aba Segurança. · `wpat2FA`, `wpatQR`. · ⚠️ sem jQuery porque o `wp-login.php` não o carrega; o único `innerHTML` é o SVG do `wpatQR`. |
-| `wpat-qrcode.js` | Gerador de QR (ISO/IEC 18004) sem dependências: modo byte, nível M, versões 1–10 (≤ 213 bytes). API `wpatQR.encode/toCanvas/toSvg`. · `two-factor.js`. · ⚠️ o QR do segredo nunca pode vir de serviço externo; o servidor limita issuer/conta para a URI caber na versão 10. |
+| `two-factor.js` | JS puro para três telas: etapa do login (QR, códigos, teclado numérico), perfil (ativar, reconfigurar, desativar, códigos, dispositivos, reset por admin) e seção 2FA da aba Segurança. · `wpat2FA`, `wpatQR`. · ⚠️ sem jQuery porque o `wp-login.php` não o carrega; o único `innerHTML` é o SVG do `wpatQR`. |
+| `wpat-qrcode.js` | Gerador de QR (ISO/IEC 18004) sem dependências: modo byte, nível M, versões 1–10 (≤ 213 bytes); `wpatQR.encode/toCanvas/toSvg`. · `two-factor.js`. · ⚠️ o QR do segredo nunca vem de serviço externo; o servidor limita issuer/conta à versão 10. |
 
 ### `assets/css/`
 
 | arquivo | o que faz hoje · quem consome · ⚠️ principal |
 |---|---|
-| `admin.css` | Visual da settings page (estilo Branda, prefixo `.wpat-`), variáveis de accent em `.wpat-wrap` com override em `body.wpat-custom-ui-active .wpat-wrap`. · Settings page; os CSS de aba herdam `--wpat-accent`. · ⚠️ accent só via `var(--wpat-accent*)`; replace global do hex troca também a declaração da variável e cria referência circular (Sessão 15). |
+| `admin.css` | Visual da settings page (estilo Branda, prefixo `.wpat-`) e variáveis de accent. · Settings page; os CSS de aba herdam `--wpat-accent`. · ⚠️ accent só via `var(--wpat-accent*)`; ver "Accent da settings page" (Sessão 15). |
 | `admin-menu-groups.css` | Headers de grupo no sidebar nativo (expandido e folded), com as cores nativas do WP e sem accent. · Toda tela admin com grupos. · ⚠️ nada de `overflow` no `#adminmenuwrap`, porque corta os submenus (Sessão 13). |
 | `snippets.css` | Lista de snippets e metaboxes do edit screen (badges de tipo/escopo, empty state, banner de safe mode, CodeMirror). · Settings page (todas as abas) e edit screen do CPT, pelo Core. |
 | `images.css` | Aba Imagens (lote, progresso, log, ajuda), escopado em `#wpat-images-app` / `.wpat-img-*`. · Só na aba `images`. |
@@ -93,16 +93,15 @@
 
 | arquivo | o que faz hoje · quem consome · ⚠️ principal |
 |---|---|
-| `_dev/playground/start.sh` | Sobe o WordPress Playground (CLI 3.1.59, PHP 8.3, SQLite) em `127.0.0.1:9400` com o plugin montado de uma CÓPIA de `files/` em `~/Library/Caches/wpat-playground/plugin` (sem `.DS_Store` nem `*.zip`); gera as imagens de teste. · `.claude/launch.json` → `wpat-playground`. · ⚠️ nunca montar `files/` direto: "Excluir plugin" no WP de teste apagaria o código-fonte. |
-| `_dev/playground/blueprint.json` | Passos do Playground: `WP_DEBUG`/`WP_DEBUG_LOG`, ativa o plugin, cria `author1`/`editor1`, abre na página do plugin. · `start.sh`. · Site efêmero: cada start é um WordPress zerado. |
-| `_dev/playground/blueprint-woo.json` + `mu/wpat-test-badges.php` | Modo `start.sh --woo` (launch `wpat-playground-woo`): instala o WooCommerce e cria menus com badge aninhado e ícone SVG branco, para testar o Menu Editor. |
-| `_dev/playground/blueprint-wporg.json` | Modo `start.sh --wporg` (launch `wpat-playground-wporg`): monta a edição WordPress.org (`empacotar-wporg.sh --dev`) e ativa o Plugin Check (Ferramentas → Plugin Check). |
-| `_dev/playground/mu/wpat-test-helper.php` | MU-plugin de teste: `?wpat_test_as=<login>` troca de usuário sem senha; `?wpat_test_dump=<ação>` inspeciona e prepara estado (options, posts, snippets, logs, anexos, cron, mail, usuários `tfa_*`). · `start.sh` monta em `mu-plugins`. · ⚠️ só responde em `127.0.0.1:9400`/`localhost:9400` e nunca entra no pacote. |
-| `_dev/playground/testimg/gen.php` | Gera com GD as imagens-base de teste (foto 3000×2000, PNG, logo, JPG de 1 KB, GIF). · `start.sh`, saída em `~/Library/Caches/wpat-playground/testimg`, servida em `/wp-content/wpat-testimg/`. |
-| `_dev/playground/testimg/mk.py` | Injeta EXIF/GPS/XMP/comentário e Orientation 6 nos JPEGs e monta um GIF animado de 2 quadros. · `start.sh`, depois do `gen.php`. |
-| `_dev/playground/README.md` | Como subir o ambiente, requisitos (Node em `~/.local/node`, PHP com GD, Python 3) e lista de ações do helper. |
-| `_docs/docs-check.py` | Fiscal dos docs (só stdlib, Python 3.9+): orçamentos em bytes, linha > 400 caracteres e história neste mapa, entrada do CHANGELOG, rascunhos, sessões, ponteiros, versão × CHANGELOG × tag × zip; `--regenerar` reescreve o índice do MEMORIA.md. · `/fechar-sessao`, `versionamento`. · ⚠️ só propõe: vermelho não fecha sessão nem versiona sem o owner aceitar. |
-| `_docs/empacotar.sh` | Gera `files/wp-admin-toolkit-X.Y.Z.zip` com `git archive` da tag `vX.Y.Z:files`, tudo sob a pasta `wp-admin-toolkit/`, e apaga o zip anterior (fica um só; `files/*.zip` está no `.gitignore`). · Release. · ⚠️ recusa se a tag não existe ou se `Version`/`WPAT_VERSION` dentro dela divergem; mudanças depois da tag não entram. |
+| `_dev/playground/start.sh` | Sobe o Playground (CLI 3.1.59, PHP 8.3, SQLite) em `127.0.0.1:9400` montando uma CÓPIA de `files/` em `~/Library/Caches/wpat-playground/plugin` (sem `.DS_Store`/`*.zip`); gera as imagens de teste. · `.claude/launch.json` → `wpat-playground`. · ⚠️ nunca montar `files/` direto: "Excluir plugin" no WP de teste apagaria o código-fonte. |
+| `_dev/playground/blueprint.json` | `WP_DEBUG`/`WP_DEBUG_LOG`, ativa o plugin, cria `author1`/`editor1`, abre na página do plugin. · `start.sh`. · Site efêmero: cada start zera o WordPress. |
+| `_dev/playground/blueprint-woo.json` + `mu/wpat-test-badges.php` | `start.sh --woo` (launch `wpat-playground-woo`): WooCommerce + menus com badge aninhado e ícone SVG branco, para o Menu Editor. |
+| `_dev/playground/blueprint-wporg.json` | `start.sh --wporg` (launch `wpat-playground-wporg`): monta a edição WordPress.org (`empacotar-wporg.sh --dev`) e ativa o Plugin Check (Ferramentas). |
+| `_dev/playground/mu/wpat-test-helper.php` | MU-plugin: `?wpat_test_as=<login>` troca de usuário sem senha; `?wpat_test_dump=<ação>` inspeciona/prepara estado (options, posts, snippets, logs, anexos, cron, mail, usuários `tfa_*`). · `start.sh` monta em `mu-plugins`. · ⚠️ só responde em `127.0.0.1:9400`/`localhost:9400` e nunca entra no pacote. |
+| `_dev/playground/testimg/gen.php` + `mk.py` | `gen.php` (GD): imagens-base (foto 3000×2000, PNG, logo, JPG de 1 KB, GIF); `mk.py`, depois: EXIF/GPS/XMP/comentário e Orientation 6 nos JPEGs, GIF animado de 2 quadros. · `start.sh`; saída em `~/Library/Caches/wpat-playground/testimg`, servida em `/wp-content/wpat-testimg/`. |
+| `_dev/playground/README.md` | Como subir, requisitos (Node em `~/.local/node`, PHP com GD, Python 3), ações do helper. |
+| `_docs/docs-check.py` | Fiscal dos docs (stdlib, Python 3.9+): orçamentos em bytes, linha > 400 caracteres e história neste mapa, CHANGELOG, rascunhos, sessões, ponteiros, versão × CHANGELOG × tag × zip; `--regenerar` reescreve o índice do MEMORIA.md. · `/fechar-sessao`, `versionamento`. · ⚠️ só propõe: vermelho não fecha sessão nem versiona sem o owner aceitar. |
+| `_docs/empacotar.sh` | Gera `files/wp-admin-toolkit-X.Y.Z.zip` por `git archive` da tag `vX.Y.Z:files`, sob `wp-admin-toolkit/`; apaga o zip anterior (fica um; `files/*.zip` no `.gitignore`). · Release. · ⚠️ recusa se a tag não existe ou se `Version`/`WPAT_VERSION` dentro dela divergem; mudanças depois da tag não entram. |
 | `_docs/empacotar-wporg.sh` + `_docs/wporg/readme.txt` | Edição WordPress.org: `files/site-admin-toolkit-X.Y.Z.zip` (tag) ou `--dev` (`files/`). Sem Snippets, nome "Site Admin Toolkit", text domain `site-admin-toolkit` só no gettext, `readme.txt`. · ⚠️ arquivo principal e slug da página não mudam; o guard fica fora da troca de nome. |
 
 ---
@@ -115,13 +114,13 @@
 3. Módulos, nesta ordem (chave em `$this->modules`, lida por `WPAT_Core::get_module($name)`): `logs` → `security` → `two_factor` → `admin_panel` → `menu_editor` → `utilities` → `snippets` → `images`.
 
 - ⚠️ Logs primeiro, porque o handler de erros PHP precisa estar instalado antes de os outros módulos dispararem avisos.
-- ⚠️ Segurança e 2FA antes do Utilities, porque registram hooks de login no construtor e a URL de login customizada desvia o request de login; a ordem é mantida por garantia mesmo com o `wp-login.php` carregado no `wp_loaded`.
-- ⚠️ Logs, Segurança e 2FA enfileiram assets no `admin_enqueue_scripts` @20, porque são construídos antes de o Core registrar os próprios hooks (@10) e precisam vir depois do `wpat-admin`.
+- ⚠️ Segurança e 2FA antes do Utilities, porque registram hooks de login no construtor e a URL de login customizada desvia o request de login (mantida mesmo com o `wp-login.php` no `wp_loaded`).
+- ⚠️ Logs, Segurança e 2FA enfileiram no `admin_enqueue_scripts` @20, porque nascem antes de o Core registrar os hooks (@10) e precisam vir depois do `wpat-admin`.
 
 ### Autoloader
 - `spl_autoload_register`: `WPAT_X_Y` → tira o prefixo, minúsculas, `_` → `-` → procura `includes/class-x-y.php` e depois `includes/modules/class-x-y.php`.
 - Exemplos: `WPAT_Admin_Panel` → `includes/modules/class-admin-panel.php`; `WPAT_Image_Editor_GD` → `includes/modules/class-image-editor-gd.php`.
-- ⚠️ classe e arquivo precisam seguir a convenção, porque o autoloader falha em silêncio e o erro só aparece no primeiro uso.
+- ⚠️ classe e arquivo seguem a convenção, porque o autoloader falha em silêncio e o erro só surge no primeiro uso.
 
 ### Constantes
 ```php
@@ -137,9 +136,9 @@ WPAT_DISABLE_2FA // true → 2FA desligado (emergência)
 
 ### Ativação e desativação
 - **Ativação** (só cria o que não existe): `wpat_admin_panel`, `wpat_menu_editor` (inclui `apply_to_roles`), `wpat_utilities` com defaults, e `wpat_images` via `WPAT_Image_Optimizer::build_initial_options()`; depois `flush_rewrite_rules()`.
-- ⚠️ `wpat_images` é calculado antes do loop criar `wpat_utilities`, porque a migração lê as chaves `webp_*` antigas do Utilities e detecta suporte a AVIF.
+- ⚠️ `wpat_images` é calculado antes do loop criar `wpat_utilities`, porque a migração lê as chaves `webp_*` antigas e detecta AVIF.
 - `wpat_security`, `wpat_2fa` e `wpat_logs` não são criadas na ativação: os módulos usam `get_defaults()` até o primeiro save.
-- **Desativação:** `flush_rewrite_rules()`, `wp_clear_scheduled_hook('wpat_logs_purge')`, `WPAT_Security::deactivate()` (cron de integridade + bloco do `uploads/.htaccess`). Os dois crons se reagendam no `init` e o bloco volta pelo `maybe_sync_uploads_htaccess` ao reativar.
+- **Desativação:** `flush_rewrite_rules()`, `wp_clear_scheduled_hook('wpat_logs_purge')`, `WPAT_Security::deactivate()` (cron de integridade + bloco do `uploads/.htaccess`). Ao reativar, os crons se reagendam no `init` e o bloco volta pelo `maybe_sync_uploads_htaccess`.
 
 ### Hooks do Core
 | Hook | Prioridade | Método | Faz |
@@ -153,8 +152,8 @@ WPAT_DISABLE_2FA // true → 2FA desligado (emergência)
 ### Página de configurações
 - Slug `wp-admin-toolkit`; hook de tela `toplevel_page_wp-admin-toolkit`; cap `manage_options`; ícone `dashicons-admin-tools`; posição 80.
 - Abas (`?tab=`, nesta ordem): `admin-panel` (padrão), `menu-editor`, `utilities`, `security`, `images`, `snippets`, `logs`.
-- `$options` entregue ao template: `admin_panel`, `menu_editor` (option escolhida pelo flag smart), `utilities`, `images` (`WPAT_Image_Optimizer::get_options()`); `$roles` = `wp_roles()->get_names()`.
-- Snippets são editados no edit screen nativo (`post.php` / `post-new.php`); não existe subpágina oculta.
+- `$options` do template: `admin_panel`, `menu_editor` (option pelo flag smart), `utilities`, `images` (`WPAT_Image_Optimizer::get_options()`); `$roles` = `wp_roles()->get_names()`.
+- Snippets: edit screen nativo (`post.php` / `post-new.php`); sem subpágina oculta.
 
 ### Assets
 | Handle | Arquivo | Onde carrega | Quem enfileira |
@@ -170,8 +169,8 @@ WPAT_DISABLE_2FA // true → 2FA desligado (emergência)
 | `wpat-two-factor` (CSS+JS) + `wpat-qrcode` | `two-factor.*`, `wpat-qrcode.js` | Perfil, `users.php`, aba `security`, etapa do login | 2FA @20 / login |
 | `wpat-images-media` (CSS+JS) | inline | `upload.php` (Biblioteca) | Imagens |
 
-- ⚠️ `wp_enqueue_code_editor` é chamado uma vez por tipo (css, js, php — PHP por último), porque cada chamada enfileira os linters daquele tipo e `wp.codeEditor.defaultSettings` precisa terminar como PHP. Syntax highlighting desligado no perfil → `settings: null` e fica a textarea.
-- ⚠️ `enqueue_menu_groups_assets()` lê a option ativa pelo flag smart, porque ler só `wpat_menu_editor` sumia com os grupos do modo Smart (Sessão 3).
+- ⚠️ `wp_enqueue_code_editor` uma vez por tipo (css, js, php por último), porque cada chamada enfileira os linters do tipo e `wp.codeEditor.defaultSettings` precisa terminar PHP. Highlighting desligado no perfil → `settings: null` (fica a textarea).
+- ⚠️ `enqueue_menu_groups_assets()` lê a option ativa pelo flag smart, porque só `wpat_menu_editor` sumia com os grupos Smart (Sessão 3).
 
 ### Objetos JS localizados
 ```js
@@ -188,28 +187,28 @@ window.wpatSnippetEditor = { settings: { php, css, js } | null }  // edit screen
 ```
 
 ### `asset_version($relative_path)`
-- `filemtime()` do arquivo quando `WP_DEBUG` está ligado (e o arquivo existe); senão `WPAT_VERSION`. Evita cache em dev sem poluir a query string em produção.
-- Existe no Core (privado) e em cópias próprias em Logs, Segurança e 2FA. Handles inline (`wpat-snippet-edit`, `wpat-images-media`) usam `WPAT_VERSION`.
+- `filemtime()` com `WP_DEBUG` (se o arquivo existe), senão `WPAT_VERSION`: sem cache em dev, query string limpa em produção.
+- No Core (privado) e em cópias em Logs, Segurança e 2FA. Handles inline (`wpat-snippet-edit`, `wpat-images-media`) usam `WPAT_VERSION`.
 
 ### Restringir Acesso ao Plugin
-- Fonte da verdade: `WPAT_Core::current_user_can_access_plugin()` (público); atalho estático `WPAT_Core::user_can_access_plugin()`. Os módulos usam um wrapper que libera se o Core não existir.
-- Ordem de avaliação: `restrict_access_enabled` OFF → libera; `restrict_access_only_current_user` ON → só passa `restrict_access_user_id` (0 = fail-open); senão bloqueia quem tem alguma role de `restrict_access_roles` (lista vazia = libera).
+- Fonte da verdade: `WPAT_Core::current_user_can_access_plugin()` (público); atalho estático `WPAT_Core::user_can_access_plugin()`. Módulos usam wrapper que libera sem Core.
+- Avaliação: `restrict_access_enabled` OFF → libera; `restrict_access_only_current_user` ON → só `restrict_access_user_id` passa (0 = fail-open); senão bloqueia quem tem role de `restrict_access_roles` (vazia = libera).
 - Onde vale:
-  - menu: `add_admin_menu()` não registra a página (a URL cai no "sem permissão" do WP);
+  - menu: `add_admin_menu()` não registra a página (URL cai no "sem permissão" do WP);
   - `render_admin_page()`: `wp_die` 403 (defesa em profundidade);
   - AJAX do Core, Menu Editor, Snippets, Imagens, Logs, Segurança e as ações de admin do 2FA (`wpat_2fa_save_settings`, `wpat_2fa_admin_reset`): JSON 403 "Sem acesso ao plugin.";
   - downloads (`wpat_export_snippets`, `wpat_logs_export`): `wp_die` 403;
   - telas nativas do CPT (`load-post.php`, `load-post-new.php`, `load-edit.php`, `load-revision.php`) → `WPAT_Snippets::guard_native_screens()` (`wp_die` 403) e, de novo, no `save_metaboxes`.
-- ⚠️ cada endpoint rechecа a regra, porque o nonce vale 12–24h e um admin restringido com a página aberta continuaria salvando (até removendo a própria restrição).
-- `restrict_access_user_id` é capturado no save quando "apenas usuário atual" está ON; com ele OFF o id anterior é preservado. Usuário salvo que não existe mais → libera (senão ninguém entraria).
-- O save recusa (mensagem no toast) roles que incluem a do próprio usuário (ele se trancaria fora) e "Ocultar Admin Notices" ligado sem nenhuma role (lista vazia = todas).
+- ⚠️ cada endpoint recheca a regra, porque o nonce vale 12–24h e um admin restringido com a página aberta seguiria salvando (até tirando a própria restrição).
+- `restrict_access_user_id` é capturado no save com "apenas usuário atual" ON; OFF preserva o id anterior. Usuário salvo inexistente → libera (senão ninguém entraria).
+- O save recusa (toast) roles que incluem a do próprio usuário (se trancaria fora) e "Ocultar Admin Notices" ligado sem role (vazio = todas).
 
 ### Endpoint genérico `wpat_save_settings`
-- Checa nonce `wpat_nonce` + `manage_options` + restrição. `module` ∈ {`admin_panel`, `utilities`, `images`}; `menu_editor` → erro "Use o endpoint dedicado"; outro → "Módulo inválido.".
-- `settings` passa por `wp_unslash` antes do sanitize, porque o WP aplica magic quotes em `$_POST`.
-- `admin_panel`: bool/absint/`sanitize_text_field`/`sanitize_key`. `utilities`: ver Utilities. `images`: `WPAT_Image_Optimizer::sanitize_options()`.
-- `search_engine_visible` (aba Utilities) grava direto `blog_public` (1/0) e não entra em `wpat_utilities`.
-- ⚠️ a option é regravada inteira com o que a tela mandou: chave ausente no POST vira false/vazio.
+- Nonce `wpat_nonce` + `manage_options` + restrição. `module` ∈ {`admin_panel`, `utilities`, `images`}; `menu_editor` → "Use o endpoint dedicado"; outro → "Módulo inválido.".
+- `settings` passa por `wp_unslash` antes do sanitize, porque o WP põe magic quotes no `$_POST`.
+- `admin_panel`: bool/absint/`sanitize_text_field`/`sanitize_key`; `utilities`: ver Utilities; `images`: `WPAT_Image_Optimizer::sanitize_options()`.
+- `search_engine_visible` (aba Utilities) grava direto `blog_public` (1/0), fora de `wpat_utilities`.
+- ⚠️ a option é regravada inteira com o que a tela mandou: chave ausente vira false/vazio.
 
 ---
 
@@ -223,15 +222,15 @@ window.wpatSnippetEditor = { settings: { php, css, js } | null }  // edit screen
 | `admin_head` | 999 | `custom_interface_enabled` | `<style id="wpat-custom-interface">`: sidebar 220px `#2d343c`, conteúdo deslocado, padding da admin bar, esconde welcome panel e site health do dashboard |
 | `admin_body_class` | 10 | sempre (devolve intacto se OFF) | Adiciona `wpat-custom-ui-active` |
 | `admin_head` + `wp_head` | 10 | `admin_bar_logo` | `<style id="wpat-admin-bar-logo">`: logo da admin bar = imagem (`full`), esconde o submenu do logo |
-| `admin_bar_menu` | 999 | sempre | Nós de 1º nível com título → transient `wpat_admin_bar_nodes` (1h), só se ausente |
-| `admin_bar_menu` | 9999 | sempre (sai se lista vazia; o snapshot `wpat_admin_bar_nodes` só é gravado no admin, fora de AJAX, por admin) | Remove `admin_bar_items` para quem tem role em `admin_bar_roles` (`guest` = visitante deslogado) |
+| `admin_bar_menu` | 999 | admin (`manage_options`), fora de AJAX | Nós de 1º nível com título → transient `wpat_admin_bar_nodes` (1h); captura uma vez por contexto (admin/front, em `wpat_admin_bar_nodes_seen`) e funde os dois |
+| `admin_bar_menu` | 9999 | sempre (sai se lista vazia) | Remove `admin_bar_items` para quem tem role em `admin_bar_roles` (`guest` = visitante deslogado) |
 
 ### Contrato — `wpat_admin_panel`
 ```php
 [
     'custom_interface_enabled' => bool,
     'admin_bar_logo'           => int,      // attachment ID (0 = sem logo)
-    'admin_bar_items'          => string[], // ids de nós da admin bar a ocultar (o save só troca a lista se o form mandou admin_bar_items_loaded = a lista carregou; id salvo fora do snapshot aparece marcado)
+    'admin_bar_items'          => string[], // ids de nós a ocultar (o save só troca a lista com admin_bar_items_loaded = lista carregou; id fora do snapshot aparece marcado)
     'admin_bar_roles'          => string[], // roles afetadas (vazio = ninguém)
 ]
 ```
@@ -239,9 +238,9 @@ window.wpatSnippetEditor = { settings: { php, css, js } | null }  // edit screen
 ### Accent da settings page
 - `.wpat-wrap` declara `--wpat-accent: #2271b1`, `--wpat-accent-hover: #135e96`, `--wpat-accent-tint: rgba(34,113,177,.2)` (azul do WP).
 - `body.wpat-custom-ui-active .wpat-wrap` troca para `#4a0ff9`, `#3d0dca`, `rgba(74,15,249,.2)` (violeta do design system).
-- Os CSS de aba (`images`, `logs`, `security`, `snippets`, `two-factor`) consomem `var(--wpat-accent)`; `admin-menu-groups.css` não usa accent.
-- ⚠️ a classe é server-side: o novo accent só aparece depois de recarregar a página.
-- ⚠️ ao trocar o hex, editar só as declarações; replace global cria `--wpat-accent: var(--wpat-accent)` (Sessão 15).
+- CSS de aba (`images`, `logs`, `security`, `snippets`, `two-factor`) consomem `var(--wpat-accent)`; `admin-menu-groups.css` não.
+- ⚠️ a classe é server-side: o novo accent só aparece ao recarregar.
+- ⚠️ ao trocar o hex, editar só as declarações, porque replace global cria a referência circular `--wpat-accent: var(--wpat-accent)` (Sessão 15).
 
 ---
 
@@ -295,46 +294,48 @@ Todos os AJAX: nonce `wpat_nonce` + `manage_options` + `deny_if_no_plugin_access
 
 ### Option auxiliar e transient
 - `wpat_smart_rename_enabled` (bool): modo global. true → `wpat_menu_editor_smart`; false → `wpat_menu_editor`.
-- `wpat_original_menu` (transient, `DAY_IN_SECONDS`): lista de `{type: menu|separator, id, title, badge, title_raw, capability, slug, icon, position, classes, submenu[]}` — `title` em texto puro, `badge` = número do contador (ou `''`). Apagado pelo reset (o save não apaga: ligar o Smart logo depois de um save precisa dele).
+- `wpat_original_menu` (transient, `DAY_IN_SECONDS`): `{type: menu|separator, id, title, badge, title_raw, capability, slug, icon, position, classes, submenu[]}` — `title` puro, `badge` = número do contador (ou `''`). Só o reset apaga (ligar o Smart logo após um save precisa dele).
 
 ### Captura (`capture_menu`)
-- Só para `manage_options`: o snapshot é global e o menu de um editor faria o save do admin apagar slugs dos grupos.
-- Ordena uma cópia com `sort_like_core()`: uksort + `menu_order` se `custom_menu_order` (mesmo critério do `sort_menu()` do core).
-- Badge = `<span>` com `awaiting-mod|update-plugins|menu-counter|count-N`, aninhado; o fim é achado contando `<span>`/`</span>` (`split_title_badges`).
-- Separator = classe `wp-menu-separator` em `$item[4]` (ou título e slug vazios): os nativos têm slug.
-- Aplica `current_user_can()` em itens e submenus, espelhando o filtro do WP (Sessão 4).
+- ⚠️ só para `manage_options`, porque o snapshot é global e o menu de um editor faria o save do admin apagar slugs dos grupos.
+- Ordena uma cópia com `sort_like_core()`: uksort + `menu_order` se `custom_menu_order` (critério do `sort_menu()` do core).
+- Badge = `<span>` `awaiting-mod|update-plugins|menu-counter|count-N`, aninhado; fim achado contando `<span>`/`</span>` (`split_title_badges`).
+- Separator = classe `wp-menu-separator` em `$item[4]` (ou título e slug vazios), porque os nativos têm slug.
+- `current_user_can()` em itens e submenus, como o filtro do WP (Sessão 4).
 
 ### Aplicação (`apply_customizations`)
 - Sai se `enabled` vazio ou se `apply_to_roles` não casa com o usuário.
-- Ordem: 1 ocultar → 2 renomear (mantém os badges do título original) → 3 ícones → 4 custom items → 5 reordenar (Smart → `apply_group_structure`; flat com `menu_order` → `apply_flat_order`) → 6 `final_menu_order` para os filtros do core.
-- **Flat:** refs salvas primeiro, o resto no fim na ordem visual do WP. Separators nativos reinseridos ancorados ao item visível anterior: nunca no início, nunca dois seguidos, nunca no fim. Slug duplicado: só a 1ª ocorrência.
-- **Smart:** grupos na ordem salva; grupo com `hidden_roles` aplicável some inteiro (itens consumidos); `sort_alpha` pelo título limpo sem acento (`remove_accents`, igual ao `localeCompare` do editor); item novo (fora dos grupos e de `known_items`) entra no fim do grupo padrão (`auto_grouped_refs`, mesmo se o grupo está oculto p/ o usuário; grupo padrão inexistente → OUTROS) com o rótulo da estrutura se não tem renome (`auto_renames`, também no editor); sem separators entre grupos (Sessão 12); item fora de grupo vai pro fim com a classe do grupo virtual `wpat-outros` ("OUTROS", `get_sidebar_groups()` → Core); custom item só com `custom_items[].group` (legado) no fim do grupo.
+- Ordem: 1 ocultar → 2 renomear (mantém os badges originais) → 3 ícones → 4 custom items → 5 reordenar (Smart → `apply_group_structure`; flat com `menu_order` → `apply_flat_order`) → 6 `final_menu_order` para os filtros do core.
+- **Flat:** refs salvas primeiro, o resto no fim na ordem visual do WP. Separators nativos ancorados ao item visível anterior: nunca no início, dois seguidos ou no fim. Slug duplicado: só a 1ª ocorrência.
+- **Smart:** grupos na ordem salva; grupo com `hidden_roles` aplicável some com os itens; `sort_alpha` pelo título sem acento (`remove_accents`, como o editor); sem separators entre grupos (Sessão 12).
+- Item novo (fora dos grupos e de `known_items`) → fim do grupo padrão (`auto_grouped_refs`, mesmo oculto; sem padrão → OUTROS), com o rótulo da estrutura se sem renome (`auto_renames`, também no editor).
+- Fora de grupo → fim, grupo virtual `wpat-outros` ("OUTROS", `get_sidebar_groups()`); custom item legado (`custom_items[].group`) no fim do grupo.
 - ⚠️ cada item agrupado ganha a classe `wpat-group-<id>` em `$menu[4]` (`class` do `<li>`): o `admin-menu-groups.js` monta headers por ela, porque casar pelo href puxava itens de outro grupo (Sessão 25).
-- **Custom items:** posição = maior inteira + 1 (cast `int`); cap `read`; separator/label fora do `$menu`; rename/ícone/ocultar chaveados pelo id aplicados aqui; link externo → slug `wpat-ext-<id>` (página oculta que redireciona no `load-<hook>`); interno → URL + `wpat_link=<id>` (slug nunca igual a um nativo; slug de página vira `admin.php?page=`).
+- **Custom items:** posição = maior inteira + 1 (cast `int`); cap `read`; separator/label fora do `$menu`; rename/ícone/ocultar pelo id aplicados aqui; externo → slug `wpat-ext-<id>` (página oculta que redireciona no `load-<hook>`); interno → URL + `wpat_link=<id>` (nunca igual a um nativo; slug de página vira `admin.php?page=`).
 
 ### Save (`ajax_save_menu`)
-- Recebe um JSON único em `menu_data` (`stripslashes` + `json_decode`); cada chave tem sanitizador próprio.
+- JSON único em `menu_data` (`stripslashes` + `json_decode`); sanitizador por chave.
 - `reconcile_custom_items_with_groups()`: o grupo cujo `items[]` contém o id vira `custom_items[].group`; ids no formato `custom_<10+ dígitos | 13 hex>` sem custom item correspondente saem de `groups` e `menu_order`.
 - Grava na option do modo atual e confere `last_modified`; divergência → erro "Falha ao verificar salvamento".
-- Smart: `known_items` = slugs de 1º nível que o editor carregou (campo `known_items` do JS; cliente antigo → snapshot; sem nenhum → mantém o anterior). O que ficou fora dos grupos foi escolha do usuário.
-- O editor devolve ao grupo os refs que não mostrou (item escondido por CSS de plugin, plugin desativado): `unrenderedRefs` no `admin.js`. Sem isso o save os tirava do grupo.
+- Smart: `known_items` = slugs de 1º nível que o editor carregou (campo do JS; cliente antigo → snapshot; nenhum → mantém o anterior); o que ficou fora dos grupos foi escolha do usuário.
+- O editor devolve ao grupo os refs que não mostrou (CSS de plugin, plugin desativado; `unrenderedRefs` no `admin.js`), senão o save os tirava do grupo.
 
 ### Smart Renaming
-- Ligar (`enable_smart_mode()`): se `wpat_menu_editor_smart` tem estrutura, reusa e garante `enabled = 1` (`preserved: true`); senão gera com `build_smart_rename_options()`. Option Smart inexistente (1ª ativação) → herda do plano renomes, ocultos, ícones, custom items (sem grupo) e `apply_to_roles`.
-- Estrutura padrão, nesta ordem: `site` (+ CPTs de plugin/tema), `loja` (só com WooCommerce; + todo item de loja: slug `wc-*`/`woocommerce*`/produto/pedido/cupom ou cap de loja), `blog`, `plugins` (o resto não-core), `configuracoes`; item num grupo não entra em outro; ordem dos itens = lista fixa (sem `sort_alpha`). Personalizações já salvas vencem as automáticas.
-- Match dos itens (`match_menu_slug`): exato, depois por `page=` com mesmo `tab=` e `path=` contido; nunca `strpos` solto, porque `edit.php` casava com `edit.php?post_type=wp_template` (Sessão 4). Slug só de submenu (Pedidos, Clientes… do Woo) ganha só o renome `pai::sub`; `extra_renames` (`profile.php` → Perfil) vale mesmo fora do snapshot.
+- Ligar (`enable_smart_mode()`): `wpat_menu_editor_smart` com estrutura → reusa e garante `enabled = 1` (`preserved: true`); senão `build_smart_rename_options()`. Option Smart inexistente (1ª ativação) herda do flat renomes, ocultos, ícones, custom items (sem grupo) e `apply_to_roles`.
+- Estrutura padrão, nesta ordem: `site` (+ CPTs de plugin/tema), `loja` (só com WooCommerce; + item de loja: slug `wc-*`/`woocommerce*`/produto/pedido/cupom ou cap de loja), `blog`, `plugins` (resto não-core), `configuracoes`; item em um grupo só; ordem = lista fixa (sem `sort_alpha`). Personalizações salvas vencem as automáticas.
+- Match (`match_menu_slug`): exato, depois `page=` com mesmo `tab=` e `path=` contido; nunca `strpos` solto, porque `edit.php` casava com `edit.php?post_type=wp_template` (Sessão 4). Slug só de submenu (Pedidos, Clientes… do Woo) ganha só o renome `pai::sub`; `extra_renames` (`profile.php` → Perfil) vale fora do snapshot.
 - Grava `known_items`. `upgrade_smart_option()` (1× no `capture_menu` do admin, option sem `known_items`): renome de submenu sem pai vira `pai::sub`, esses slugs saem dos grupos, `known_items` = menu atual.
-- ⚠️ grava a option antes do flag: falha no meio deixa o modo flat intacto.
-- Desligar: só o flag; as duas options ficam. Regenerar do zero = "Restaurar" (reset) e ligar de novo.
+- ⚠️ grava a option antes do flag, porque falha no meio deve deixar o flat intacto.
+- Desligar: só o flag; as options ficam. Regenerar = "Restaurar" (reset) e ligar de novo.
 
 ### Invariantes
-- ⚠️ quem lê/escreve as options do editor escolhe pela flag: Core (`enqueue_menu_groups_assets`, `render_admin_page`), partial, Utilities (auto-hide) e o próprio módulo.
+- ⚠️ quem lê/escreve as options do editor escolhe pelo flag: Core (`enqueue_menu_groups_assets`, `render_admin_page`), partial, Utilities (auto-hide) e o módulo.
 - ⚠️ `is_phantom_separator_slug()` (`^separator[-_]?(\d+|last)$`) filtra slugs fantasmas em `apply_*`, `ajax_get_menu_structure`, `sanitize_groups` e `sanitize_menu_order`.
 - ⚠️ slugs são desduplicados entre grupos no get e no save; `apply_group_structure` também deduplica em runtime.
 - ⚠️ listas de roles salvas com `array_values`: chave não sequencial vira objeto no JSON.
-- ⚠️ modal de ocultar: nenhuma role marcada = remove a chave; todas marcadas = grava `[]` (vale para roles futuras); `[]` abre com todas marcadas. Igual para `groups[].hidden_roles` (Sessão 6).
-- ⚠️ `ajax_get_menu_structure` relê flag e option do banco, porque `$this->options` do construtor pode estar defasado depois de um toggle no mesmo carregamento.
-- No `admin.js`: o editor sempre carrega; o toggle muda `data-mode` (`grouped`/`flat`); auto-save com debounce de 2 s, um save por vez, **nunca recarrega** (botão "Atualizar menu lateral"); `flushSave()` antes de recarregar ou trocar o modo; `sendBeacon` no `pagehide` (Sessão 26).
+- ⚠️ modal de ocultar: nenhuma role = remove a chave; todas = grava `[]` (vale para roles futuras); `[]` abre com todas marcadas. Idem `groups[].hidden_roles` (Sessão 6).
+- ⚠️ `ajax_get_menu_structure` relê flag e option do banco, porque `$this->options` do construtor pode estar defasado após um toggle no mesmo request.
+- No `admin.js`: o editor sempre carrega; o toggle muda `data-mode` (`grouped`/`flat`); auto-save com debounce de 2 s, um por vez, **nunca recarrega** (botão "Atualizar menu lateral"); `flushSave()` antes de recarregar/trocar o modo; `sendBeacon` no `pagehide` (Sessão 26).
 
 ---
 
@@ -371,33 +372,33 @@ Todos os AJAX: nonce `wpat_nonce` + `manage_options` + `deny_if_no_plugin_access
     'restrict_access_only_current_user' => bool,     // vence a lista de roles
     'restrict_access_user_id'           => int,      // capturado no save
 ]
-// Chaves webp_* podem existir em instalações antigas: só a migração do módulo Imagens
-// as lê, e somem no próximo save desta aba (o sanitize não as reescreve).
+// Chaves webp_* de instalações antigas: só a migração do Imagens as lê; somem no
+// próximo save desta aba (o sanitize não as reescreve).
 ```
 
 ### URL de login customizada
-- `maybe_intercept_custom_login()` roda no construtor (`plugins_loaded`): path do `REQUEST_URI` sem barras → remove o caminho da instalação (subdiretório) → compara com o slug.
-- Casou: `is_custom_login_request = true`, `$pagenow = 'wp-login.php'` e agenda `load_custom_login_page()` no `wp_loaded` @`PHP_INT_MAX`.
+- `maybe_intercept_custom_login()` no construtor (`plugins_loaded`): path do `REQUEST_URI` sem barras e sem o subdiretório da instalação × slug.
+- Casou: `is_custom_login_request = true`, `$pagenow = 'wp-login.php'`, agenda `load_custom_login_page()` no `wp_loaded` @`PHP_INT_MAX`.
 - `load_custom_login_page()` declara `global $error, $interim_login, $action, $user_login` e faz `require_once ABSPATH . 'wp-login.php'; exit;`.
 - `/wp-login.php` direto: o `login_init` @0 encontra a flag falsa → 404 (template 404 do tema ou `wp_die` 404).
-- `?action=logout|lostpassword|…` funciona pelo slug (GET/POST intactos). URLs geradas passam pelos filtros, inclusive `wp_lostpassword_url()` (mensagem mascarada da Segurança) e o POST da etapa do 2FA.
+- `?action=logout|lostpassword|…` funciona pelo slug (GET/POST intactos); URLs geradas passam pelos filtros, inclusive `wp_lostpassword_url()` (mensagem mascarada da Segurança) e o POST da etapa do 2FA.
 - Slugs reservados (viram `painel`): `login`, `wp-login`, `admin`, `wp-admin`, `dashboard`, `wp-content`, `wp-includes`, `wp-json`, `feed`, `wp`, `wordpress`.
 - ⚠️ nunca incluir o `wp-login.php` antes do `init`, porque telas que enfileiram scripts dão fatal (`AUTOSAVE_INTERVAL`), traduções disparam "too early" e módulos posteriores não registram hooks (Sessão 22).
-- ⚠️ sem os `global`, o `login_header()` não enxerga as variáveis que o topo do `wp-login.php` cria dentro do método.
+- ⚠️ os `global` são necessários, porque sem eles o `login_header()` não vê as variáveis que o topo do `wp-login.php` cria dentro do método.
 
 ### Auto-ocultar Comentários
 - `maybe_auto_hide_comments_menu($old, $new)`: só na transição OFF → ON de `disable_comments_enabled`.
 - Na option ativa do Menu Editor (pelo flag smart): `hidden_items['edit-comments.php'] = []` e `enabled = 1`.
-- ⚠️ `hidden_items` é mapa `slug => roles[]`, nunca lista, porque índice numérico não casa em `hide_menu_items()`.
+- ⚠️ `hidden_items` é mapa `slug => roles[]`, nunca lista, porque índice numérico não casa no `hide_menu_items()`.
 - ⚠️ `enabled = 1` é necessário, porque a ativação cria a option com `enabled = false` e o item oculto não teria efeito.
-- ON → OFF não reexibe (respeita a escolha feita no Menu Editor); o usuário reexibe pelo editor (Sessão 12).
+- ON → OFF não reexibe (respeita o Menu Editor, onde o usuário reexibe; Sessão 12).
 
 ### Visibilidade em buscadores
 - Sem hook próprio: o partial lê `get_option('blog_public', 1)` e o save genérico grava `blog_public` (ver Core).
 
 ### Sanitizador de SVG (`sanitize_svg_content`)
-- `DOMDocument::loadXML($content, LIBXML_NONET | LIBXML_NOBLANKS)`. Parse falhou → upload recusado com mensagem (não grava vazio nem deixa passar).
-- Raiz precisa ser `<svg>` no namespace SVG ou sem namespace; senão recusa.
+- `DOMDocument::loadXML($content, LIBXML_NONET | LIBXML_NOBLANKS)`; parse falhou → recusa com mensagem (não grava vazio nem deixa passar).
+- Raiz = `<svg>` no namespace SVG ou sem namespace; senão recusa.
 - Remove DOCTYPE (entidades internas), nós de documento fora da raiz (PI `xml-stylesheet`), comentários, PIs e entity refs.
 - Elementos: só `$svg_allowed_elements` (formas, texto, gradientes, `use`, `image`, `a`, `style`, filtros `fe*`); ficam fora `script`, `foreignObject`, `animate`/`set`, `feImage`, `metadata` e qualquer outro namespace.
 - Atributos: `$svg_allowed_attributes` + `data-*`/`aria-*`; namespaces aceitos: nenhum, `xlink:href|title`, `xml:space|lang`. A raiz também passa por `sanitize_svg_attributes()`.
@@ -405,35 +406,20 @@ Todos os AJAX: nonce `wpat_nonce` + `manage_options` + `deny_if_no_plugin_access
 - Qualquer atributo cujo valor contenha `javascript:`, `vbscript:`, `livescript:` ou `mhtml:` sai.
 - CSS (`<style>` e `style=""`): `<` removido, `@import` fora, `url()` só `#ref`; `expression(`, `javascript:`, `vbscript:`, `-moz-binding`, `behavior:` zeram o CSS.
 - ⚠️ `LIBXML_NONET` sim, `LIBXML_NOENT` nunca, porque expande entidades externas (XXE).
-- ⚠️ comparar sempre `localName` em minúsculas e remover com `removeAttributeNode`, porque `tagName`/`removeAttribute` deixam passar prefixos e atributos com namespace.
+- ⚠️ comparar `localName` em minúsculas e remover com `removeAttributeNode`, porque `tagName`/`removeAttribute` deixam passar prefixos e atributos com namespace.
 
 ### Ocultar admin notices
-- `admin_init` @999: `remove_all_actions('admin_notices')` + `remove_all_actions('all_admin_notices')` e CSS no `admin_head` escondendo `.notice:not(.wpat-notice)`, `.update-nag`, `.updated`, `.error`, `.is-dismissible`.
+- `admin_init` @999: `remove_all_actions('admin_notices')` e `remove_all_actions('all_admin_notices')` + CSS no `admin_head` escondendo `.notice:not(.wpat-notice)`, `.update-nag`, `.updated`, `.error`, `.is-dismissible`.
 - ⚠️ aviso que precisa sobreviver é registrado no `admin_init` depois de 999 (Segurança @1000, 2FA @`PHP_INT_MAX`).
 
 ---
 
 ## Módulo Snippets
 
-`includes/modules/class-snippets.php` · classe `WPAT_Snippets`. Edição no editor nativo do WP (CPT com `show_ui`); a lista é a nossa, na aba Snippets.
+`includes/modules/class-snippets.php` · classe `WPAT_Snippets`. Edição no editor nativo (CPT com `show_ui`); lista própria na aba Snippets.
 
 ### Constantes da classe
-```php
-WPAT_Snippets::CPT                  = 'wpat_snippet'
-WPAT_Snippets::TAXONOMY             = 'wpat_snippet_tag'
-WPAT_Snippets::STATUS_ERROR         = 'wpat-error'
-WPAT_Snippets::SCOPE_EVERYWHERE     = 'everywhere'
-WPAT_Snippets::SCOPE_FRONTEND       = 'frontend'
-WPAT_Snippets::SCOPE_ADMIN          = 'admin'
-WPAT_Snippets::SCOPE_SINGLE_USE     = 'single-use'
-WPAT_Snippets::TYPE_PHP / TYPE_CSS / TYPE_JS = 'php' / 'css' / 'js'
-WPAT_Snippets::TRANSIENT_LAST_CRASH = 'wpat_last_crash'
-WPAT_Snippets::TRANSIENT_EXECUTING  = 'wpat_executing_snippet' // não usado em runtime; só o uninstall apaga
-WPAT_Snippets::NONCE_LIST           = 'wpat_nonce'
-WPAT_Snippets::LOCK_OPTION_PREFIX   = 'wpat_su_lock_'
-WPAT_Snippets::LOCK_TTL             = 60   // s; trava mais velha = órfã
-WPAT_Snippets::OUTPUT_PRIORITY      = 99   // head/footer de CSS/JS
-```
+`CPT` `wpat_snippet`, `TAXONOMY` `wpat_snippet_tag`, `STATUS_ERROR` `wpat-error`, `SCOPE_*` (`everywhere`/`frontend`/`admin`/`single-use`), `TYPE_*` (`php`/`css`/`js`), `TRANSIENT_LAST_CRASH` `wpat_last_crash`, `TRANSIENT_EXECUTING` (só o uninstall apaga), `NONCE_LIST` `wpat_nonce`, `LOCK_OPTION_PREFIX` `wpat_su_lock_`, `LOCK_TTL` 60 s, `OUTPUT_PRIORITY` 99.
 
 ### Hooks registrados
 | Hook | Prioridade | Método | Faz |
@@ -461,12 +447,12 @@ WPAT_Snippets::OUTPUT_PRIORITY      = 99   // head/footer de CSS/JS
 | Descrição | `post_excerpt` | Metabox nativa de excerpt, rotulada "Descrição" |
 | Ativo | `post_status` | `publish` = ativo, `draft` = inativo, `wpat-error` = auto-desativado, `trash` |
 
-- Registro: `public` false, `show_ui` true, `show_in_menu` false, sem admin bar, nav menus, REST, archive e rewrite; `exclude_from_search` true; `supports` = `title`, `excerpt`, `revisions`, `custom-fields` (sem `editor`).
+- Registro: `public` false, `show_ui` true, `show_in_menu` false, sem admin bar, nav menus, REST, archive, rewrite; `exclude_from_search` true; `supports` = `title`, `excerpt`, `revisions`, `custom-fields` (sem `editor`).
 - Capabilities: `capability_type => ['wpat_snippet', 'wpat_snippets']`, `map_meta_cap => true`, todos os caps primitivos (`edit_posts`, `publish_posts`, `create_posts`, `delete_*`, `edit_*`, `read_private_posts`) = `manage_options`.
-- ⚠️ nunca mapear meta caps (`edit_post`, `delete_post`, `read_post`) direto para `manage_options`, porque o WP passa a tratar `manage_options` como meta cap no site inteiro e o admin perde Configurações e a página do plugin (Sessão 19).
-- ⚠️ sem os caps mapeados, um Author/Editor abriria `post-new.php?post_type=wpat_snippet` e publicaria PHP (eval) = takeover do site (Sessão 18).
+- ⚠️ nunca mapear meta caps (`edit_post`, `delete_post`, `read_post`) para `manage_options`, porque o WP passa a tratá-la como meta cap no site todo e o admin perde Configurações e a página do plugin (Sessão 19).
+- ⚠️ os caps mapeados são obrigatórios, porque sem eles um Author/Editor abriria `post-new.php?post_type=wpat_snippet` e publicaria PHP (eval) = takeover (Sessão 18).
 - Status `wpat-error`: `internal`, fora de buscas e das listas de status.
-- Taxonomia `wpat_snippet_tag`: não hierárquica, `public` false, `show_ui` true (metabox nativa de tags no edit screen), sem menu, REST e rewrite.
+- Taxonomia `wpat_snippet_tag`: não hierárquica, `public` false, `show_ui` true (metabox nativa de tags), sem menu, REST e rewrite.
 
 ### Meta por snippet
 ```php
@@ -479,7 +465,7 @@ WPAT_Snippets::OUTPUT_PRIORITY      = 99   // head/footer de CSS/JS
 
 ### Engine (`execute_active_snippets`, `init` @1)
 - Sai em safe mode. Busca todos os `publish`, ordena por `_wpat_priority` e depois título.
-- CSS/JS → `queue_output_snippet()` (fora do eval, da validação e do fluxo de crash). PHP → escopo → `execute_single_use()` ou `execute_snippet()` (eval). No fim, `register_output_hooks()`.
+- CSS/JS → `queue_output_snippet()` (fora do eval, da validação e do crash). PHP → escopo → `execute_single_use()` ou `execute_snippet()` (eval). No fim, `register_output_hooks()`.
 
 | Escopo | PHP executa quando | CSS/JS imprime quando |
 |---|---|---|
@@ -489,31 +475,31 @@ WPAT_Snippets::OUTPUT_PRIORITY      = 99   // head/footer de CSS/JS
 | `single-use` | tela do admin aberta por `manage_options`, fora de AJAX/cron, e `_wpat_executed` vazio | tratado como `everywhere` |
 
 ### Impressão de CSS/JS
-- CSS: `<style id="wpat-snippet-<id>-css">` em `wp_head`/`admin_head` @99 (depois do `wp_print_styles`, ganha na cascata).
-- JS: `wp_print_inline_script_tag($js, ['id' => 'wpat-snippet-<id>-js'])` em `wp_footer`/`admin_footer` @99 (depois do `wp_print_footer_scripts`, libs do rodapé já existem; o filtro de atributos permite nonce de CSP).
+- CSS: `<style id="wpat-snippet-<id>-css">` em `wp_head`/`admin_head` @99 (após `wp_print_styles`: ganha na cascata).
+- JS: `wp_print_inline_script_tag($js, ['id' => 'wpat-snippet-<id>-js'])` em `wp_footer`/`admin_footer` @99 (após `wp_print_footer_scripts`: libs do rodapé existem; o filtro de atributos permite nonce de CSP).
 - Neutralização: `</style` → `<\/style`; o `s` de `<script` e `</script` → `s` / `S`. Regex falhou → não imprime (fail-closed).
-- ⚠️ nada é impresso na settings page nem nas telas do CPT (`is_recovery_screen()`), porque um CSS/JS de admin quebrado impediria abrir e corrigir o snippet.
+- ⚠️ nada é impresso na settings page nem nas telas do CPT (`is_recovery_screen()`), porque CSS/JS de admin quebrado impediria corrigir o snippet.
 - ⚠️ single-use não existe para CSS/JS: save, import e engine coagem para `everywhere`.
 
 ### Single-use
-1. `acquire_single_use_lock()`: `INSERT IGNORE` em `wp_options` de `wpat_su_lock_<id>` (valor `time()`, autoload `no`). Trava viva → sai. Trava com mais de 60 s = órfã: apaga só se o valor ainda é o lido e tenta de novo.
+1. `acquire_single_use_lock()`: `INSERT IGNORE` em `wp_options` de `wpat_su_lock_<id>` (`time()`, autoload `no`). Trava viva → sai; com mais de 60 s = órfã: apaga só se o valor ainda é o lido e tenta de novo.
 2. Com a trava, relê `_wpat_executed` sem object cache.
 3. Grava `_wpat_executed` ANTES do eval, porque fatal ou `exit` não podem fazê-lo rodar a cada request admin.
 4. Executa; sucesso → `draft`; `\Throwable` → mantém `wpat-error`.
 5. Libera no `finally` e, para fatal/`exit`, no shutdown handler.
 - ⚠️ `add_option()` não é trava atômica (lê e depois faz `INSERT … ON DUPLICATE KEY UPDATE`); `INSERT IGNORE` é o padrão do `WP_Upgrader::create_lock()` e funciona no SQLite do Playground (Sessão 20).
-- Religar pela lista/bulk ou salvar com escopo single-use apaga `_wpat_executed` (roda de novo).
+- Religar (lista/bulk) ou salvar com escopo single-use apaga `_wpat_executed` (roda de novo).
 
 ### Crash protection
-- `$executing_snippet_id` (propriedade da instância) recebe o id antes do eval e zera depois; `\Throwable` → `record_error_and_deactivate()` (meta `_wpat_last_error` + status `wpat-error`).
-- Shutdown: erro fatal (`E_ERROR`, `E_PARSE`, `E_CORE_ERROR`, `E_COMPILE_ERROR`) + sentinel preenchido + `error_get_last()['file']` contendo `eval()'d code` → transient `wpat_last_crash` (1h) + desativa.
-- `show_crash_notice()` (só `manage_options`): mostra o aviso com link para o editor nativo e apaga o transient.
-- ⚠️ sentinel na instância, nunca em transient, porque transient global culpava snippet saudável a partir de fatal de request concorrente e gravava no banco a cada request.
+- `$executing_snippet_id` (propriedade da instância) recebe o id antes do eval e zera depois; `\Throwable` → `record_error_and_deactivate()` (`_wpat_last_error` + `wpat-error`).
+- Shutdown: fatal (`E_ERROR`, `E_PARSE`, `E_CORE_ERROR`, `E_COMPILE_ERROR`) + sentinel preenchido + `error_get_last()['file']` com `eval()'d code` → transient `wpat_last_crash` (1h) + desativa.
+- `show_crash_notice()` (só `manage_options`): aviso com link para o editor e apaga o transient.
+- ⚠️ sentinel na instância, nunca em transient, porque transient global culpava snippet saudável por fatal de request concorrente e gravava no banco a cada request.
 
 ### Safe mode
-- `WPAT_SAFE_MODE` true no `wp-config.php` (sem checar capability) ou `?wpat_safe_mode=1` só para `manage_options`: grava `wpat_safe_mode_<uid>` (15 min), que vale para os requests seguintes do usuário (AJAX da lista inclusive); `=0` sai. Aviso em toda tela admin com o link de sair.
-- Avisos do módulo (crash, sintaxe, safe mode) registrados no `admin_init` @`PHP_INT_MAX` com a classe `wpat-notice`, que o "Ocultar Admin Notices" poupa.
-- ⚠️ gravações do post do snippet passam por `without_kses()`: sem `unfiltered_html` (visitante, cron, `DISALLOW_UNFILTERED_HTML`) o kses trocava `->` por `-&gt;` e destruía o código.
+- `WPAT_SAFE_MODE` true no `wp-config.php` (sem checar capability) ou `?wpat_safe_mode=1` só para `manage_options`: em navegação de página (`Sec-Fetch-Dest` ausente ou `document`; `<img>`/fetch vale só no request) grava `wpat_safe_mode_<uid>` (15 min), válido nos requests seguintes do usuário (AJAX da lista inclusive); `=0` sai. Aviso com link de sair em toda tela admin.
+- Avisos do módulo (crash, sintaxe, safe mode) no `admin_init` @`PHP_INT_MAX` com a classe `wpat-notice` (o "Ocultar Admin Notices" a poupa).
+- ⚠️ gravações do post do snippet passam por `without_kses()`, porque sem `unfiltered_html` (visitante, cron, `DISALLOW_UNFILTERED_HTML`) o kses trocava `->` por `-&gt;`.
 - Desliga PHP, CSS e JS; a lista mostra banner.
 - ⚠️ a query string exige `manage_options`, porque um visitante não pode desligar snippets que implementam bloqueios/redirects.
 
@@ -524,22 +510,22 @@ WPAT_Snippets::OUTPUT_PRIORITY      = 99   // head/footer de CSS/JS
 | `wpat_snippet_config` | `side` | `default` | `select#wpat_snippet_type`, rádios `wpat_snippet_scope` (single-use oculto/disabled fora de PHP), `wpat_snippet_priority` 0–999 |
 | `wpat_snippet_error` | `side` | `high` | Só em `wpat-error`: mostra `_wpat_last_error` |
 
-- ⚠️ id da metabox ≠ id da textarea, porque `$('#wpat_snippet_code')` pegaria a `<div>` da metabox e o CodeMirror quebraria escondendo o código (Sessão 19).
-- Script inline (`WPAT_Snippets::get_edit_screen_script()`, no handle `wpat-snippet-edit` do Core): lê `window.wpatSnippetEditor.settings`; trocar o tipo recria o CodeMirror (`toTextArea()` + `wp.codeEditor.initialize`) com as settings do tipo, troca título/ajuda e alterna single-use (marcado → volta para "Em todo lugar" antes de desabilitar).
+- ⚠️ id da metabox ≠ id da textarea, porque `$('#wpat_snippet_code')` pegaria a `<div>` da metabox e o CodeMirror esconderia o código (Sessão 19).
+- Script inline (`WPAT_Snippets::get_edit_screen_script()`, handle `wpat-snippet-edit` do Core): lê `window.wpatSnippetEditor.settings`; trocar o tipo recria o CodeMirror (`toTextArea()` + `wp.codeEditor.initialize`), troca título/ajuda e alterna single-use (marcado → volta a "Em todo lugar" antes de desabilitar).
 
 ### Save (`save_metaboxes`)
 - Guards: autosave, revisão, `edit_post` + `manage_options`, nonce, Restringir Acesso e `$_POST['post_ID'] === $post_id`.
-- ⚠️ a guarda de `post_ID` existe porque `wp_update_post` em outro snippet no mesmo request (rebaixar single-use, auto-desativar) reentraria aqui com o `$_POST` do snippet editado.
+- ⚠️ a guarda de `post_ID` existe porque `wp_update_post` em outro snippet no request (rebaixar single-use, auto-desativar) reentraria aqui com o `$_POST` do editado.
 - Tipo: whitelist; ausente no POST mantém o atual.
-- Código: `wp_unslash` do POST e `wp_slash` no `wp_update_post`, porque o update faz unslash e comeria as barras do código; o próprio hook é removido e recolocado em volta do update.
+- Código: `wp_unslash` do POST e `wp_slash` no `wp_update_post`, porque o update faz unslash e comeria as barras; o hook sai e volta em volta do update.
 - PHP: `validate_php_syntax()` = `token_get_all('<?php ' . $code, TOKEN_PARSE)` em try/catch `\ParseError`. Erro → salva como `draft` + transient `wpat_syntax_error_<id>` (60 s) → `?wpat_syntax_error=1` → notice.
-- ⚠️ nunca validar com `eval('return; ' . $code)`, porque o PHP declara funções/classes antes do `return` e "Cannot redeclare" é fatal não capturável (Sessão 18).
+- ⚠️ nunca validar com `eval('return; ' . $code)`, porque o PHP declara funções/classes antes do `return` e "Cannot redeclare" é fatal incapturável (Sessão 18).
 - Metas: tipo, escopo (single-use só PHP), prioridade com clamp 0–999. `publish` + sintaxe OK limpa `_wpat_last_error`; escopo single-use apaga `_wpat_executed`.
 
 ### AJAX da lista
-- Nonce `wpat_nonce` (`wpatAdmin.nonce`). `verify_request()` = nonce + `manage_options` + Restringir Acesso → JSON 403. Export usa `wp_die` 403 (é download).
+- Nonce `wpat_nonce` (`wpatAdmin.nonce`). `verify_request()` = nonce + `manage_options` + Restringir Acesso → JSON 403; export (download) usa `wp_die` 403.
 - `wpat_delete_snippet` (`id`): `wp_delete_post(force)`.
-- `wpat_toggle_snippet` (`id`, `active=1|0`): aplica o estado pedido (sem `active`, inverte); já no estado pedido → nada; ao publicar apaga `_wpat_last_error` e `_wpat_executed`.
+- `wpat_toggle_snippet` (`id`, `active=1|0`): aplica o estado pedido (sem `active`, inverte; já nele → nada); ao publicar apaga `_wpat_last_error` e `_wpat_executed`.
 - `wpat_bulk_snippets` (`bulk_action` = `activate|deactivate|delete`, `ids[]`): activate também limpa erro e executed.
 
 ### Import/Export JSON
@@ -556,8 +542,8 @@ WPAT_Snippets::OUTPUT_PRIORITY      = 99   // head/footer de CSS/JS
   ]
 }
 ```
-- Export (form POST, `ids[]` opcional): status `publish`, `draft`, `wpat-error`; arquivo `wpat-snippets-<Y-m-d>.json`. `version` continua 1 porque `type` é aditivo.
-- Import (multipart `snippets_file`): ≤ 5 MB; `plugin` diferente → recusa; sem `type` → php; `type` fora da whitelist → entrada ignorada (nunca reinterpretar como PHP); escopo inválido → `everywhere`; sempre `draft`; título repetido ganha ` (importado)`; `wp_slash` no conteúdo.
+- Export (form POST, `ids[]` opcional): `publish`, `draft`, `wpat-error`; arquivo `wpat-snippets-<Y-m-d>.json`. `version` segue 1 porque `type` é aditivo.
+- Import (multipart `snippets_file`): ≤ 5 MB; outro `plugin` → recusa; sem `type` → php; `type` fora da whitelist → entrada ignorada (nunca vira PHP); escopo inválido → `everywhere`; sempre `draft`; título repetido ganha ` (importado)`; `wp_slash` no conteúdo.
 
 ---
 
@@ -566,11 +552,9 @@ WPAT_Snippets::OUTPUT_PRIORITY      = 99   // head/footer de CSS/JS
 `includes/modules/class-image-optimizer.php` · classe `WPAT_Image_Optimizer` + editores `WPAT_Image_Editor_Imagick` / `WPAT_Image_Editor_GD`.
 
 ### Arquitetura "versões paralelas"
-- Para cada arquivo do anexo (principal, cada sub-tamanho e o `original_image`), grava ao lado `<arquivo>.webp` e/ou `<arquivo>.avif` (ex.: `foto-300x200.jpg.webp`).
-- Entrega no frontend via `<picture>` (AVIF → WebP → `<img>` original).
-- ⚠️ o original e as miniaturas do WP nunca são alterados nem apagados; única exceção opcional e sem perda: remover segmentos EXIF/XMP/IPTC de JPEG (`strip_exif`), sem recompressão.
-- Desligar a entrega só para de servir; "Remover versões otimizadas" apaga os sidecars.
-- Anexo convertido pela antiga conversão WebP do Utilities é um WebP comum: só recebe sidecar AVIF.
+- Para cada arquivo do anexo (principal, sub-tamanhos, `original_image`) grava ao lado `<arquivo>.webp`/`.avif` (ex.: `foto-300x200.jpg.webp`); entrega via `<picture>` (AVIF → WebP → `<img>` original).
+- ⚠️ original e miniaturas do WP nunca são alterados nem apagados; única exceção, opcional e sem perda: tirar segmentos EXIF/XMP/IPTC de JPEG (`strip_exif`), sem recompressão.
+- Desligar a entrega só para de servir; "Remover versões otimizadas" apaga os sidecars. Anexo da antiga conversão WebP do Utilities é WebP comum: só recebe AVIF.
 
 ### Hooks registrados
 | Hook | Prioridade | Condição | Faz |
@@ -605,12 +589,12 @@ WPAT_Snippets::OUTPUT_PRIORITY      = 99   // head/footer de CSS/JS
     'lazy_eager_count'    => int|'',   // '' = padrão do WP; senão 0–20
 ]
 ```
-- `get_options()` mescla com `get_defaults()`; a detecção de AVIF (que carrega os editores) só roda se a option salva não tem `formats`.
-- Criação: `build_initial_options()` na ativação e `maybe_migrate()` no construtor (atualização sem ativação). Com `wpat_utilities.webp_conversion_enabled`: `enabled`, `formats = ['webp']`, qualidade e resize antigos. Uma vez criada, nunca mais migra.
-- Save: `wpat_save_settings` com `module=images` → `sanitize_options()`. Checkbox desmarcado = ausente = nenhum formato; `lazy_eager_count` vazio ou "NaN" → `''`.
+- `get_options()` mescla com `get_defaults()`; a detecção de AVIF (carrega os editores) só roda se a option salva não tem `formats`.
+- Criação: `build_initial_options()` na ativação e `maybe_migrate()` no construtor (update sem ativação); com `wpat_utilities.webp_conversion_enabled` herda `enabled`, `formats = ['webp']`, qualidade e resize. Criada, nunca mais migra.
+- Save: `wpat_save_settings` `module=images` → `sanitize_options()`. Checkbox desmarcado = nenhum formato; `lazy_eager_count` vazio/"NaN" → `''`.
 
 ### Options auxiliares
-- `wpat_images_log`: as 300 entradas mais recentes `{t, id, file, format, before, after, status, msg}` (status `ok|nogain|skipped|excluded|exif|removed|error`), autoload `no`.
+- `wpat_images_log`: 300 entradas mais recentes `{t, id, file, format, before, after, status, msg}` (`ok|nogain|skipped|excluded|exif|removed|error`), autoload `no`.
 - `wpat_images_stats`: `{sources, sidecars, before, after}`, autoload `no`; zerada ao fim de "Remover tudo".
 
 ### Post meta
@@ -619,48 +603,52 @@ WPAT_Snippets::OUTPUT_PRIORITY      = 99   // head/footer de CSS/JS
     'status'  => 'optimized|partial|pending|excluded|skipped',
     'formats' => string[], // formatos ativos quando foi processado
     'updated' => int,      // timestamp
-    'reason'  => '' | 'time' | 'error' | 'crashed' | 'missing' | 'animated' | 'nothing' | 'excluded',
+    'reason'  => '' | 'time' | 'error' | 'exception' | 'crashed' | 'missing' | 'animated' | 'nothing' | 'excluded',
     'errors'  => int,      // unidades que falharam
     'attempt' => int,      // execuções iniciadas sem terminar
     'exif'    => bool,     // remoção de EXIF já rodou
     'files'   => [ '<relativo ao uploads>' => [ 'src' => bytes, 'webp' => bytes|0|-1, 'avif' => bytes|0|-1 ] ],
     //                               > 0 = sidecar existe · 0 = sem sidecar · -1 = em andamento
+    'file'    => string,   // principal quando foi processado (detecta imagem editada)
+    'names'   => string[], // nomes usados na exclusão por padrão (o lote usa os mesmos)
 ],
 '_wpat_img_exclude' => 1, // "Não otimizar esta imagem"
 ```
 
 ### Engine (`process_attachment`)
-- Orçamentos: upload 20 s por anexo; lote 15 s e 3 anexos por request; remoção 25 por request; `MAX_ATTEMPTS` 2 execuções interrompidas antes de desistir (`reason = crashed`).
+- Orçamentos: upload 20 s/anexo; lote 15 s e 3 anexos/request; remoção 25/request; `MAX_ATTEMPTS` 2 execuções interrompidas antes de desistir (`reason = crashed`).
 - Elegíveis: `image/jpeg`, `image/png`, `image/gif`; `image/webp` de origem só recebe AVIF; nunca SVG.
-- Formatos gerados = marcados ∩ suportados (`wp_image_editor_supports`). Formatos entregues = marcados, sem checar suporte (sidecar AVIF já gerado continua válido).
-- Passos: exclusões (meta ou padrão) → GIF animado (`skip` deixa o anexo intocado) → retomar `pending` ou recomeçar → arquivos (principal, sub-tamanhos do menor ao maior, `original_image`) → EXIF → codificação com orçamento → meta.
-- Sempre termina gravando um status com os formatos ativos, porque o lote pegaria o mesmo anexo para sempre. Exceção inesperada → `mark_failed()` grava `partial`/`error` mantendo a lista de arquivos.
+- Gerados = marcados ∩ suportados (`wp_image_editor_supports`); entregues = marcados, sem checar suporte (AVIF já gerado segue válido).
+- Passos: exclusões (meta ou padrão) → GIF animado (`skip` não toca o anexo) → retomar `pending` ou recomeçar → arquivos (principal, sub-tamanhos do menor ao maior, `original_image`) → EXIF → codificação com orçamento → meta.
+- ⚠️ sempre termina gravando status com os formatos ativos, porque senão o lote pegaria o mesmo anexo para sempre. Exceção → `mark_failed()` grava `partial`/`exception` mantendo os arquivos (`partial`/`error` = formato falhou; volta ao lote se "Remover EXIF" for ligado depois).
+- `on_update_metadata` (`wp_update_attachment_metadata`): principal trocado (imagem editada) → apaga os sidecars, `pending`; mesmo principal com miniatura nova → mantém os válidos, `pending` (a retomada gera o que falta).
 - GIF animado com `animated_gif = webp` → WebP animado direto no Imagick (`coalesceImages`), porque os editores do WP só leem o 1º quadro.
 - ⚠️ arquivo com nome de sidecar que já é anexo de verdade (`is_foreign_file`) nunca é sobrescrito nem apagado.
 - ⚠️ `original_image` com EXIF Orientation ≠ 1 é girado antes de codificar, porque o sidecar sai sem EXIF e apareceria deitado.
 
 ### Sessão de codificação
-- `begin_encoding_session()` adiciona, @`PHP_INT_MAX`: `wp_editor_set_quality` (força a qualidade do formato), `image_editor_output_format` neutro (nenhum mapeamento troca a extensão do destino) e `wp_image_editors` (põe as subclasses WPAT na frente). `end_encoding_session()` remove os três.
-- ⚠️ Imagick: o `strip_meta()` do core preserva EXIF/XMP/IPTC e só roda ao redimensionar, por isso a subclasse faz `stripImage()` e devolve o ICC (Sessão 21).
-- ⚠️ GD: `imagewebp`/`imageavif` recusam imagem com paleta e o sidecar sairia com 0 byte, por isso a subclasse converte para truecolor com alfa (Sessão 21).
-- ⚠️ não reaproveitar o `WP_Image_Editor` depois de um `save()`, porque ele passa a apontar para o arquivo recém-gravado e quebra se esse sidecar for descartado por "sem ganho".
+- `begin_encoding_session()` adiciona @`PHP_INT_MAX`: `wp_editor_set_quality` (qualidade do formato), `image_editor_output_format` neutro (nada troca a extensão do destino) e `wp_image_editors` (subclasses WPAT na frente); `end_encoding_session()` remove os três.
+- ⚠️ Imagick: a subclasse faz `stripImage()` e devolve o ICC, porque o `strip_meta()` do core preserva EXIF/XMP/IPTC e só roda ao redimensionar (Sessão 21).
+- ⚠️ GD: a subclasse converte para truecolor com alfa, porque `imagewebp`/`imageavif` recusam paleta e o sidecar sairia com 0 byte (Sessão 21).
+- ⚠️ não reaproveitar o `WP_Image_Editor` após `save()`, porque ele passa a apontar para o arquivo gravado e quebra se esse sidecar for descartado por "sem ganho".
 - ⚠️ sidecar com 0 byte é descartado, porque alguns codificadores "dão certo" e gravam vazio.
 
 ### Entrega `<picture>`
 - Só no frontend real: fora de admin, AJAX, REST/JSON, XML-RPC, feeds e AMP (`should_deliver()`).
-- Com id de anexo: usa só o meta (sem `file_exists` por imagem); anexo sem meta não é tocado. Sem id (`<img>` colada apontando para o uploads): olha o disco e exige arquivo > 0 byte.
-- `<source>` na ordem AVIF, WebP com o `srcset` COMPLETO da `<img>`: candidato sem versão no formato usa a do formato seguinte (AVIF → WebP) ou a URL original. Formato só é pulado se nenhum candidato tem sidecar dele. Sem `srcset`, exige sidecar do `src`. `sizes` copiado quando o srcset usa descritor `w`.
-- A `<img>` original fica exatamente como veio (loading, decoding, fetchpriority, class, style, width/height).
-- ⚠️ `<img>` com lazy loader de terceiros (`data-src`…) não é embrulhada, porque o `<source srcset>` carregaria a imagem na hora.
-- ⚠️ registro `$wrapped_registry` (md5 da tag) + `unwrap_nested_pictures` @13 evitam `<picture>` dentro de `<picture>` quando o mesmo HTML passa duas vezes pelo filtro (galeria via shortcode, passe `template` do tema de blocos).
+- Com id de anexo: só o meta (sem `file_exists` por imagem); anexo sem meta não é tocado. Sem id (`<img>` colada apontando ao uploads): olha o disco, exige arquivo > 0 byte.
+- `<source>` AVIF, WebP com o `srcset` COMPLETO da `<img>`: candidato sem versão no formato usa a do seguinte (AVIF → WebP) ou a URL original; formato pulado só se nenhum candidato tem sidecar. Sem `srcset`, exige sidecar do `src`. `sizes` copiado com descritor `w`.
+- A `<img>` original fica intacta (loading, decoding, fetchpriority, class, style, width/height).
+- ⚠️ `<img>` com lazy loader de terceiros (`data-src`…) não é embrulhada, porque o `<source srcset>` a carregaria na hora.
+- ⚠️ `$wrapped_registry` (md5 da tag) + `unwrap_nested_pictures` @13 existem porque o mesmo HTML passa 2× pelo filtro (galeria via shortcode, passe `template` do tema de blocos) e geraria `<picture>` dentro de `<picture>`.
 
 ### AJAX
 - Nonce `wpat_nonce` + `manage_options` + Restringir Acesso (`verify_ajax()`, JSON 403).
-- `wpat_images_scan`: contadores. `wpat_images_process_batch` (`force`, `since`): processa um lote; `since` > 0 = "Re-otimizar tudo" (também anexos com meta mais antigo que o início da rodada).
-- `wpat_images_remove_all`: apaga sidecars e metas em lotes de 25. `wpat_images_optimize_one` (`id`, `resume`): Biblioteca; repete enquanto `pending`. `wpat_images_clear_log`: só o log (totais intactos).
+- `wpat_images_scan`: contadores. `wpat_images_process_batch` (`force`, `since`, `cursor`, `cont`): um lote; `since` > 0 = "Re-otimizar tudo" (meta mais antigo que a rodada; `wpat_images_force_since` até terminar).
+- `cursor`: id de onde buscar (não pula candidato pendente). `cont=1` usa os contadores do transient `wpat_images_batch_<uid>`; config mudou → reconta, cursor 0.
+- `wpat_images_remove_all`: sidecars e metas em lotes de 25. `wpat_images_optimize_one` (`id`, `resume`): Biblioteca; repete enquanto `pending`. `wpat_images_clear_log`: só o log (totais intactos).
 
 ### JS
-- `images.js` (aba) usa `wpatAdmin` + `wpatImages`; salva via a ponte `#wpat-images-save-bridge`, porque o `admin.js` só escuta checkboxes.
+- `images.js` usa `wpatAdmin` + `wpatImages`; salva pela ponte `#wpat-images-save-bridge`, porque o `admin.js` só escuta checkboxes.
 - `window.wpatImagesMedia = {ajaxUrl, nonce, working, error}` (inline, `upload.php`): ação "Otimizar agora" na coluna.
 
 ---
@@ -679,7 +667,7 @@ user_id BIGINT UNSIGNED, user_login VARCHAR(60), user_role VARCHAR(64), ip VARCH
 message TEXT, context LONGTEXT (JSON), hash CHAR(32), count INT UNSIGNED DEFAULT 1, last_seen DATETIME
 KEY type_created (type, created_at), KEY user_id (user_id), KEY hash (hash)
 ```
-- `maybe_install()` no construtor: `dbDelta` só quando `wpat_logs_db_version` ≠ `DB_VERSION` (`1.0.0`). Falhou → transient `wpat_logs_install_failed` (1h) de backoff, porque senão o dbDelta rodaria em todo request.
+- `maybe_install()` no construtor: `dbDelta` só se `wpat_logs_db_version` ≠ `DB_VERSION` (`1.0.0`); falhou → backoff `wpat_logs_install_failed` (1h), porque senão rodaria em todo request.
 - ⚠️ existência conferida com `SELECT 1 FROM tabela`, não `SHOW TABLES LIKE`, porque o escape do `esc_like` engana o SQLite do Playground.
 - ⚠️ SQL só "à moda dbDelta" e sem nada específico de engine (sem `DELETE … LIMIT`), porque o Playground roda SQLite.
 
@@ -700,7 +688,7 @@ KEY type_created (type, created_at), KEY user_id (user_id), KEY hash (hash)
     'anonymize_ip'                  => bool, // false
 ]
 ```
-- `sanitize_settings($input, $current)`: chave ausente no input mantém o valor atual (POST parcial não zera o resto); o atual também passa pelo sanitize.
+- `sanitize_settings($input, $current)`: chave ausente mantém o atual (POST parcial não zera o resto), que também passa pelo sanitize.
 
 ### Hooks registrados
 | Hook | Prioridade | Condição | Faz |
@@ -719,46 +707,47 @@ KEY type_created (type, created_at), KEY user_id (user_id), KEY hash (hash)
 | `wp_ajax_wpat_logs_*` (5) | — | sempre | Ver AJAX |
 
 ### Captura de erros PHP
-- `set_error_handler` ENCADEADO: repassa todos os argumentos ao handler anterior e devolve o retorno dele; sem anterior devolve `false` (o PHP segue para debug.log/display).
-- Respeita `error_reporting()` (pula o que foi silenciado com `@`); notices/deprecated só com `error_include_notices`; no máximo 50 erros DISTINTOS por request.
-- Buffer em memória → gravado no shutdown; um segundo `register_shutdown_function` pega avisos de shutdown functions de outros plugins.
-- Dedupe: hash de (errno, arquivo relativo, linha, mensagem); mesmo hash nas últimas 24h soma `count` e atualiza `last_seen`.
-- Fatais (`FATAL_ERRNOS` = 1, 4, 16, 64, 256, 4096) pelo shutdown e pelo filtro `wp_php_error_args` (o drop-in `php-error.php` pode dar `die()` antes do nosso shutdown).
+- `set_error_handler` ENCADEADO: repassa tudo ao handler anterior e devolve o retorno dele; sem anterior, `false` (o PHP segue para debug.log/display).
+- Respeita `error_reporting()` (pula o silenciado com `@`); notices/deprecated só com `error_include_notices`; no máximo 50 erros DISTINTOS por request.
+- Buffer em memória → gravado no shutdown; um 2º `register_shutdown_function` pega avisos de shutdown functions de outros plugins.
+- Dedupe: hash (errno, arquivo relativo, linha, mensagem); mesmo hash em 24h soma `count` e atualiza `last_seen`.
+- Fatais (`FATAL_ERRNOS` = 1, 4, 16, 64, 256, 4096) pelo shutdown e pelo `wp_php_error_args` (o drop-in `php-error.php` pode dar `die()` antes).
 - ⚠️ erros gerados enquanto o módulo grava não entram (guardas `$writing`/`$flushing`), porque viraria loop.
-- ⚠️ `E_STRICT` aparece só como literal, porque referenciar a constante gera aviso no PHP 8.4+.
+- ⚠️ `E_STRICT` só como literal, porque a constante gera aviso no PHP 8.4+.
 
 ### Registro de atividades
-- Dedupe por request (`once("acao:objeto")`); snapshots tirados antes de exclusões/atualizações (o objeto some depois).
-- Post types: sempre registra `wpat_snippet`, `wp_template`, `wp_template_part`, `wp_navigation`, `wp_block`, `custom_css`; ignora revisões, menus, changesets, oEmbed, estilos globais, fontes, `scheduled-action` e pedidos legados do WooCommerce; demais: só se `show_ui`. Filtro `wpat_logs_skip_post_type($skip, $post_type)`.
-- Options do plugin: registra só as CHAVES alteradas (valores podem ser grandes); tipos normalizados para não acusar mudança fantasma.
-- ⚠️ `wp_get_current_user()` só depois do `init`, porque chamar cedo fixa o usuário antes de plugins de autenticação (JWT, senhas de aplicativo) registrarem `determine_current_user`.
+- Dedupe por request (`once("acao:objeto")`); snapshot antes de excluir/atualizar (o objeto some depois).
+- Post types: sempre `wpat_snippet`, `wp_template`, `wp_template_part`, `wp_navigation`, `wp_block`, `custom_css`; ignora revisões, menus, changesets, oEmbed, estilos globais, fontes, `scheduled-action` e pedidos legados do WooCommerce; demais só se `show_ui`. Filtro `wpat_logs_skip_post_type($skip, $post_type)`.
+- Options do plugin: só as CHAVES alteradas (valores podem ser grandes); tipos normalizados contra mudança fantasma.
+- ⚠️ `wp_get_current_user()` só após o `init`, porque cedo fixa o usuário antes de plugins de autenticação (JWT, senhas de aplicativo) registrarem `determine_current_user`.
 
 ### Registro de e-mails
-- `wp_mail` @`PHP_INT_MAX`: cria a linha com status `pending` (pilha, porque `wp_mail` pode ser chamado dentro de `wp_mail`), destinatários, assunto, headers, anexos e corpo (se `email_store_body`).
+- `wp_mail` @`PHP_INT_MAX`: cria a linha `pending` (pilha, porque há `wp_mail` dentro de `wp_mail`) com destinatários, assunto, headers, anexos e corpo (se `email_store_body`).
 - `pre_wp_mail`: retorno não nulo de plugin SMTP/API → `external` (truthy) ou `blocked` (falsy), porque nenhum hook de resultado dispara depois.
-- `phpmailer_init`: só lê tipo de conteúdo e remetente efetivo. `wp_mail_succeeded` → `sent`; `wp_mail_failed` → `failed` (cria a linha se não havia pendente).
+- `phpmailer_init`: só lê tipo de conteúdo e remetente. `wp_mail_succeeded` → `sent`; `wp_mail_failed` → `failed` (cria a linha se não havia pendente).
 - ⚠️ nenhum callback de e-mail pode atrapalhar o envio (try/catch, devolve o valor original).
 
 ### Retenção
-- Cron `wpat_logs_purge` diário (agendado no `init`, 1h depois) e também logo após salvar as configurações.
+- Cron `wpat_logs_purge` diário (agendado no `init`, 1h depois) e logo após salvar as configurações. Quem grava log agenda expurgo avulso no WP-Cron no máximo 1×/hora (`wpat_logs_purge_throttle`), porque o diário depende de visitas e um ataque grava milhares de linhas.
+- `login_failed`: mesmo usuário + IP em 1h desde a 1ª tentativa = uma linha (`count` somado no UPDATE, `last_seen`, "(N tentativas)").
 - Apaga por `retention_days` (erros contam pelo `last_seen`) e mantém só as `max_rows` mais recentes (corte por id).
 
 ### API e contratos
-- `WPAT_System_Logs::log($type, $action, $message, $context = [], $level = 'info', $object_type = '', $object_id = 0)`: nunca lança exceção; devolve o id ou 0; respeita `<type>_enabled`.
-- Quem chama: Segurança (`security_lockout`, `security_unlock`, `security_breached_password`, `security_hibp_unavailable`, `security_integrity_issue`, `security_integrity_error`) e 2FA (`2fa_*`).
+- `WPAT_System_Logs::log($type, $action, $message, $context = [], $level = 'info', $object_type = '', $object_id = 0)`: nunca lança; devolve o id ou 0; respeita `<type>_enabled`.
+- Chamam: Segurança (`security_lockout`, `security_unlock`, `security_breached_password`, `security_hibp_unavailable`, `security_integrity_issue`, `security_integrity_error`) e 2FA (`2fa_*`).
 - `context` ≤ 256 KB de JSON; `message` ≤ 4000 caracteres. `anonymize_ip` mascara o IP antes de gravar.
 
 ### AJAX
 - Nonce `wpat_logs` (`wpatLogs.nonce`) + `manage_options` + Restringir Acesso (`verify_ajax()`; JSON 403, `wp_die` 403 no export).
 - `wpat_logs_query` (tipo, filtros, página de 50, ordenação), `wpat_logs_get_entry` (detalhe), `wpat_logs_export` (CSV `;` + BOM UTF-8, no máximo 50 000 linhas em blocos de 1000), `wpat_logs_clear` (por tipo), `wpat_logs_save_settings` (grava e roda `purge()`).
-- ⚠️ CSV passa por `csv_safe()` (prefixa `'` em valores começando com `=`, `+`, `-`, `@`, TAB, CR), porque usernames de login falho vêm do atacante (injeção de fórmula).
-- ⚠️ `wpat_logs_clear` grava `logs_cleared` DEPOIS do DELETE, porque apagar logs é o que alguém faria para esconder rastros e o registro precisa sobreviver mesmo limpando "Atividades".
+- ⚠️ CSV passa por `csv_safe()` (prefixa `'` em valor iniciado por `=`, `+`, `-`, `@`, TAB, CR), porque usernames de login falho vêm do atacante (injeção de fórmula).
+- ⚠️ `wpat_logs_clear` grava `logs_cleared` DEPOIS do DELETE, porque apagar logs esconde rastros e o registro precisa sobreviver mesmo limpando "Atividades".
 
 ---
 
 ## Módulo Segurança
 
-`includes/modules/class-security.php` · classe `WPAT_Security`. Sem firewall: só o que o WP faz com segurança via hooks; ideias da análise do Wordfence, código próprio (Sessão 22).
+`includes/modules/class-security.php` · classe `WPAT_Security`. Sem firewall: só o que é seguro via hooks; ideias do Wordfence, código próprio (Sessão 22).
 
 ### Contrato — `wpat_security` (autoload sim: o construtor lê em todo request)
 ```php
@@ -770,6 +759,7 @@ KEY type_created (type, created_at), KEY user_id (user_id), KEY hash (hash)
     'bf_forbidden_usernames'        => string, // "admin\nadministrator\nroot"
     'bf_whitelist'                  => string, // IPs/CIDR, um por linha (≤ 500 linhas)
     'ip_source'                     => string, // remote_addr | cf_connecting_ip | x_forwarded_for | x_real_ip
+    'xff_trusted_hops'              => int,    // 1–5: proxies confiáveis no X-Forwarded-For (conta IPs públicos da direita)
     'mask_login_errors'             => bool,   // true
     'block_user_enumeration'        => bool,   // true
     'disable_xmlrpc'                => bool,   // false
@@ -787,11 +777,11 @@ KEY type_created (type, created_at), KEY user_id (user_id), KEY hash (hash)
     'alert_on_integrity'            => bool,   // true
 ]
 ```
-- Defaults: liga o que é seguro em qualquer site; desliga o que pode afetar integrações ao atualizar (XML-RPC, senhas de aplicativo, `.htaccess`).
-- `sanitize_settings($input, $current, &$report)`: chave ausente mantém o atual; linhas inválidas de whitelist e destinatários voltam em `$report`.
+- Defaults: liga o seguro em qualquer site; desliga o que pode afetar integrações ao atualizar (XML-RPC, senhas de aplicativo, `.htaccess`).
+- `sanitize_settings($input, $current, &$report)`: chave ausente mantém o atual; whitelist/destinatários inválidos voltam em `$report`.
 
 ### Outras options, metas e cron
-- `wpat_security_lockouts` (autoload `no`): `ip => {until, reason, username, created, failures, source}`; no máximo 1000 (mantém os que expiram por último); apagada quando vazia.
+- `wpat_security_lockouts` (autoload `no`): `ip => {until, reason, username, created, failures, source}`; no máximo 1000 (ficam os que expiram por último); apagada se vazia.
 - `wpat_security_integrity` (autoload `no`): último resultado da verificação.
 - User meta `_wpat_security_login_ips` (últimos 10 IPs de cada admin) e `_wpat_security_breached` (impressão da senha vazada; some quando a senha muda).
 - Cron `wpat_security_integrity_check` diário, agendado em horário aleatório nas próximas 1–6h.
@@ -817,50 +807,49 @@ KEY type_created (type, created_at), KEY user_id (user_id), KEY hash (hash)
 | `wp_ajax_wpat_security_*` (5) | — | sempre | Ver AJAX |
 
 ### Força bruta
-- `register_failure($ip, $username, $source)`: janela FIXA a partir da 1ª falha, guardada no transient `wpat_sec_fail_<md5(ip)>`; ao chegar em `bf_max_failures` → `lock_ip()` por `bf_lockout_minutes` + log + alerta.
-- Usuário proibido que NÃO existe no site → bloqueio imediato; se existe, conta como qualquer falha.
-- Conta: `wp_login_failed` (só `invalid_username`, `invalid_email`, `incorrect_password`), "esqueci a senha" para usuário inexistente, senha de aplicativo errada na REST, código 2FA errado.
-- Whitelist (IP ou CIDR) nunca bloqueia. `is_ip_locked()` é falso com a proteção desligada, porque desligar tem que parar de bloquear na hora.
-- O bloqueio vale só para autenticação (login, XML-RPC, senhas de aplicativo, "esqueci a senha"); o site continua navegável.
-- ⚠️ `auth_guard_start` só age com usuário e senha preenchidos, porque o `wp-login.php` chama `wp_signon()` vazio em todo GET e geraria "login_failed" a cada visita.
+- `register_failure($ip, $username, $source)`: janela FIXA desde a 1ª falha, no transient `wpat_sec_fail_<md5(ip)>`; em `bf_max_failures` → `lock_ip()` por `bf_lockout_minutes` + log + alerta.
+- Usuário proibido que NÃO existe → bloqueio imediato; se existe, falha comum.
+- Conta: `wp_login_failed` (só `invalid_username`, `invalid_email`, `incorrect_password`), "esqueci a senha" de usuário inexistente, senha de aplicativo errada na REST, código 2FA errado.
+- Whitelist (IP/CIDR) nunca bloqueia. `is_ip_locked()` é falso com a proteção desligada, porque desligar tem que parar de bloquear na hora.
+- O bloqueio vale só para autenticação (login, XML-RPC, senhas de aplicativo, "esqueci a senha"); o site segue navegável.
+- ⚠️ `auth_guard_start` só age com usuário e senha preenchidos, porque o `wp-login.php` chama `wp_signon()` vazio em todo GET ("login_failed" a cada visita).
 - ⚠️ `on_app_password_failed` não conta dentro do `authenticate` (`$auth_depth`), porque ali o `wp_login_failed` já conta (contaria 2×).
 
 ### IP do visitante
-- `get_client_ip()`: `REMOTE_ADDR` por padrão; cabeçalho (`CF-Connecting-IP`, `X-Forwarded-For`, `X-Real-IP`) só se o admin escolheu, sempre validado com `filter_var`; sem valor válido cai no `REMOTE_ADDR`. `X-Forwarded-For` (`pick_forwarded_ip`): último IP público da direita (cada proxy acrescenta à direita; o começo é do cliente), pulando saltos privados.
-- `mask_login_errors` também mascara o "esqueci a senha": conta inexistente recebe o mesmo redirect do sucesso (`lostpassword_errors`, só no wp-login.php) e a confirmação diz "se a conta existir".
-- Integridade: `issue_keys` (até `INTEGRITY_KEYS_CAP`) = já alertados; "novo" sai da lista completa; verificação parcial une com as chaves anteriores.
+- `get_client_ip()`: `REMOTE_ADDR` por padrão; cabeçalho (`CF-Connecting-IP`, `X-Forwarded-For`, `X-Real-IP`) só se o admin escolheu, validado com `filter_var`; inválido cai no `REMOTE_ADDR`. `X-Forwarded-For` (`pick_forwarded_ip($h, $hops)`): N-ésimo IP público da direita (N = `xff_trusted_hops`; cada proxy acrescenta à direita), pulando saltos privados.
 - ⚠️ nunca confiar em cabeçalho por padrão, porque qualquer cliente pode enviar `X-Forwarded-For`.
+- `mask_login_errors` também mascara o "esqueci a senha": conta inexistente (usuário ou e-mail; o `invalid_email` do core é o único erro mascarado) recebe o redirect do sucesso (`lostpassword_errors`, só no wp-login.php) e a confirmação diz "se a conta existir".
 
 ### Erros de login mascarados
-- `mask_auth_error()` troca a MENSAGEM de `invalid_username`, `invalid_email`, `incorrect_password` por uma genérica com link para "esqueci a senha"; o CÓDIGO é mantido (contagem, Logs e o "shake" dependem dele).
+- `mask_auth_error()` troca a MENSAGEM de `invalid_username`, `invalid_email`, `incorrect_password` por uma genérica com link de "esqueci a senha"; o CÓDIGO fica, porque contagem, Logs e "shake" dependem dele.
 - Mensagens do 2FA e o bloqueio (`wpat_locked`) passam intactos.
 
 ### Anti-enumeração
 - `?author=N` no front → 404 (exceto quem tem `list_users`).
-- REST `/wp/v2/users` e `/users/<id>`: só para quem lista usuários, o próprio usuário e quem edita conteúdo (seletor de autor do editor de blocos); visitante → 401; cobre `_embed`.
+- REST `/wp/v2/users` e `/users/<id>`: só quem lista usuários, o próprio e quem edita conteúdo (seletor de autor dos blocos); visitante → 401; cobre `_embed`.
 - oEmbed sem `author_name`/`author_url`; sitemap `users` desligado.
 
 ### PHP na pasta de uploads
 - Bloco `# BEGIN WP Admin Toolkit` … `# END WP Admin Toolkit` no `uploads/.htaccess` negando `php[3-8]`, `phtml`, `phar`, `pht`, `phps` (Apache 2.2 e 2.4).
 - Ligar no save aplica e confere; falha → volta a desligado e a UI mostra o motivo. Nginx/IIS não leem `.htaccess`: a aba mostra o snippet de Nginx em vez de fingir proteção.
-- `maybe_sync_uploads_htaccess()` (`admin_init`, só admin, fora de AJAX, no máximo a cada 12h via `wpat_sec_htaccess_sync`) reaplica o bloco se sumiu.
+- `maybe_sync_uploads_htaccess()` (`admin_init`, admin, fora de AJAX, no máximo a cada 12h via `wpat_sec_htaccess_sync`) reaplica o bloco sumido.
 - Desativação e uninstall removem o bloco.
 
 ### Integridade do núcleo
-- `run_integrity_check($context)`: compara arquivos fora de `wp-content/` com os checksums oficiais do WordPress.org (`get_core_checksums`) no locale do PACOTE instalado (`$wp_local_package`), não no idioma do site.
-- Reporta modificados, ausentes (exceto `readme.html`, `license.txt`, `wp-config-sample.php`, `wp-admin/install.php`, `xmlrpc.php`) e PHP desconhecido (lista ≤ 200); grava em `wpat_security_integrity`; alerta só para itens novos.
-- Manual: trava `wpat_sec_integrity_lock` (120 s) contra dois cliques; saída do `get_core_checksums` descartada com `ob_start`, porque o `trigger_error` dele quebraria o JSON.
+- `run_integrity_check($context)`: arquivos fora de `wp-content/` × checksums do WordPress.org (`get_core_checksums`) no locale do PACOTE instalado (`$wp_local_package`), não no idioma do site.
+- Reporta modificados, ausentes (exceto `readme.html`, `license.txt`, `wp-config-sample.php`, `wp-admin/install.php`, `xmlrpc.php`) e PHP desconhecido (≤ 200); grava em `wpat_security_integrity`; alerta só itens novos: `issue_keys` (até `INTEGRITY_KEYS_CAP`) = já alertados, "novo" sai da lista completa, verificação parcial une com as chaves anteriores.
+- Manual: trava `wpat_sec_integrity_lock` (120 s) contra clique duplo; saída do `get_core_checksums` descartada com `ob_start`, porque o `trigger_error` dele quebraria o JSON.
 
 ### Senhas
-- Senha forte (`password_rule_failures`): falhas `length`, `username` (contém usuário/e-mail), `common` (`COMMON_WORDS`, também depois de desfazer o "leet"), `repeat`, `sequence`, `classes` (variedade de caracteres). Escopo `publishers` (quem publica) ou `all`.
-- Senha vazada: HIBP Pwned Passwords por k-anonimato (só os 5 primeiros hex do SHA-1 saem do servidor), timeout 4 s. Na troca/cadastro (só se a senha passou nas regras) recusa com `wpat_breached_password`; no login checa depois da resposta.
-- ⚠️ no login, só o SHA-1 fica em memória até o shutdown (`run_pending_breach_check`), nunca em banco, cron ou log; com PHP-FPM/LiteSpeed a resposta é entregue antes da chamada externa, senão o timeout cai para 2 s.
-- Resultado cacheado por usuário + impressão da senha (`wpat_sec_hibp_<uid>_<fp>`: 1 dia; 1h se a API falhou); API fora → log no máximo 1×/h.
+- Senha forte (`password_rule_failures`): falhas `length`, `username` (contém usuário/e-mail), `common` (`COMMON_WORDS`, também sem o "leet"), `repeat`, `sequence`, `classes` (variedade). Escopo `publishers` ou `all`.
+- Senha vazada: HIBP por k-anonimato (só 5 hex do SHA-1 saem do servidor), timeout 4 s. Na troca/cadastro (se passou nas regras) recusa com `wpat_breached_password`; no login checa após a resposta.
+- ⚠️ no login, só o SHA-1 fica em memória até o shutdown (`run_pending_breach_check`), nunca em banco, cron ou log; com PHP-FPM/LiteSpeed a resposta sai antes da chamada externa, senão o timeout cai a 2 s.
+- Cache por usuário + impressão da senha (`wpat_sec_hibp_<uid>_<fp>`: 1 dia; 1h se a API falhou); API fora → log no máximo 1×/h.
 
 ### Alertas
-- `send_alert($subject, $message, $bypass_quota = false)`: texto puro, rodapé com link da aba; destinatários = `alert_recipients` ou `admin_email`.
-- Teto global de 50 e-mails/hora (`wpat_sec_alerts`) e de 10 alertas de bloqueio/hora (`wpat_sec_lock_alerts`), porque um ataque distribuído não pode virar gerador de spam (o log continua).
-- Login de admin: guarda sempre os últimos 10 IPs (assim ligar "só IP novo" depois não dispara em todo login).
+- `send_alert($subject, $message, $bypass_quota = false)`: texto puro, rodapé com link da aba; para `alert_recipients` ou `admin_email`.
+- Teto de 50 e-mails/hora (`wpat_sec_alerts`) e 10 alertas de bloqueio/hora (`wpat_sec_lock_alerts`), porque ataque distribuído não pode virar gerador de spam (o log continua).
+- Login de admin: guarda sempre os últimos 10 IPs (ligar "só IP novo" depois não dispara em todo login).
 
 ### API estática (contratos com 2FA, uninstall e templates)
 - `get_client_ip()`, `is_ip_locked($ip)`, `register_failure()`, `lockout_message($ip)`, `send_alert()`, `get_settings()`, `get_lockouts()`, `unlock_ip()`, `clear_lockouts()`, `run_integrity_check()`, `uploads_htaccess_status()`, `detect_ip_sources()`, `forbidden_usernames_existing()`, `deactivate()`, `uninstall_cleanup()`, `remove_uploads_htaccess_block()`.
@@ -868,7 +857,7 @@ KEY type_created (type, created_at), KEY user_id (user_id), KEY hash (hash)
 
 ### AJAX
 - Nonce `wpat_security` (`wpatSecurity.nonce`) + `manage_options` + Restringir Acesso (`verify_ajax()`, JSON 403).
-- `wpat_security_save_settings` (`settings[]`; aplica `.htaccess`, reagenda integridade; devolve settings, inválidos, status do `.htaccess`, IP atual), `wpat_security_unlock_ip` (`ip`), `wpat_security_clear_lockouts`, `wpat_security_run_integrity` (409 se já rodando), `wpat_security_test_alert` (ignora a cota).
+- `wpat_security_save_settings` (`settings[]`; aplica `.htaccess`, reagenda integridade; devolve settings, inválidos, status do `.htaccess` e IP atual), `wpat_security_unlock_ip` (`ip`), `wpat_security_clear_lockouts`, `wpat_security_run_integrity` (409 se já rodando), `wpat_security_test_alert` (ignora a cota).
 
 ---
 
@@ -887,22 +876,22 @@ KEY type_created (type, created_at), KEY user_id (user_id), KEY hash (hash)
     'required_since'       => [ role => timestamp ], // interno: quando cada função virou obrigatória
 ]
 ```
-- `is_enforcing()` = `enabled` e sem `WPAT_DISABLE_2FA` e com criptografia disponível (sodium ou AES-256-GCM). Fora disso, os hooks de login nem são registrados.
-- `required_since`: mantém a data das funções que continuam obrigatórias, "agora" para as novas e descarta as removidas (se voltarem, o prazo recomeça). `public_settings()` tira esse campo do JS.
-- Funções validadas contra `wp_roles()` só no save, porque no `plugins_loaded` isso instanciaria o `WP_Roles` antes do core.
+- `is_enforcing()` = `enabled`, sem `WPAT_DISABLE_2FA` e com criptografia (sodium ou AES-256-GCM); senão os hooks de login nem são registrados.
+- `required_since`: mantém a data das funções que seguem obrigatórias, "agora" para as novas, descarta as removidas (se voltarem, o prazo recomeça). `public_settings()` o tira do JS.
+- ⚠️ funções validadas contra `wp_roles()` só no save, porque no `plugins_loaded` isso instanciaria o `WP_Roles` antes do core.
 
 ### User meta (`_wpat_2fa_*`)
 - `_wpat_2fa_secret`: segredo cifrado — `s1:` + base64(nonce 24 + caixa) [libsodium secretbox] ou `o1:` + base64(iv 12 + tag 16 + cifrado) [AES-256-GCM]; chave de 32 bytes derivada de `wp_salt('auth')`.
 - `_wpat_2fa_enabled` (`'1'` = ativo; ausente = inativo), `_wpat_2fa_last_step` (anti-replay), `_wpat_2fa_enrolled_at`, `_wpat_2fa_grace_started`.
-- `_wpat_2fa_recovery`: UMA linha de usermeta por código (hash `wp_hash_password`), 10 códigos de 10 caracteres sem 0/o/1/l/i.
+- `_wpat_2fa_recovery`: UMA linha de usermeta por código (hash `wp_hash_password`); 10 códigos de 10 caracteres sem 0/o/1/l/i.
 - `_wpat_2fa_devices`: `[{id, hash (HMAC do validador), created, expires, label}]`, no máximo 20.
-- ⚠️ trocar as chaves do `wp-config.php` torna os segredos ilegíveis; os códigos de recuperação continuam valendo para o usuário reconfigurar (por isso `wp_hash_password` e não HMAC com salt).
-- ⚠️ "ativo" depende só da flag: segredo sumido/ilegível continua exigindo código (fail closed; entra com recuperação ou reset de admin).
+- ⚠️ códigos de recuperação usam `wp_hash_password`, não HMAC com salt, porque trocar as chaves do `wp-config.php` deixa os segredos ilegíveis e os códigos precisam seguir valendo para reconfigurar.
+- ⚠️ "ativo" depende só da flag: segredo sumido/ilegível segue exigindo código (fail closed; entra com recuperação ou reset de admin).
 - ⚠️ consumo de código de recuperação é atômico porque cada hash é uma linha e só um `delete_user_meta(…, $hash)` concorrente devolve true.
 
 ### TOTP
 - RFC 6238: SHA-1, 6 dígitos, 30 s, segredo de 20 bytes em Base32. Aceita ±1 passo e recusa passo ≤ `_wpat_2fa_last_step`.
-- URI `otpauth://` com issuer (filtro `wpat_2fa_issuer`) e conta limitados a 40 bytes cada, porque precisa caber no QR versão 10-M.
+- URI `otpauth://`: issuer (filtro `wpat_2fa_issuer`) e conta ≤ 40 bytes cada, porque precisa caber no QR versão 10-M.
 
 ### Hooks registrados
 | Hook | Prioridade | Condição | Faz |
@@ -923,40 +912,40 @@ KEY type_created (type, created_at), KEY user_id (user_id), KEY hash (hash)
 
 ### Fluxo de login
 1. O WP valida usuário e senha e dispara `wp_login` com os cookies já emitidos.
-2. `on_wp_login` @-100000 decide: `none` → segue; `verify` com dispositivo lembrado → segue; contexto confiável (XML-RPC, WP-CLI, cron) → segue.
+2. `on_wp_login` @-100000: `none`, `verify` com dispositivo lembrado ou contexto confiável (XML-RPC, WP-CLI, cron) → segue.
 3. Request sem HTML (AJAX, REST, JSON) → revoga o login e `wp_die` 403 ("entre pela página de login").
-4. Revoga cookie + sessão (`abort_login`), cria token aleatório de 256 bits (campo oculto; no servidor só o hash como chave do transient `wpat_2fa_lt_*`, preso ao usuário e IP) e renderiza a página de código (`login_header()`), que posta em `wp_login_url()?action=wpat_2fa`.
-5. Prazo esgotado sem 2FA (`enroll`): gera segredo, mostra QR + chave e exige confirmar com código; depois mostra os códigos de recuperação.
-6. Código certo → emite o cookie, opcionalmente lembra o dispositivo, e re-dispara `wp_login` com a guarda `$completing`, porque Logs/Segurança precisam registrar o login de verdade.
-- Token: 5 min na verificação, 15 min no cadastro forçado; 5 tentativas por token; `save_token()` mantém o vencimento original.
+4. Revoga cookie + sessão (`abort_login`), cria token aleatório de 256 bits (campo oculto; no servidor só o hash, chave do transient `wpat_2fa_lt_*`, preso a usuário e IP) e renderiza a página de código (`login_header()`), que posta em `wp_login_url()?action=wpat_2fa`.
+5. Prazo esgotado sem 2FA (`enroll`): gera segredo, mostra QR + chave, exige confirmar com código; depois mostra os códigos de recuperação.
+6. Código certo → emite o cookie, opcionalmente lembra o dispositivo e re-dispara `wp_login` com a guarda `$completing`, porque Logs/Segurança precisam registrar o login real.
+- Token: 5 min na verificação, 15 no cadastro forçado; 5 tentativas por token; `save_token()` mantém o vencimento original.
 - Cada código errado: `do_action('wpat_2fa_failed', $user_login, $ip)` (a Segurança conta como senha errada); IP bloqueado vê a mensagem de bloqueio.
-- ⚠️ trava atômica `wpat_2fa_lock_<hash>` (`INSERT IGNORE`, 30 s, liberada no shutdown) pega ANTES de ler o transient, porque N POSTs simultâneos com o mesmo token multiplicariam o limite de tentativas.
-- ⚠️ no cadastro forçado tudo é preparado ANTES de revogar o cookie, porque se algo falhar quem ainda não tem 2FA entra normalmente.
+- ⚠️ trava atômica `wpat_2fa_lock_<hash>` (`INSERT IGNORE`, 30 s, liberada no shutdown) ANTES de ler o transient, porque N POSTs simultâneos com o mesmo token multiplicariam o limite de tentativas.
+- ⚠️ no cadastro forçado tudo é preparado ANTES de revogar o cookie, porque se algo falhar quem não tem 2FA entra normalmente.
 - ⚠️ `redirect_to` e `rememberme` ficam no transient, porque o POST da etapa do código não pode trocá-los.
 
 ### Dispositivos lembrados
-- Cookie `wpat_2fa_rd_<16 hex de HMAC(user)>` (`httponly`, `secure` com HTTPS, `SameSite=Lax`), valor `seletor.validador.vencimento.assinatura`.
-- A assinatura HMAC barra cookie forjado sem consultar o banco; o meta guarda só o HMAC do validador (permite revogar). Gravado em `COOKIEPATH` e `SITECOOKIEPATH`, porque o `wp-login.php` e a URL de login customizada usam caminhos diferentes.
+- Cookie `wpat_2fa_rd_<16 hex de HMAC(user)>` (`httponly`, `secure` com HTTPS, `SameSite=Lax`) = `seletor.validador.vencimento.assinatura`.
+- A assinatura HMAC barra cookie forjado sem ir ao banco; o meta guarda só o HMAC do validador (revogável). ⚠️ gravado em `COOKIEPATH` e `SITECOOKIEPATH`, porque o `wp-login.php` e a URL de login customizada usam caminhos diferentes.
 - Expira em `remember_device_days`; trocar a senha ou "Esquecer dispositivos" apaga todos.
 
 ### XML-RPC
-- `xmlrpc_policy = block_password`: login por SENHA DA CONTA é recusado para quem tem 2FA e para quem deveria ter (`login_requirement()` = `enroll`) (o XML-RPC não pede código). Senhas de aplicativo continuam valendo (o `application_password_did_authenticate` dispara antes do @100).
+- `xmlrpc_policy = block_password`: login por SENHA DA CONTA é recusado para quem tem 2FA ou prazo de carência vencido (`grace_state($u, true)`: o XML-RPC inicia o prazo, mas não bloqueia antes de vencer, e não pede código). Senhas de aplicativo seguem valendo (o `application_password_did_authenticate` dispara antes do @100).
 
 ### Funções obrigatórias e prazo
-- Usuário de função obrigatória sem 2FA: aviso no admin com os dias restantes (`grace_state`); prazo esgotado → cadastro forçado no próximo login.
-- Sessão aberta com prazo esgotado: `maybe_force_enrollment_redirect()` restringe o painel ao perfil até configurar; só GET de tela (POST, AJAX e uploads em andamento seguem).
+- Função obrigatória sem 2FA: aviso no admin com os dias restantes (`grace_state`); prazo esgotado → cadastro forçado no próximo login.
+- Sessão aberta com prazo esgotado: `maybe_force_enrollment_redirect()` restringe o painel ao perfil até configurar; só GET de tela (POST, AJAX e uploads seguem).
 
 ### AJAX
 - Nonce `wpat_2fa` (`wpat2FA.nonce`).
 - Próprio usuário (`guard_self()`: nonce + logado + `is_enforcing`): `wpat_2fa_begin_enroll` (reconfigurar exige confirmar posse), `wpat_2fa_confirm_enroll`, `wpat_2fa_disable` (recusado se a função exige 2FA), `wpat_2fa_regenerate_codes` (exige `verify_owner`: códigos novos passariam no verify de reconfigurar/desativar), `wpat_2fa_forget_devices`.
-- Etapa do código no login: além de 5 tentativas por token, 10 falhas por usuário somando logins travam 15 min (`wpat_2fa_lf_<uid>`, log `2fa_user_locked` + alerta).
+- Etapa do código no login: além de 5 tentativas por token, 10 falhas por usuário somando logins travam 15 min (`wpat_2fa_lf_<uid>`, log `2fa_user_locked` + alerta); conta sob o lock `lf|<uid>` (verificações paralelas da conta recebem 429).
 - Admin (`guard_admin()`: nonce + `manage_options` + Restringir Acesso): `wpat_2fa_save_settings`, `wpat_2fa_admin_reset` (`can_admin_reset()`: `edit_user` no alvo e nunca a própria conta).
-- `verify_owner()`: código do app, código de recuperação ou senha; trava `vf|<uid>` e no máximo 5 falhas por 15 min (`wpat_2fa_vf_<uid>`), porque quem roubou a sessão não pode testar códigos à vontade.
+- `verify_owner()`: código do app, de recuperação ou senha; trava `vf|<uid>`, no máximo 5 falhas/15 min (`wpat_2fa_vf_<uid>`), porque quem roubou a sessão não pode testar códigos à vontade.
 - Cadastro pelo perfil: segredo pendente em `wpat_2fa_pending_<uid>` (15 min).
 
 ### JS e assets
-- `two-factor.js` + `two-factor.css` + `wpat-qrcode.js` (quando há QR). Login: deps `login`, sem jQuery.
-- `wpat2FA` = `{context: login|profile|settings, strings}`; fora do login também `ajaxUrl` e `nonce` (a etapa do login não usa AJAX).
+- `two-factor.js` + `two-factor.css` + `wpat-qrcode.js` (se há QR). Login: deps `login`, sem jQuery.
+- `wpat2FA` = `{context: login|profile|settings, strings}`; fora do login também `ajaxUrl` e `nonce` (o login não usa AJAX).
 
 ---
 
@@ -982,7 +971,7 @@ KEY type_created (type, created_at), KEY user_id (user_id), KEY hash (hash)
 | `wpat_2fa_lock_<hash>` | 2FA | `time()` | não | trava do login/perfil (`INSERT IGNORE`) |
 | `blog_public` (core) | Utilities | int | — | save genérico (atalho; não é nossa) |
 
-- Options vigiadas pelos Logs (`wpat_option_names()`): `wpat_admin_panel`, `wpat_utilities`, `wpat_menu_editor`, `wpat_menu_editor_smart`, `wpat_smart_rename_enabled`, `wpat_images`, `wpat_logs`, `wpat_security`, `wpat_2fa`. Option nova do plugin entra nessa lista e no `uninstall.php`.
+- Vigiadas pelos Logs (`wpat_option_names()`): `wpat_admin_panel`, `wpat_utilities`, `wpat_menu_editor`, `wpat_menu_editor_smart`, `wpat_smart_rename_enabled`, `wpat_images`, `wpat_logs`, `wpat_security`, `wpat_2fa`. Option nova entra aqui e no `uninstall.php`.
 
 ---
 
@@ -991,9 +980,9 @@ KEY type_created (type, created_at), KEY user_id (user_id), KEY hash (hash)
 ### Post types, status e taxonomias
 | Item | Módulo | Notas |
 |---|---|---|
-| `wpat_snippet` (CPT) | Snippets | `post_title` = nome, `post_content` = código, `post_excerpt` = descrição; caps = `manage_options` |
-| `wpat-error` (post status) | Snippets | Snippet auto-desativado por erro; `internal` |
-| `wpat_snippet_tag` (taxonomia) | Snippets | Tags livres, não hierárquica, metabox nativa |
+| `wpat_snippet` (CPT) | Snippets | Campos e caps: ver "CPT `wpat_snippet`" |
+| `wpat-error` (post status) | Snippets | Auto-desativado por erro; `internal` |
+| `wpat_snippet_tag` (taxonomia) | Snippets | Tags livres, não hierárquica |
 
 ### Tabela própria
 | Tabela | Módulo | Notas |
@@ -1013,6 +1002,7 @@ KEY type_created (type, created_at), KEY user_id (user_id), KEY hash (hash)
 |---|---|---|---|
 | `wpat_original_menu` | `DAY_IN_SECONDS` | Menu Editor | Snapshot do menu antes das customizações |
 | `wpat_admin_bar_nodes` | `HOUR_IN_SECONDS` | Admin Panel | Nós de 1º nível da admin bar (lista na settings page) |
+| `wpat_admin_bar_nodes_seen` | `HOUR_IN_SECONDS` | Admin Panel | `{admin:1, front:1}`: contextos já fundidos no snapshot |
 | `wpat_last_crash` | `HOUR_IN_SECONDS` | Snippets | `{snippet_id, message, file, line}` do último fatal |
 | `wpat_syntax_error_<id>` | 60 s | Snippets | Mensagem do parse error para o notice pós-save |
 | `wpat_logs_install_failed` | `HOUR_IN_SECONDS` | Logs | Backoff do dbDelta |
@@ -1027,7 +1017,7 @@ KEY type_created (type, created_at), KEY user_id (user_id), KEY hash (hash)
 | `wpat_2fa_vf_<uid>` | 15 min | 2FA | Falhas de `verify_owner` |
 | `wpat_2fa_lf_<uid>` | 15 min | 2FA | Falhas do código no login, por usuário |
 
-- `wpat_executing_snippet` não é mais gravado (o sentinel é a propriedade da instância); a constante e o `delete_transient` do uninstall continuam.
+- `wpat_executing_snippet` não é gravado (sentinel na instância); restam a constante e o `delete_transient` do uninstall.
 - ⚠️ todo transient do plugin começa com `wpat_`, porque o uninstall varre `_transient_wpat_%` e `_transient_timeout_wpat_%`.
 
 ### Cron e cookies
@@ -1080,7 +1070,7 @@ Nenhuma ação `wp_ajax_nopriv_*`: tudo exige login.
 | `wpat_2fa_regenerate_codes` | two-factor | `wpat_2fa` | logado + `verify_owner` | Novos códigos de recuperação |
 | `wpat_2fa_forget_devices` | two-factor | `wpat_2fa` | logado (própria conta) | Esquece dispositivos lembrados |
 
-- **admin** = `manage_options` + Restringir Acesso (`WPAT_Core::user_can_access_plugin()`); falha → JSON 403 ("Sem acesso ao plugin." na restrição).
+- **admin** = `manage_options` + Restringir Acesso (`WPAT_Core::user_can_access_plugin()`); falha → JSON 403.
 - ⚠️ nome da ação idêntico no JS e no PHP (causa clássica de falha silenciosa, Sessão 1).
 - ⚠️ save de snippet NÃO é AJAX: vai pelo `save_post_wpat_snippet` com nonce `wpat_snippet_metaboxes`.
 - ⚠️ `wpat_save_settings` faz whitelist de módulos, porque `module` desconhecido regravaria `wpat_<module>` com `[]` (zerando, por exemplo, `wpat_menu_editor_smart`).

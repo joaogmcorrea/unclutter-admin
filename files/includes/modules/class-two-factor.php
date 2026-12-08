@@ -1044,7 +1044,12 @@ class WPAT_Two_Factor {
             self::render_message_page(new WP_Error('wpat_2fa_expired', __('A verificação expirou. Faça login novamente.', 'wp-admin-toolkit')), $context);
         }
 
-        // Trava por usuário, antes de testar o código: vale para qualquer token/IP.
+        // Trava por usuário, antes de testar o código: vale para qualquer token/IP. O lock
+        // serializa logins paralelos da mesma conta — sem ele, K requisições simultâneas
+        // leriam o mesmo contador e passariam do limite (liberado no shutdown).
+        if (!self::acquire_lock('lf|' . (int) $user->ID)) {
+            self::render_message_page(new WP_Error('wpat_2fa_busy', __('Outra verificação desta conta está em andamento. Tente de novo em alguns segundos.', 'wp-admin-toolkit')), $context, 429);
+        }
         $fail_key = self::login_fail_key($user->ID);
         $fails = (int) get_transient($fail_key);
         if ($fails >= self::LOGIN_FAIL_LIMIT) {
@@ -1408,7 +1413,15 @@ class WPAT_Two_Factor {
         }
         // Mesma decisão do login pelo site: 'enroll' (função obrigatória, prazo esgotado)
         // também barra, senão o XML-RPC seria a porta para quem não configurou o 2FA.
-        $need = self::login_requirement($user);
+        // O XML-RPC inicia o prazo de carência (senão uma conta só de app nunca seria
+        // cobrada), mas só bloqueia com o prazo vencido: login_requirement bloquearia na
+        // hora quem ainda nem viu o aviso.
+        if (self::is_active($user->ID)) {
+            $need = 'verify';
+        } else {
+            $grace = self::grace_state($user, true);
+            $need = ($grace['required'] && $grace['expired']) ? 'enroll' : 'none';
+        }
         if ($need === 'none') {
             return $user;
         }

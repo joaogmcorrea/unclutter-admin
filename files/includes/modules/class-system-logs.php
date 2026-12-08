@@ -485,8 +485,8 @@ class WPAT_System_Logs {
 
     /**
      * O cron diário só roda com visitas e um ataque de força bruta grava milhares de
-     * linhas por hora: quem grava também dispara o expurgo, no máximo 1×/hora, no fim
-     * do request (não atrasa o hook que está sendo registrado).
+     * linhas por hora: quem grava também agenda um expurgo avulso pelo WP-Cron, no
+     * máximo 1×/hora (roda num request próprio, não atrasa o do visitante).
      */
     private static function maybe_opportunistic_purge() {
         if (self::$purge_checked || !function_exists('get_transient')) {
@@ -497,10 +497,10 @@ class WPAT_System_Logs {
             return;
         }
         set_transient(self::PURGE_THROTTLE, 1, 3600);
-        if (function_exists('did_action') && did_action('shutdown')) {
-            self::purge();
-        } elseif (function_exists('add_action')) {
-            add_action('shutdown', [__CLASS__, 'purge'], 99);
+        // Pelo WP-Cron (request próprio), não no shutdown deste: o DELETE em lotes
+        // pode levar segundos e atrasaria a resposta de um visitante.
+        if (function_exists('wp_schedule_single_event')) {
+            wp_schedule_single_event(time(), self::CRON_HOOK);
         }
     }
 
@@ -787,6 +787,7 @@ class WPAT_System_Logs {
         // Respeita error_reporting(): pula o que foi silenciado com @ (no PHP 8 o @
         // não zera o nível, só tira os não-fatais — a máscara cobre os dois casos).
         // phpcs:ignore WordPress.PHP.DevelopmentFunctions.prevent_path_disclosure_error_reporting -- só LÊ a máscara atual para respeitar erros silenciados com @; não altera error_reporting.
+        // phpcs:ignore PluginCheck.CodeAnalysis.PHPErrorReporting.DirectErrorReportingCall -- só LÊ o nível atual (para respeitar o @); nada é alterado.
         if (!$is_fatal && !(error_reporting() & $errno)) {
             return;
         }
@@ -1271,7 +1272,7 @@ class WPAT_System_Logs {
         try {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabela própria de logs do plugin, sem API do WP; o nome da tabela vem de $wpdb->prefix + constante (o placeholder %i exige WP 6.2+).
             $row = $wpdb->get_row($wpdb->prepare(
-                "SELECT id, `count` FROM {$t} WHERE hash = %s AND type = 'activity' AND action = 'login_failed' AND COALESCE(last_seen, created_at) >= %s ORDER BY id DESC LIMIT 1",
+                "SELECT id, `count` FROM {$t} WHERE hash = %s AND type = 'activity' AND action = 'login_failed' AND created_at >= %s ORDER BY id DESC LIMIT 1",
                 $hash,
                 gmdate('Y-m-d H:i:s', time() - self::LOGIN_FAIL_WINDOW)
             ));
@@ -1281,12 +1282,20 @@ class WPAT_System_Logs {
         if (!$row) {
             return false;
         }
-        $count = (int) $row->count + 1;
+        // Soma no próprio UPDATE (tentativas simultâneas não perdem incremento) e lê o
+        // valor de volta para o texto.
+        $state = self::db_state_save();
+        try {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- tabela própria de logs do plugin; nome da tabela = $wpdb->prefix + constante.
+            $wpdb->query($wpdb->prepare("UPDATE {$t} SET `count` = `count` + 1, last_seen = %s WHERE id = %d", gmdate('Y-m-d H:i:s'), (int) $row->id));
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- idem.
+            $count = (int) $wpdb->get_var($wpdb->prepare("SELECT `count` FROM {$t} WHERE id = %d", (int) $row->id));
+        } finally {
+            self::db_state_restore($state);
+        }
         self::update_row((int) $row->id, [
-            'count'     => $count,
-            'last_seen' => gmdate('Y-m-d H:i:s'),
             // Texto gravado sem tradução, como as demais mensagens do log.
-            'message'   => self::clean_text(sprintf('Falha de login para "%s" (%d tentativas)', $username, $count), self::MAX_MESSAGE_CHARS),
+            'message' => self::clean_text(sprintf('Falha de login para "%s" (%d tentativas)', $username, max(2, $count)), self::MAX_MESSAGE_CHARS),
         ]);
         return true;
     }

@@ -5,7 +5,7 @@
       "name": "wpat-playground",
       "runtimeExecutable": "/bin/bash",
       "runtimeArgs": [
-        "/Users/joaocorrea/Dropbox/Vibecoding/WP Admin Toolkit/_dev/playground/start.sh"
+        "/Users/joaocorrea/Dropbox/Vibecoding/Unclutter Admin/_dev/playground/start.sh"
       ],
       "port": 9400
     },
@@ -13,7 +13,7 @@
       "name": "wpat-playground-woo",
       "runtimeExecutable": "/bin/bash",
       "runtimeArgs": [
-        "/Users/joaocorrea/Dropbox/Vibecoding/WP Admin Toolkit/_dev/playground/start.sh",
+        "/Users/joaocorrea/Dropbox/Vibecoding/Unclutter Admin/_dev/playground/start.sh",
         "--woo"
       ],
       "port": 9400
@@ -22,7 +22,7 @@
       "name": "wpat-playground-wporg",
       "runtimeExecutable": "/bin/bash",
       "runtimeArgs": [
-        "/Users/joaocorrea/Dropbox/Vibecoding/WP Admin Toolkit/_dev/playground/start.sh",
+        "/Users/joaocorrea/Dropbox/Vibecoding/Unclutter Admin/_dev/playground/start.sh",
         "--wporg"
       ],
       "port": 9400
@@ -31,7 +31,7 @@
       "name": "wpat-playground-migration",
       "runtimeExecutable": "/bin/bash",
       "runtimeArgs": [
-        "/Users/joaocorrea/Dropbox/Vibecoding/WP Admin Toolkit/_dev/playground/start.sh",
+        "/Users/joaocorrea/Dropbox/Vibecoding/Unclutter Admin/_dev/playground/start.sh",
         "--migration"
       ],
       "port": 9400

@@ -10,6 +10,8 @@ bash _dev/playground/start.sh
 
 Ou, no Claude Code, pelo `.claude/launch.json` → `wpat-playground`. O site abre em `http://127.0.0.1:9400`.
 
+**Com WooCommerce** (para o Menu Editor): `bash _dev/playground/start.sh --woo` (launch `wpat-playground-woo`). Usa o `blueprint-woo.json` (instala o WooCommerce) e monta `mu/wpat-test-badges.php`, que cria dois menus com badge aninhado ("Pedidos Teste" 27 e "Avisos Teste" 3). A primeira subida baixa o WooCommerce e demora mais.
+
 - **Site efêmero:** cada start é um WordPress zerado (WP mais recente, PHP 8.3, SQLite).
 - **Plugin montado a partir de uma cópia** de `files/` em `~/Library/Caches/wpat-playground/plugin` — nunca da pasta real (excluir o plugin no WP de teste apagaria o código-fonte). Rode o start de novo para pegar alterações.
 - **Requisitos:** Node em `~/.local/node`, PHP com GD (só para gerar as imagens de teste) e Python 3. O Playground CLI (versão fixa 3.1.59) é baixado pelo `npx` na primeira vez.
@@ -18,7 +20,7 @@ Ou, no Claude Code, pelo `.claude/launch.json` → `wpat-playground`. O site abr
 
 Só responde em `127.0.0.1:9400` / `localhost:9400`.
 
-- `/?wpat_test_as=admin&to=/wp-admin/` — entra como qualquer usuário, sem senha.
+- `/?wpat_test_as=admin&to=/wp-admin/` — entra como qualquer usuário, sem senha. Use `127.0.0.1:9400`, não `localhost`: o cookie de `localhost` não vai nas chamadas AJAX (o `siteurl` é `127.0.0.1`) e as telas do plugin respondem 403.
 - `/?wpat_test_dump=<ação>` — `option&name=`, `post&id=`, `snippets`, `logs&type=`, `att&id=`, `ls&p=`, `debuglog`, `can&cap=`, `set_restrict` / `reset_restrict`, `mkusers` (cria `tfa_admin` e `tfa_editor` com a senha de teste definida no helper), `usermeta&u=`, `htaccess`, `cron`, `mail`, `warn`.
 
 ## Imagens de teste (`testimg/`)

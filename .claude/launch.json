@@ -8,6 +8,15 @@
         "/Users/joaocorrea/Dropbox/Vibecoding/WP Admin Toolkit/_dev/playground/start.sh"
       ],
       "port": 9400
+    },
+    {
+      "name": "wpat-playground-woo",
+      "runtimeExecutable": "/bin/bash",
+      "runtimeArgs": [
+        "/Users/joaocorrea/Dropbox/Vibecoding/WP Admin Toolkit/_dev/playground/start.sh",
+        "--woo"
+      ],
+      "port": 9400
     }
   ]
 }

@@ -1,6 +1,6 @@
 # Sessão 31 — 17/12/2026 — Segunda revisão automática do WordPress.org
 
-> ⚠️ RASCUNHO — revisar ao final da sessão ou no início da próxima
+> **Resumo:** a segunda revisão automática do WordPress.org (sobre a 1.2.0) confirmou o slug `unclutter-admin` e pediu: não desativar outros plugins, sanitizar entradas na leitura, integridade opt-in e serviços externos completos no readme. O owner aprovou corrigir tudo e lançar a 1.3.1. Decisão: só a edição do diretório deixa de desativar a outra cópia (fica em espera e avisa, com botão); a do GitHub continua automática, pela migração dos clientes. Armadilhas que valem: o WP Admin Toolkit não confere se o código já foi carregado, então quem cede a vez é o Unclutter Admin; e o Playground quebra depois do Plugin Check (`object-cache.php`), sem culpa do plugin.
 
 O e-mail de 17/12/2026 (AUTO, T2, sobre a edição do diretório 1.2.0) confirmou o slug `unclutter-admin` e apontou quatro pontos automáticos, antes da revisão por um voluntário. Todos valiam também para a 1.3.0.
 

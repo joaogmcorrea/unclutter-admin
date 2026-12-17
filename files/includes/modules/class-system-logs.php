@@ -1226,7 +1226,7 @@ class WPAT_System_Logs {
 
     public function on_login_failed($username, $error = null) {
         $this->guard(function () use ($username, $error) {
-            $username = self::clean_text($username, 100);
+            $username = self::clean_text(sanitize_text_field(wp_check_invalid_utf8((string) $username, true)), 100);
             $code     = (is_object($error) && method_exists($error, 'get_error_code')) ? (string) $error->get_error_code() : '';
             $target   = false;
             if ($username !== '') {
@@ -1302,7 +1302,7 @@ class WPAT_System_Logs {
 
     public function on_retrieve_password($user_login) {
         $this->guard(function () use ($user_login) {
-            $login = self::clean_text($user_login, 100);
+            $login = self::clean_text(sanitize_text_field(wp_check_invalid_utf8((string) $user_login, true)), 100);
             $user  = get_user_by('login', $login);
             self::write('activity', 'password_reset_requested', sprintf('Redefinição de senha solicitada para %s', $login), ['username' => $login], 'notice', 'user', $user ? $user->ID : 0);
         });

@@ -14,7 +14,7 @@
 
 | arquivo | o que faz hoje · quem consome · ⚠️ principal |
 |---|---|
-| `unclutter-admin.php` | Entry point: header, `wpat_retire_other_copies()`, constantes `WPAT_*`, autoloader, closure no `plugins_loaded`, ativação (options default), desativação (crons, `.htaccess`), guarda de cópias. · WordPress; `empacotar.sh` lê a versão. · ⚠️ `Version:` = `define('WPAT_VERSION')`, senão o empacotador recusa a tag. |
+| `unclutter-admin.php` | Entry point: header, outra cópia ativa, constantes `WPAT_*`, autoloader, closure no `plugins_loaded`, ativação (options default), desativação (crons, `.htaccess`). · WordPress; `empacotar.sh` lê a versão. · ⚠️ `Version:` = `define('WPAT_VERSION')`, senão o empacotador recusa a tag. |
 | ↳ ⚠️ | código já carregado por outra cópia (WP Admin Toolkit) → só agenda a desativação dela e sai · nenhuma função global além da de migração: a cópia antiga declara `wpat_init` |
 | `uninstall.php` | Limpeza total ao excluir (nenhuma se há outra cópia): sidecars e metas de imagem, options, tabela de logs, crons, user metas de Segurança/2FA, snippets (todos os status), termos, transients `wpat_*` e travas. · WordPress, com o plugin NÃO carregado. · ⚠️ toda option/tabela/cron/meta nova precisa ser espelhada aqui. |
 | ↳ ⚠️ | guarda de cópia primeiro, com `return` (não `exit`: o WP ainda apaga a pasta) · CPT e taxonomia registrados localmente antes de `get_terms` (sem o plugin não existem) · snippets buscados por `post_type` no `$wpdb`, porque `post_status=any` não alcança `wpat-error`/trash · sidecars apagados antes do meta que os lista, só `<arquivo>.webp/.avif` dentro do uploads (realpath). |
@@ -25,8 +25,10 @@
 |---|---|
 | `class-core.php` | Singleton `WPAT_Core`: migração única do slug antigo nas options do Menu Editor (`wpat_slug_migrated`), redirect de `page=wp-admin-toolkit` (fim do `admin_menu`), módulos em ordem fixa, menu `unclutter-admin` (7 abas), assets, AJAX `wpat_save_settings`/`wpat_get_admin_bar_items`, Restringir Acesso. · Todos. · ⚠️ "Ordem de carregamento e Core". |
 | ↳ ⚠️ | `WPAT_Core::user_can_access_plugin()` só em tempo de request, nunca em construtor de módulo, porque os módulos nascem dentro do construtor do Core e `get_instance()` recriaria o singleton em loop · whitelist de módulos do `wpat_save_settings`: ver "Ações AJAX". |
-| `class-duplicate-guard.php` | `WPAT_Duplicate_Guard`: acha outras cópias (`MAIN_FILES` `unclutter-admin.php`/`wp-admin-toolkit.php` + nome em `NAMES`, qualquer pasta, via `get_plugins()`), desativa a outra se as duas estiverem ativas (`admin_init`), avisa em Plugins e carrega o legacy guard se o arquivo existir. · `unclutter-admin.php` (admin), `uninstall.php`. · Sessões 24 e 29. |
-| `class-legacy-copy-guard.php` | Só na edição GitHub (o `empacotar-wporg.sh` remove): `pre_uninstall_plugin` apaga o `uninstall.php` da OUTRA cópia antes de o WP incluí-lo — o do WP Admin Toolkit antigo não reconhece o nome novo e apagaria as configurações. · `WPAT_Duplicate_Guard::init`. |
+| `class-duplicate-guard.php` | `WPAT_Duplicate_Guard`: acha outras cópias (`MAIN_FILES` `unclutter-admin.php`/`wp-admin-toolkit.php` + nome em `NAMES`, qualquer pasta, via `get_plugins()`), avisa em Plugins e carrega o legacy guard se existir. · `unclutter-admin.php` (admin), `uninstall.php`. · Sessões 24 e 29. |
+| `active-copies.php` | `wpat_find_active_copies()` e o aviso com botão "Desativar". ⚠️ Na edição WordPress.org o plugin fica em espera com o WP Admin Toolkit ativo. Sessão 31. |
+| `retire-other-copies.php` | Só GitHub: `wpat_retire_other_copies()` desativa a outra cópia. |
+| `class-legacy-copy-guard.php` | Só GitHub: `pre_uninstall_plugin` apaga o `uninstall.php` da OUTRA cópia antes de o WP incluí-lo — o antigo não reconhece o nome novo e apagaria tudo. · `WPAT_Duplicate_Guard::init`. |
 | ↳ ⚠️ | options/snippets/logs são comuns às cópias, por isso o `uninstall.php` de uma apagaria os da que fica · legacy guard: sem apagar o arquivo, interrompe a exclusão (fail closed); sem ele (WordPress.org), o aviso manda apagar a pasta pela hospedagem · aviso no `pre_current_active_plugins`, porque o "Ocultar Admin Notices" esvazia o `admin_notices` |
 
 ### `includes/modules/`
@@ -768,10 +770,10 @@ KEY type_created (type, created_at), KEY user_id (user_id), KEY hash (hash)
     'disable_xmlrpc'                => bool,   // false
     'disable_app_passwords'         => bool,   // false
     'block_php_uploads'             => bool,   // false
-    'integrity_enabled'             => bool,   // true
+    'integrity_enabled'             => bool,   // false (opt-in)
     'strong_passwords'              => bool,   // true
     'strong_passwords_scope'        => string, // publishers | all
-    'breached_passwords'            => bool,   // false (opt-in: envia o prefixo do hash ao HIBP)
+    'breached_passwords'            => bool,   // false (opt-in)
     'breached_passwords_scope'      => string, // admins | publishers | all
     'alert_recipients'              => string, // e-mails, um por linha (≤ 20); vazio = admin_email
     'alert_on_lockout'              => bool,   // true
@@ -787,7 +789,7 @@ KEY type_created (type, created_at), KEY user_id (user_id), KEY hash (hash)
 - `wpat_security_lockouts` (autoload `no`): `ip => {until, reason, username, created, failures, source}`; no máximo 1000 (ficam os que expiram por último); apagada se vazia.
 - `wpat_security_integrity` (autoload `no`): último resultado da verificação.
 - User meta `_wpat_security_login_ips` (últimos 10 IPs de cada admin) e `_wpat_security_breached` (impressão da senha vazada; some quando a senha muda).
-- Cron `wpat_security_integrity_check` diário, agendado em horário aleatório nas próximas 1–6h.
+- Cron `wpat_security_integrity_check` diário, se ligado; começa em 1–6h (aleatório).
 - Transients: ver "Post types, taxonomias e transients".
 
 ### Hooks registrados

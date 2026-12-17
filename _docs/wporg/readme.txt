@@ -48,7 +48,7 @@ Unclutter Admin gathers the admin customizations usually done with a handful of 
 
 * Brute-force protection per IP, generic login errors, user enumeration blocking.
 * Toggle XML-RPC and application passwords, block PHP in `uploads`.
-* Core file integrity check, strong passwords, breached password check, e-mail alerts.
+* Strong passwords and e-mail alerts. Optional, off by default: daily core file integrity check and breached password check.
 
 **Two-factor authentication**
 
@@ -56,11 +56,11 @@ Unclutter Admin gathers the admin customizations usually done with a handful of 
 
 == External services ==
 
-This plugin connects to two external services, only when the related feature is enabled:
+This plugin can connect to two external services. Both are off by default: nothing is sent on activation, only after an administrator turns the feature on or starts a check by hand.
 
-**Have I Been Pwned – Pwned Passwords** (breached password check, Security tab; off by default, used only after an administrator turns it on). When a user sets or uses a password, the plugin sends the first 5 characters of the password's SHA-1 hash to `https://api.pwnedpasswords.com/range/` and compares the answer locally. The password itself and the full hash never leave the site (k-anonymity). Service by Have I Been Pwned: [terms](https://haveibeenpwned.com/API/v3#AcceptableUse), [privacy](https://haveibeenpwned.com/Privacy).
+**WordPress.org checksums API** (core integrity check, Security tab; off by default). Used to compare the WordPress core files with the official ones. The request goes to `https://api.wordpress.org/core/checksums/1.0/` through the core function `get_core_checksums()`, once a day while the daily check is on, and whenever an administrator clicks "Verificar agora" (Check now). It sends the WordPress version and locale; like every request made by WordPress, its user agent also carries the WordPress version and the site URL. Service by WordPress.org: [privacy policy](https://wordpress.org/about/privacy/). WordPress.org does not publish separate terms of service for this API.
 
-**WordPress.org checksums API** (core integrity check, Security tab). Once a day, the plugin asks WordPress.org for the official checksums of the installed WordPress version and locale through the core function `get_core_checksums()`. Only the version and locale are sent. Service by WordPress.org: [privacy](https://wordpress.org/about/privacy/).
+**Have I Been Pwned – Pwned Passwords** (breached password check, Security tab; off by default). Used to refuse or warn about passwords found in known data breaches. When a user covered by the setting logs in or sets a password, the plugin sends the first 5 characters of the password's SHA-1 hash to `https://api.pwnedpasswords.com/range/` and compares the answer locally. The password, the full hash, the user and the site URL are never sent (k-anonymity). Service by Have I Been Pwned: [terms of use](https://haveibeenpwned.com/TermsOfUse), [privacy policy](https://haveibeenpwned.com/Privacy).
 
 == Installation ==
 

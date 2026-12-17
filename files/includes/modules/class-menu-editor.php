@@ -1156,43 +1156,34 @@ class WPAT_Menu_Editor {
 
         $this->deny_if_no_plugin_access();
         
-        // CORREÇÃO: Decodificar JSON único enviado pelo JavaScript
-        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- payload JSON: é decodificado abaixo e cada campo passa pelos sanitize_*() próprios antes de gravar.
-        $raw_data = isset($_POST['menu_data']) ? wp_unslash($_POST['menu_data']) : '';
-
-        if (empty($raw_data)) {
+        if (empty($_POST['menu_data']) || !is_string($_POST['menu_data'])) {
             wp_send_json_error(['message' => __('Dados não recebidos', 'unclutter-admin')]);
         }
-        
-        // json_decode não sanitiza: cada campo usado abaixo passa pelo sanitize_*() próprio
-        // e o que não for reconhecido é descartado.
-        $data = json_decode($raw_data, true);
 
-        if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON: sanitizar o texto o quebraria; sanitize_menu_payload() sanitiza todos os campos logo após decodificar.
+        $data = $this->sanitize_menu_payload(json_decode(wp_unslash($_POST['menu_data']), true));
+
+        if ($data === null) {
             wp_send_json_error(['message' => __('Erro ao decodificar dados.', 'unclutter-admin')]);
         }
 
-        // Extrair e sanitizar dados
-        $enabled = isset($data['enabled']) ? intval($data['enabled']) : 1;
-        $groups = isset($data['groups']) && is_array($data['groups']) ? $this->sanitize_groups($data['groups']) : [];
-        $hidden_items = isset($data['hidden_items']) && is_array($data['hidden_items']) ? $this->sanitize_hidden_items($data['hidden_items']) : [];
-        $renamed_items = isset($data['renamed_items']) && is_array($data['renamed_items']) ? $this->sanitize_renamed_items($data['renamed_items']) : [];
-        $icon_changes = isset($data['icon_changes']) && is_array($data['icon_changes']) ? $this->sanitize_icon_changes($data['icon_changes']) : [];
-        $apply_to_roles = isset($data['apply_to_roles']) && is_array($data['apply_to_roles']) ? array_map('sanitize_key', $data['apply_to_roles']) : [];
-        $custom_items = isset($data['custom_items']) && is_array($data['custom_items']) ? $this->sanitize_custom_items($data['custom_items']) : [];
-        $menu_order = isset($data['menu_order']) && is_array($data['menu_order']) ? $this->sanitize_menu_order($data['menu_order']) : [];
+        $groups        = $data['groups'];
+        $hidden_items  = $data['hidden_items'];
+        $renamed_items = $data['renamed_items'];
+        $custom_items  = $data['custom_items'];
+        $menu_order    = $data['menu_order'];
 
         // groups[].items agora também carrega ids de custom items (custom_<ts>) na posição
         // do DOM. Reconcilia com custom_items: o grupo que contém o id é a verdade.
         $this->reconcile_custom_items_with_groups($groups, $custom_items, $menu_order);
 
         $options = [
-            'enabled' => $enabled,
+            'enabled' => $data['enabled'],
             'groups' => $groups,
             'hidden_items' => $hidden_items,
             'renamed_items' => $renamed_items,
-            'icon_changes' => $icon_changes,
-            'apply_to_roles' => $apply_to_roles,
+            'icon_changes' => $data['icon_changes'],
+            'apply_to_roles' => $data['apply_to_roles'],
             'custom_items' => $custom_items,
             'menu_order' => $menu_order,
             'last_modified' => current_time('mysql'),
@@ -1204,10 +1195,8 @@ class WPAT_Menu_Editor {
         // editor nunca mostrou. Cliente antigo sem o campo: snapshot.
         if ($this->is_smart_enabled) {
             $snapshot = get_transient('wpat_original_menu');
-            if (isset($data['known_items']) && is_array($data['known_items'])) {
-                $options['known_items'] = array_values(array_unique(array_filter(array_map(function ($ref) {
-                    return is_scalar($ref) ? sanitize_text_field((string) $ref) : '';
-                }, $data['known_items']), 'strlen')));
+            if ($data['known_items'] !== null) {
+                $options['known_items'] = $data['known_items'];
             } elseif (is_array($snapshot) && !empty($snapshot)) {
                 $known = [];
                 foreach ($snapshot as $snap_item) {
@@ -1248,6 +1237,39 @@ class WPAT_Menu_Editor {
         }
     }
     
+    /**
+     * Payload do editor (JSON já decodificado) → só os campos conhecidos, todos
+     * sanitizados. json_decode não sanitiza: nada do payload é usado sem passar por aqui.
+     *
+     * @param mixed $payload
+     * @return array|null null = não é um payload válido; known_items null = campo ausente
+     */
+    private function sanitize_menu_payload($payload) {
+        if (!is_array($payload)) {
+            return null;
+        }
+        $list = function ($key) use ($payload) {
+            return isset($payload[$key]) && is_array($payload[$key]) ? $payload[$key] : [];
+        };
+        $known = null;
+        if (isset($payload['known_items']) && is_array($payload['known_items'])) {
+            $known = array_values(array_unique(array_filter(array_map(function ($ref) {
+                return is_scalar($ref) ? sanitize_text_field((string) $ref) : '';
+            }, $payload['known_items']), 'strlen')));
+        }
+        return [
+            'enabled'        => isset($payload['enabled']) ? intval($payload['enabled']) : 1,
+            'groups'         => $this->sanitize_groups($list('groups')),
+            'hidden_items'   => $this->sanitize_hidden_items($list('hidden_items')),
+            'renamed_items'  => $this->sanitize_renamed_items($list('renamed_items')),
+            'icon_changes'   => $this->sanitize_icon_changes($list('icon_changes')),
+            'apply_to_roles' => array_map('sanitize_key', $list('apply_to_roles')),
+            'custom_items'   => $this->sanitize_custom_items($list('custom_items')),
+            'menu_order'     => $this->sanitize_menu_order($list('menu_order')),
+            'known_items'    => $known,
+        ];
+    }
+
     private function sanitize_slug_map($items) {
         if (!is_array($items)) return [];
         $sanitized = [];

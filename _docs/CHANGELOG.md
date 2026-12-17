@@ -12,6 +12,13 @@
 
 ## [Unreleased] - Em desenvolvimento
 
+### Alterado
+- Segurança: a verificação diária de integridade do WordPress agora vem desligada e só consulta o WordPress.org depois que um admin a liga (ou clica em "Verificar agora"). Quem já salvou a aba Segurança mantém a escolha.
+- Edição do WordPress.org: com o WP Admin Toolkit (ou outra cópia) ativo, o plugin não desativa mais nada sozinho. Ele espera e mostra um aviso com o botão "Desativar". Na edição do GitHub, a troca continua automática.
+
+### Corrigido
+- Nome de usuário tentado, cabeçalhos de IP, códigos do 2FA e dados do Menu Editor são sanitizados já na leitura.
+
 ---
 
 ## [1.3.0] - 08/12/2026

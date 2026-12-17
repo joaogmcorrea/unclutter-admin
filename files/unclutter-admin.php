@@ -17,55 +17,31 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-if (!function_exists('wpat_retire_other_copies')) {
-    /**
-     * Desativa as outras cópias ativas deste plugin — em especial o "WP Admin Toolkit",
-     * nome antigo dele (pasta wp-admin-toolkit/). As options e tabelas (prefixo wpat_)
-     * são as mesmas: nada se perde. Silencioso: o hook de desativação da cópia antiga
-     * não roda (ele desligaria crons e o bloqueio do uploads que esta cópia usa).
-     *
-     * @param string $keep basename desta cópia
-     * @return string[] basenames desativados
-     */
-    function wpat_retire_other_copies($keep) {
-        $candidates = [];
-        foreach ((array) get_option('active_plugins', []) as $plugin) {
-            if (is_string($plugin) && $plugin !== $keep && in_array(basename($plugin), ['unclutter-admin.php', 'wp-admin-toolkit.php'], true)) {
-                $candidates[] = $plugin;
-            }
-        }
-        if (!$candidates) {
-            return [];
-        }
-        if (!function_exists('get_plugins')) {
-            require_once ABSPATH . 'wp-admin/includes/plugin.php';
-        }
-        $installed = get_plugins();
-        $retire    = [];
-        foreach ($candidates as $plugin) {
-            if (isset($installed[$plugin]['Name']) && in_array($installed[$plugin]['Name'], ['Unclutter Admin', 'WP Admin Toolkit'], true)) {
-                $retire[] = $plugin;
-            }
-        }
-        if ($retire) {
-            deactivate_plugins($retire, true);
-        }
-        return $retire;
-    }
-}
+// Outra cópia ativa (ex.: o WP Admin Toolkit, nome antigo deste plugin): carregar o
+// código duas vezes daria erro, então só uma roda por request.
+require_once __DIR__ . '/includes/active-copies.php';
 
-// Outra cópia (ex.: o WP Admin Toolkit antigo) já carregou o código neste request —
-// acontece ao ativar esta com a antiga ainda ativa. Carregar de novo daria fatal error:
-// esta cópia só desativa a outra (na própria ativação ou no próximo acesso ao admin)
-// e assume a partir do request seguinte, com as mesmas configurações.
-if (defined('WPAT_VERSION')) {
-    register_activation_hook(__FILE__, function () {
-        wpat_retire_other_copies(plugin_basename(__FILE__));
-    });
-    add_action('admin_init', function () {
-        if (current_user_can('activate_plugins')) {
+if (file_exists(__DIR__ . '/includes/retire-other-copies.php')) {
+    // Edição do GitHub: se a outra já carregou, esta só a desativa (na própria ativação
+    // ou no próximo acesso ao admin) e assume no request seguinte.
+    require_once __DIR__ . '/includes/retire-other-copies.php';
+    if (defined('WPAT_VERSION')) {
+        register_activation_hook(__FILE__, function () {
             wpat_retire_other_copies(plugin_basename(__FILE__));
-        }
+        });
+        add_action('admin_init', function () {
+            if (current_user_can('activate_plugins')) {
+                wpat_retire_other_copies(plugin_basename(__FILE__));
+            }
+        });
+        return;
+    }
+} elseif (defined('WPAT_VERSION') || wpat_find_active_copies(plugin_basename(__FILE__), ['wp-admin-toolkit.php'])) {
+    // Edição do WordPress.org: esta cópia fica em espera e quem desativa a outra é o
+    // usuário. Cede a vez ao WP Admin Toolkit mesmo quando carrega antes dele (ordem
+    // alfabética), porque ele não confere se o código já foi carregado.
+    add_action('pre_current_active_plugins', function () {
+        wpat_render_active_copy_notice(plugin_basename(__FILE__));
     });
     return;
 }
@@ -162,8 +138,8 @@ add_action('plugins_loaded', function () {
 });
 
 // Cópias duplicadas (o WP Admin Toolkit antigo ou um zip sem a pasta unclutter-admin/):
-// desativa a outra cópia se as duas estiverem ativas, avisa na tela de Plugins e, na
-// edição do GitHub, protege a exclusão dela. Ver includes/class-duplicate-guard.php.
+// avisa na tela de Plugins e, na edição do GitHub, desativa a outra cópia ativa e protege
+// a exclusão dela. Ver includes/class-duplicate-guard.php.
 if (is_admin()) {
     WPAT_Duplicate_Guard::init();
 }

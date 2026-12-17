@@ -10,10 +10,12 @@
 # então a edição sai SEM o módulo Snippets (o core só carrega Snippets se o arquivo
 # existir: WPAT_Core::has_snippets). Também sai sem class-legacy-copy-guard.php (apaga
 # o uninstall.php de cópias antigas do WP Admin Toolkit — só faz sentido para quem
-# vem do GitHub; o duplicate guard só o carrega se o arquivo existir).
+# vem do GitHub; o duplicate guard só o carrega se o arquivo existir) e sem
+# retire-other-copies.php (desativa a outra cópia sozinho — o diretório exige que seja o
+# usuário a desativar; sem o arquivo, o plugin mostra um aviso com o botão).
 # O que muda em relação ao zip normal (empacotar.sh):
 #   - sem class-snippets.php, partials/snippets.php, snippets.css, snippets-list.js
-#     e class-legacy-copy-guard.php;
+#     class-legacy-copy-guard.php e retire-other-copies.php;
 #   - readme.txt de _docs/wporg/ com a versão preenchida.
 # Nome, slug, text domain e pasta (unclutter-admin/) são os mesmos das duas edições;
 # só o nome do zip muda (-wporg), para os dois conviverem em files/.
@@ -46,12 +48,16 @@ fi
 
 rm -f "$DEST/includes/modules/class-snippets.php" "$DEST/templates/partials/snippets.php" \
       "$DEST/assets/css/snippets.css" "$DEST/assets/js/snippets-list.js" \
-      "$DEST/includes/class-legacy-copy-guard.php"
+      "$DEST/includes/class-legacy-copy-guard.php" "$DEST/includes/retire-other-copies.php"
 find "$DEST" -name '.DS_Store' -delete
 
 sed "s/{{VERSION}}/$V/g" _docs/wporg/readme.txt > "$DEST/readme.txt"
 
 grep -q "Plugin Name: $NAME" "$DEST/$SLUG.php" || { echo "Erro: header sem 'Plugin Name: $NAME'."; exit 1; }
+
+if grep -rnE '(de)?activate_plugins?\(' "$DEST" --include='*.php'; then
+    echo "Erro: a edição do WordPress.org não pode ativar nem desativar plugins."; exit 1
+fi
 
 rm -f "$OUT"
 (cd "$TMP" && zip -qr -9 "$OUT" "$SLUG")

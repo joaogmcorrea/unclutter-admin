@@ -2,20 +2,20 @@
 
 > **Para Agentes de IA:** este é o ESTADO do projeto — a última release, o que está em andamento, o que depende do owner, o que só se valida fora do ambiente de teste e a dívida técnica. É **reescrito** a cada fechamento de sessão: item resolvido **sai** daqui (a sessão registra a resolução; aqui nada se acumula). Orçamento: 12 KB (`python3 _docs/docs-check.py`). História em `_docs/sessoes/`; regras vigentes no `CONTEXTO.md`; o que cada arquivo faz, no `SCRIPTS-LOGIC.md`.
 
-**Atualizado em:** 08/12/2026 — Sessão 30 ("Todos" nas configurações por função; ícones alinhados; v1.3.0).
+**Atualizado em:** 17/12/2026 — Sessão 31 (segunda revisão automática do WordPress.org).
 
 ## Versões
 
 | | versão | como se sabe |
 |---|---|---|
 | **Última release** | **v1.3.0** — opção "Todos" em toda configuração por tipo de usuário (vale também para funções criadas depois) e ícones de botão alinhados ao texto | tag `v1.3.0` no git e Release no GitHub (repositório `joaogmcorrea/unclutter-admin`); zip `files/unclutter-admin-1.3.0.zip` (`empacotar.sh`). No diretório do WordPress.org, a submissão em revisão segue a 1.2.0 |
-| **Em desenvolvimento** | nada em `[Unreleased]` | `_docs/CHANGELOG.md` |
+| **Em desenvolvimento** | correções da segunda revisão do WordPress.org, testadas; falta lançar (sugestão: 1.3.1) | `_docs/CHANGELOG.md` |
 
 Histórico no git: tags `v0.4.0`–`v0.8.0` importadas dos snapshots de `versions/` (só o código); `v0.9.0` em diante com o projeto completo. Não há snapshot de 0.1.0–0.3.1, 0.5.0 e 0.7.0.
 
 ## Frentes em andamento
 
-- **Diretório do WordPress.org** — submetido como "Site Admin Toolkit" (conta `joaogcorrea`); a revisão (e-mail de 08/12/2026, "Review in Progress: Site Admin Toolkit") pediu nome menos genérico, CSS/JS pelas filas do WP, sanitização, HIBP opt-in, não mexer em arquivos de outro plugin e não elevar limite do PHP fora do necessário. Tudo atendido na 1.2.0, enviada pela página de envio. ⚠️ **Aguarda o owner:** responder ao mesmo e-mail (texto curto em `_docs/sessoes/S029-2026-12-08-revisao-wporg-unclutter.md`) pedindo o slug novo `unclutter-admin`; o diretório ainda mostra o slug antigo até a equipe trocar. Depois de aprovado, atualizações vão por SVN.
+- **Diretório do WordPress.org** — slug `unclutter-admin` já trocado pela equipe (conta `joaogcorrea`). A segunda revisão automática (e-mail de 17/12/2026, sobre a 1.2.0) pediu: não desativar outros plugins, sanitizar entradas, integridade opt-in e serviços externos no readme. Corrigido no código (Sessão 31). ⚠️ **Falta:** lançar a versão, e o owner enviar o zip `-wporg` na página de envio e responder ao e-mail. Depois de aprovado, atualizações vão por SVN.
 
 - **Menu Editor no Contei (produção)** — a 0.9.3 está no ar e passou no reteste; a sessão do projeto Contei sobe a versão nova (hoje a 1.2.0, já como Unclutter Admin) e retesta. Bugs novos voltam para cá até não sobrar nenhum.
 - **Migrar os sites de clientes para o Unclutter Admin 1.2.0** — entra como plugin novo: enviar o zip e ativar (o WP Admin Toolkit é desativado sozinho, configurações mantidas) e depois excluir o WP Admin Toolkit pelo link "Excluir" (CONTEXTO, "Site que ainda roda o WP Admin Toolkit"). Até lá, sites com o nome antigo seguem funcionando.

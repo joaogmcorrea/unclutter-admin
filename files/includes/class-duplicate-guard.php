@@ -10,8 +10,9 @@
  *
  * Defesas:
  * 1. uninstall.php não limpa nada se houver outra cópia instalada (find_other_copies).
- * 2. Duas cópias ativas: a outra é desativada no próximo acesso ao admin (o arquivo
- *    principal faz o mesmo quando esta é ativada com a antiga carregada).
+ * 2. Duas cópias ativas: só uma carrega (arquivo principal + active-copies.php). Na
+ *    edição do WordPress.org, um aviso pede ao usuário para desativar a outra; na do
+ *    GitHub, ela é desativada sozinha (retire-other-copies.php).
  * 3. Aviso na tela de Plugins quando há outra cópia instalada.
  * 4. Só na edição do GitHub: class-legacy-copy-guard.php protege a exclusão das
  *    cópias antigas, cujo uninstall.php não tem a defesa 1 para o nome novo.
@@ -30,19 +31,11 @@ class WPAT_Duplicate_Guard {
     const NAMES      = ['Unclutter Admin', 'WP Admin Toolkit'];
 
     public static function init() {
-        add_action('admin_init', [__CLASS__, 'retire_other_active_copies']);
         // Só na tela de Plugins, antes da lista. Fora do admin_notices de propósito:
         // o "Ocultar Admin Notices" (Utilities) esvazia esse hook.
         add_action('pre_current_active_plugins', [__CLASS__, 'render_notice']);
         if (class_exists('WPAT_Legacy_Copy_Guard')) {
             WPAT_Legacy_Copy_Guard::init();
-        }
-    }
-
-    /** admin_init: duas cópias ativas → desativa a outra (as configurações são as mesmas). */
-    public static function retire_other_active_copies() {
-        if (current_user_can('activate_plugins') && function_exists('wpat_retire_other_copies')) {
-            wpat_retire_other_copies(WPAT_BASENAME);
         }
     }
 

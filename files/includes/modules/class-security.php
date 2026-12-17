@@ -203,7 +203,8 @@ class WPAT_Security {
             'disable_xmlrpc'                => false,
             'disable_app_passwords'         => false,
             'block_php_uploads'             => false,
-            'integrity_enabled'             => true,
+            // Opt-in: consulta os checksums no WordPress.org (Guideline 7 do diretório).
+            'integrity_enabled'             => false,
             'strong_passwords'              => true,
             'strong_passwords_scope'        => 'publishers',
             // Opt-in: envia o prefixo do hash da senha ao Have I Been Pwned.
@@ -548,14 +549,14 @@ class WPAT_Security {
         $out     = [];
         foreach (self::IP_SOURCES as $source) {
             $key = $source === 'remote_addr' ? 'REMOTE_ADDR' : $headers[$source];
-            $raw = isset($server[$key]) && is_scalar($server[$key]) ? (string) $server[$key] : '';
+            $raw = isset($server[$key]) && is_scalar($server[$key]) ? sanitize_text_field(wp_unslash((string) $server[$key])) : '';
             if ($source === 'remote_addr') {
                 $ip = self::normalize_ip($raw);
             } else {
                 $ip = $source === 'x_forwarded_for' ? self::pick_forwarded_ip($raw, (int) self::get_settings()['xff_trusted_hops']) : self::normalize_ip($raw);
             }
             $out[$source] = [
-                'raw'     => self::cut(preg_replace('/[\x00-\x1F\x7F]/', '', $raw), 200),
+                'raw'     => self::cut($raw, 200),
                 'ip'      => $ip,
                 'present' => $raw !== '',
             ];
@@ -1088,8 +1089,8 @@ class WPAT_Security {
             if ($user_data) {
                 return;
             }
-            // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- hook lostpassword_post do formulário do core (sem nonce); mesmo tratamento do core em retrieve_password(), e register_failure() limpa com clean_text().
-            $login = (isset($_POST['user_login']) && is_string($_POST['user_login'])) ? trim(wp_unslash($_POST['user_login'])) : '';
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing -- hook lostpassword_post do formulário do core (sem nonce).
+            $login = (isset($_POST['user_login']) && is_string($_POST['user_login'])) ? sanitize_text_field(wp_unslash($_POST['user_login'])) : '';
             if ($login === '') {
                 return;
             }
@@ -1122,8 +1123,8 @@ class WPAT_Security {
             return $errors;
         }
         // Mesmo destino que o core usa no sucesso.
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- igual ao wp-login.php; wp_safe_redirect() só aceita host permitido.
-        $redirect = (!empty($_REQUEST['redirect_to']) && is_string($_REQUEST['redirect_to'])) ? wp_unslash($_REQUEST['redirect_to']) : 'wp-login.php?checkemail=confirm';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- igual ao wp-login.php; wp_sanitize_redirect() limpa a URL (o PHPCS não a reconhece) e wp_safe_redirect() só aceita host permitido.
+        $redirect = (!empty($_REQUEST['redirect_to']) && is_string($_REQUEST['redirect_to'])) ? wp_sanitize_redirect(wp_unslash($_REQUEST['redirect_to'])) : 'wp-login.php?checkemail=confirm';
         wp_safe_redirect($redirect);
         exit;
     }
@@ -1159,8 +1160,7 @@ class WPAT_Security {
             if ($error instanceof WP_Error && !array_intersect($error->get_error_codes(), self::FAILURE_CODES)) {
                 return; // ex.: senhas de aplicativo desativadas — não é tentativa de senha
             }
-            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- usado só como nome tentado; register_failure() limpa com clean_text().
-            $user = (isset($_SERVER['PHP_AUTH_USER']) && is_string($_SERVER['PHP_AUTH_USER'])) ? wp_unslash($_SERVER['PHP_AUTH_USER']) : '';
+            $user = (isset($_SERVER['PHP_AUTH_USER']) && is_string($_SERVER['PHP_AUTH_USER'])) ? sanitize_text_field(wp_unslash($_SERVER['PHP_AUTH_USER'])) : '';
             self::register_failure(self::get_client_ip(), $user, 'app_password');
         } catch (\Throwable $e) {
             // Fail-open.
@@ -2104,7 +2104,7 @@ class WPAT_Security {
         $response = wp_remote_get(self::HIBP_ENDPOINT . substr($sha1, 0, 5), [
             'timeout'     => $timeout,
             'redirection' => 0,
-            'user-agent'  => 'WP-Admin-Toolkit',
+            'user-agent'  => 'Unclutter-Admin',
             // Padding: a resposta sempre tem tamanho parecido — quem observa o tráfego
             // não deduz o prefixo pelo tamanho.
             'headers'     => ['Add-Padding' => 'true'],
@@ -2665,13 +2665,13 @@ class WPAT_Security {
         return function_exists('mb_substr') ? mb_substr($text, 0, $max, 'UTF-8') : substr($text, 0, $max);
     }
 
-    /** Texto vindo de fora (usuário de tentativa de login): UTF-8 válido, sem controle. */
+    /** Texto vindo de fora (usuário de tentativa de login): UTF-8 válido, sem HTML nem controle. */
     private static function clean_text($text, $max) {
         $text = is_scalar($text) ? (string) $text : '';
         if (function_exists('wp_check_invalid_utf8')) {
             $text = wp_check_invalid_utf8($text, true);
         }
-        $text = preg_replace('/[\x00-\x1F\x7F]/', '', (string) $text);
+        $text = preg_replace('/[\x00-\x1F\x7F]/', '', sanitize_text_field((string) $text));
         return self::cut(trim((string) $text), $max);
     }
 
@@ -2737,7 +2737,7 @@ class WPAT_Security {
                 'invalidRecipients' => __('Endereços descartados (inválidos): %s', 'unclutter-admin'),
                 /* translators: %s: lista de nomes de usuário */
                 'forbiddenExisting' => __('Estes nomes existem neste site e por isso NÃO bloqueiam na hora (contam como falha comum): %s. Considere renomear essas contas.', 'unclutter-admin'),
-                'integrityNever'    => __('Nenhuma verificação feita ainda. Clique em “Verificar agora” ou aguarde a verificação diária.', 'unclutter-admin'),
+                'integrityNever'    => __('Nenhuma verificação feita ainda. Clique em “Verificar agora” ou ligue a verificação diária.', 'unclutter-admin'),
                 'integrityRunning'  => __('Verificando os arquivos do WordPress… pode levar alguns segundos.', 'unclutter-admin'),
                 'integrityDone'     => __('Verificação concluída.', 'unclutter-admin'),
                 'statusOk'          => __('Nenhum problema', 'unclutter-admin'),

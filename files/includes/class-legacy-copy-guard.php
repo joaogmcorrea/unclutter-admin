@@ -22,7 +22,15 @@ if (!defined('ABSPATH')) {
 class WPAT_Legacy_Copy_Guard {
 
     public static function init() {
+        add_action('admin_init', [__CLASS__, 'retire_other_active_copies']);
         add_action('pre_uninstall_plugin', [__CLASS__, 'protect_other_copy_uninstall'], 1);
+    }
+
+    /** admin_init: duas cópias ativas → desativa a outra (as configurações são as mesmas). */
+    public static function retire_other_active_copies() {
+        if (current_user_can('activate_plugins') && function_exists('wpat_retire_other_copies')) {
+            wpat_retire_other_copies(WPAT_BASENAME);
+        }
     }
 
     public static function protect_other_copy_uninstall($plugin) {

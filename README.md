@@ -49,7 +49,7 @@ The same code ships in two editions:
 **Security**
 - Brute-force protection per IP, generic login errors, user enumeration blocking.
 - Toggle XML-RPC and application passwords, block PHP in `uploads`.
-- Core file integrity check, strong passwords, breached password check, e-mail alerts.
+- Strong passwords and e-mail alerts. Optional, off by default: daily core file integrity check and breached password check.
 
 **Two-factor authentication**
 - Authenticator app (TOTP), recovery codes, "remember this device", mandatory per role with a grace period.
@@ -81,7 +81,7 @@ Unclutter Admin is the new name of WP Admin Toolkit (up to 1.1.0). Settings carr
 Only when the related feature is enabled:
 
 - **Have I Been Pwned – Pwned Passwords** (breached password check, off by default). Sends only the first 5 characters of the password's SHA-1 hash to `api.pwnedpasswords.com` and compares the answer locally (k-anonymity). [Terms](https://haveibeenpwned.com/API/v3#AcceptableUse) · [Privacy](https://haveibeenpwned.com/Privacy)
-- **WordPress.org checksums API** (core integrity check). Once a day, asks WordPress.org for the official checksums of the installed version and locale. [Privacy](https://wordpress.org/about/privacy/)
+- **WordPress.org checksums API** (core integrity check, off by default). Once a day while enabled, or when an administrator runs a check by hand, asks WordPress.org for the official checksums of the installed version and locale. Like every WordPress request, the user agent carries the site URL. [Privacy](https://wordpress.org/about/privacy/)
 
 ## Uninstalling
 

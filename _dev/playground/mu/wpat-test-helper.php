@@ -13,6 +13,14 @@ if ( ! in_array( $wpat_test_host, [ '127.0.0.1:9400', 'localhost:9400' ], true )
 	return;
 }
 
+// Log de erros lido cedo: funciona mesmo quando um plugin derruba o site depois daqui.
+if ( ( $_GET['wpat_test_dump'] ?? '' ) === 'debuglog_early' ) {
+	$f = WP_CONTENT_DIR . '/debug.log';
+	header( 'Content-Type: text/plain; charset=utf-8' );
+	echo file_exists( $f ) ? file_get_contents( $f ) : '(vazio)'; // phpcs:ignore
+	exit;
+}
+
 // Senha dos usuários de teste (tfa_admin, tfa_editor). Só existe neste site de teste efêmero.
 if ( ! defined( 'WPAT_TEST_PASS' ) ) {
 	define( 'WPAT_TEST_PASS', 'Tst-MbhdlydovcUiKDCG9kCl#9' );

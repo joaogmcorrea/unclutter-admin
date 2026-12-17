@@ -12,6 +12,8 @@
 # - --migration: monta também o WP Admin Toolkit 1.1.0 (nome antigo, da tag v1.1.0) em
 #   plugins/wp-admin-toolkit/, ativo, com o Unclutter Admin instalado e inativo — para
 #   testar a migração (launch.json "wpat-playground-migration").
+# - --migration-wporg: o mesmo com a edição do diretório, que não desativa o antigo: mostra
+#   o aviso com o botão "Desativar" (launch.json "wpat-playground-migration-wporg").
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -30,7 +32,7 @@ mkdir -p "$CACHE/plugin" "$CACHE/testimg"
 rsync -a --delete --exclude '.DS_Store' --exclude '*.zip' "$PROJECT/files/" "$CACHE/plugin/"
 PLUGIN_MOUNT="$CACHE/plugin:/wordpress/wp-content/plugins/unclutter-admin"
 
-if [ "${1:-}" = "--migration" ]; then
+if [ "${1:-}" = "--migration" ] || [ "${1:-}" = "--migration-wporg" ]; then
     BLUEPRINT="$HERE/blueprint-migration.json"
     rm -rf "$CACHE/legacy" && mkdir -p "$CACHE/legacy/wp-admin-toolkit"
     git -C "$PROJECT" archive "v1.1.0:files" | tar -x -C "$CACHE/legacy/wp-admin-toolkit"
@@ -38,8 +40,8 @@ if [ "${1:-}" = "--migration" ]; then
     EXTRA_MOUNTS=(--mount="$CACHE/legacy/wp-admin-toolkit:/wordpress/wp-content/plugins/wp-admin-toolkit")
 fi
 
-if [ "${1:-}" = "--wporg" ]; then
-    BLUEPRINT="$HERE/blueprint-wporg.json"
+if [ "${1:-}" = "--wporg" ] || [ "${1:-}" = "--migration-wporg" ]; then
+    [ "${1:-}" = "--wporg" ] && BLUEPRINT="$HERE/blueprint-wporg.json"
     rm -rf "$CACHE/wporg" && mkdir -p "$CACHE/wporg"
     bash "$PROJECT/_docs/empacotar-wporg.sh" --dev "$CACHE/wporg.zip" >/dev/null
     unzip -q "$CACHE/wporg.zip" -d "$CACHE/wporg"

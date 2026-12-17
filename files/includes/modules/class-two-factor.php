@@ -1078,8 +1078,8 @@ class WPAT_Two_Factor {
             self::render_message_page(new WP_Error('wpat_2fa_user_locked', __('Muitas tentativas com código inválido nesta conta. Aguarde 15 minutos e faça login novamente.', 'unclutter-admin')), $context, 429);
         }
 
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nesta etapa o token de uso único do campo oculto (256 bits, preso ao usuário e ao IP, validado em handle_login_step) faz o papel de nonce; o código (TOTP ou de recuperação) é validado por classify_code() e comparado em tempo constante.
-        $input = isset($_POST[self::FIELD_CODE]) && is_string($_POST[self::FIELD_CODE]) ? trim((string) wp_unslash($_POST[self::FIELD_CODE])) : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nesta etapa o token de uso único do campo oculto (256 bits, preso ao usuário e ao IP, validado em handle_login_step) faz o papel de nonce; o código (TOTP ou de recuperação) é validado por classify_code() e comparado em tempo constante.
+        $input = isset($_POST[self::FIELD_CODE]) && is_string($_POST[self::FIELD_CODE]) ? sanitize_text_field(wp_unslash($_POST[self::FIELD_CODE])) : '';
         if ($input === '') {
             self::render_verify_page($user, $token, $context, new WP_Error('wpat_2fa_empty', __('Informe o código do app autenticador.', 'unclutter-admin')));
         }
@@ -1170,8 +1170,8 @@ class WPAT_Two_Factor {
             self::render_message_page(new WP_Error('wpat_2fa_expired', __('A configuração expirou. Faça login novamente.', 'unclutter-admin')), $context);
         }
 
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nesta etapa o token de uso único do campo oculto (256 bits, preso ao usuário e ao IP, validado em handle_login_step) faz o papel de nonce; o código é normalizado por compact_code() e validado por classify_code().
-        $code = isset($_POST[self::FIELD_CODE]) && is_string($_POST[self::FIELD_CODE]) ? self::compact_code(wp_unslash($_POST[self::FIELD_CODE])) : '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nesta etapa o token de uso único do campo oculto (256 bits, preso ao usuário e ao IP, validado em handle_login_step) faz o papel de nonce; o código é normalizado por compact_code() e validado por classify_code().
+        $code = isset($_POST[self::FIELD_CODE]) && is_string($_POST[self::FIELD_CODE]) ? self::compact_code(sanitize_text_field(wp_unslash($_POST[self::FIELD_CODE]))) : '';
         $step = self::classify_code($code) === 'totp' ? self::verify_totp($secret, $code, 0) : false;
         if ($step === false) {
             $data['tries'] = (int) $data['tries'] + 1;

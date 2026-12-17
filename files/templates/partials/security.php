@@ -376,7 +376,8 @@ $wpat_sec_level_icons = [
                         <span class="wpat-toggle-slider"></span>
                         <span class="wpat-toggle-label"><?php esc_html_e('Verificar uma vez por dia', 'unclutter-admin'); ?></span>
                     </label>
-                    <p class="wpat-sec-hint wpat-sec-after-toggle"><?php esc_html_e('Plugins, temas e uploads (wp-content/) não entram nesta verificação. Problemas novos geram registro nos Logs e alerta por e-mail.', 'unclutter-admin'); ?></p>
+                    <p class="wpat-sec-hint wpat-sec-after-toggle"><?php esc_html_e('Desligado por padrão. Ao ligar (ou ao clicar em “Verificar agora”), o site consulta a API do WordPress.org: envia a versão e o idioma do WordPress e, como em toda consulta do WordPress, o endereço do site.', 'unclutter-admin'); ?></p>
+                    <p class="wpat-sec-hint"><?php esc_html_e('Plugins, temas e uploads (wp-content/) não entram nesta verificação. Problemas novos geram registro nos Logs e alerta por e-mail.', 'unclutter-admin'); ?></p>
 
                     <div class="wpat-sec-integrity">
                         <div class="wpat-sec-integrity-result" aria-live="polite"></div>

@@ -841,9 +841,9 @@ KEY type_created (type, created_at), KEY user_id (user_id), KEY hash (hash)
 - Desativação e uninstall removem o bloco.
 
 ### Integridade do núcleo
-- `run_integrity_check($context)`: arquivos fora de `wp-content/` × checksums do WordPress.org (`get_core_checksums`) no locale do PACOTE instalado (`$wp_local_package`), não no idioma do site.
+- `run_integrity_check($context)`: arquivos fora de `wp-content/` × `get_core_checksums` no locale do PACOTE (`$wp_local_package`), não do site.
 - Reporta modificados, ausentes (exceto `readme.html`, `license.txt`, `wp-config-sample.php`, `wp-admin/install.php`, `xmlrpc.php`) e PHP desconhecido (≤ 200); grava em `wpat_security_integrity`; alerta só itens novos: `issue_keys` (até `INTEGRITY_KEYS_CAP`) = já alertados, "novo" sai da lista completa, verificação parcial une com as chaves anteriores.
-- Manual: trava `wpat_sec_integrity_lock` (120 s) contra clique duplo; saída do `get_core_checksums` descartada com `ob_start`, porque o `trigger_error` dele quebraria o JSON.
+- Manual: trava `wpat_sec_integrity_lock` (120 s); saída do `get_core_checksums` descartada (`ob_start`): o `trigger_error` dele quebraria o JSON.
 
 ### Senhas
 - Senha forte (`password_rule_failures`): falhas `length`, `username` (contém usuário/e-mail), `common` (`COMMON_WORDS`, também sem o "leet"), `repeat`, `sequence`, `classes` (variedade). Escopo `publishers` ou `all`.

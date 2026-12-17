@@ -8,17 +8,17 @@
 
 | | versão | como se sabe |
 |---|---|---|
-| **Última release** | **v1.3.0** — opção "Todos" em toda configuração por tipo de usuário (vale também para funções criadas depois) e ícones de botão alinhados ao texto | tag `v1.3.0` no git e Release no GitHub (repositório `joaogmcorrea/unclutter-admin`); zip `files/unclutter-admin-1.3.0.zip` (`empacotar.sh`). No diretório do WordPress.org, a submissão em revisão segue a 1.2.0 |
-| **Em desenvolvimento** | correções da segunda revisão do WordPress.org, testadas; falta lançar (sugestão: 1.3.1) | `_docs/CHANGELOG.md` |
+| **Última release** | **v1.3.1** — correções da segunda revisão do WordPress.org: integridade opt-in, entradas sanitizadas na leitura e, na edição do diretório, nenhuma desativação automática de outra cópia | tag `v1.3.1` no git e Release no GitHub (repositório `joaogmcorrea/unclutter-admin`); zips `files/unclutter-admin-1.3.1.zip` e `files/unclutter-admin-wporg-1.3.1.zip`. No diretório do WordPress.org, a submissão segue na 1.2.0 até o owner enviar a 1.3.1 |
+| **Em desenvolvimento** | nada em `[Unreleased]` | `_docs/CHANGELOG.md` |
 
 Histórico no git: tags `v0.4.0`–`v0.8.0` importadas dos snapshots de `versions/` (só o código); `v0.9.0` em diante com o projeto completo. Não há snapshot de 0.1.0–0.3.1, 0.5.0 e 0.7.0.
 
 ## Frentes em andamento
 
-- **Diretório do WordPress.org** — slug `unclutter-admin` já trocado pela equipe (conta `joaogcorrea`). A segunda revisão automática (e-mail de 17/12/2026, sobre a 1.2.0) pediu: não desativar outros plugins, sanitizar entradas, integridade opt-in e serviços externos no readme. Corrigido no código (Sessão 31). ⚠️ **Falta:** lançar a versão, e o owner enviar o zip `-wporg` na página de envio e responder ao e-mail. Depois de aprovado, atualizações vão por SVN.
+- **Diretório do WordPress.org** — slug `unclutter-admin` já trocado pela equipe (conta `joaogcorrea`). A segunda revisão automática (e-mail de 17/12/2026, sobre a 1.2.0) pediu: não desativar outros plugins, sanitizar entradas, integridade opt-in e serviços externos no readme. Corrigido na 1.3.1 (Sessão 31). ⚠️ **Aguarda o owner:** enviar `files/unclutter-admin-wporg-1.3.1.zip` na página de envio e responder ao e-mail. Depois de aprovado, atualizações vão por SVN.
 
-- **Menu Editor no Contei (produção)** — a 0.9.3 está no ar e passou no reteste; a sessão do projeto Contei sobe a versão nova (hoje a 1.2.0, já como Unclutter Admin) e retesta. Bugs novos voltam para cá até não sobrar nenhum.
-- **Migrar os sites de clientes para o Unclutter Admin 1.2.0** — entra como plugin novo: enviar o zip e ativar (o WP Admin Toolkit é desativado sozinho, configurações mantidas) e depois excluir o WP Admin Toolkit pelo link "Excluir" (CONTEXTO, "Site que ainda roda o WP Admin Toolkit"). Até lá, sites com o nome antigo seguem funcionando.
+- **Menu Editor no Contei (produção)** — a 0.9.3 está no ar e passou no reteste; a sessão do projeto Contei sobe a versão nova (hoje a 1.3.1, já como Unclutter Admin) e retesta. Bugs novos voltam para cá até não sobrar nenhum.
+- **Migrar os sites de clientes para o Unclutter Admin** — entra como plugin novo: enviar o zip e ativar (o WP Admin Toolkit é desativado sozinho, configurações mantidas) e depois excluir o WP Admin Toolkit pelo link "Excluir" (CONTEXTO, "Site que ainda roda o WP Admin Toolkit"). Até lá, sites com o nome antigo seguem funcionando.
 
 
 ## Decisões do owner em aberto
@@ -36,6 +36,7 @@ Histórico no git: tags `v0.4.0`–`v0.8.0` importadas dos snapshots de `version
 
 ## Validar fora do Playground
 
+- **2FA na 1.3.1:** login completo com código (a leitura do código mudou) — não testado ponta a ponta.
 - **Menu Editor num site real com WooCommerce + HPOS** (ex.: Contei): badge do "Pedidos" ao renomear, ordem de Produtos e o grupo OUTROS. O Playground usou o WooCommerce atual e menus de teste com badge aninhado.
 
 - **AVIF em imagens grandes:** o PHP em WebAssembly falha acima de ~300 px ("Encoding of color planes failed"); o plugin registra o erro e serve WebP. Validar num servidor com libavif.

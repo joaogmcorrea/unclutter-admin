@@ -12,6 +12,9 @@
 
 ## [Unreleased] - Em desenvolvimento
 
+### Corrigido
+- Edição do GitHub: o WordPress não oferece mais a versão do diretório do WordPress.org como atualização. Ela tem o mesmo slug e removeria o módulo Snippets do site. Atualize esta edição pelo zip do GitHub.
+
 ---
 
 ## [1.3.1] - 17/12/2026

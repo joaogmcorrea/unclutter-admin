@@ -2,6 +2,7 @@
 /**
  * Plugin Name: Unclutter Admin
  * Plugin URI: https://github.com/joaogmcorrea/unclutter-admin
+ * Update URI: https://github.com/joaogmcorrea/unclutter-admin
  * Description: Ferramenta unificada para customização do painel administrativo do WordPress.
  * Version: 1.3.1
  * Author: João Correa

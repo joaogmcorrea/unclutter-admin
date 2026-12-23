@@ -13,9 +13,13 @@
 # vem do GitHub; o duplicate guard só o carrega se o arquivo existir) e sem
 # retire-other-copies.php (desativa a outra cópia sozinho — o diretório exige que seja o
 # usuário a desativar; sem o arquivo, o plugin mostra um aviso com o botão).
+# E sai sem o header "Update URI": na edição do GitHub ele impede o WordPress de oferecer
+# a versão do diretório (mesmo slug), que removeria o módulo Snippets do site; aqui ele
+# cortaria as atualizações do próprio diretório.
 # O que muda em relação ao zip normal (empacotar.sh):
 #   - sem class-snippets.php, partials/snippets.php, snippets.css, snippets-list.js
 #     class-legacy-copy-guard.php e retire-other-copies.php;
+#   - sem a linha "Update URI" no header;
 #   - readme.txt de _docs/wporg/ com a versão preenchida.
 # Nome, slug, text domain e pasta (unclutter-admin/) são os mesmos das duas edições;
 # só o nome do zip muda (-wporg), para os dois conviverem em files/.
@@ -52,6 +56,12 @@ rm -f "$DEST/includes/modules/class-snippets.php" "$DEST/templates/partials/snip
 find "$DEST" -name '.DS_Store' -delete
 
 sed "s/{{VERSION}}/$V/g" _docs/wporg/readme.txt > "$DEST/readme.txt"
+
+# sed com arquivo temporário: "sed -i" difere entre macOS e GNU.
+sed '/^ \* Update URI:/d' "$DEST/$SLUG.php" > "$TMP/main.php" && cat "$TMP/main.php" > "$DEST/$SLUG.php"
+if grep -rniE '^[[:space:]*#/]*Update URI:' "$DEST" --include='*.php'; then
+    echo "Erro: a edição do WordPress.org não pode ter o header 'Update URI'."; exit 1
+fi
 
 grep -q "Plugin Name: $NAME" "$DEST/$SLUG.php" || { echo "Erro: header sem 'Plugin Name: $NAME'."; exit 1; }
 

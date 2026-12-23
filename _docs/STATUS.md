@@ -9,14 +9,14 @@
 | | versão | como se sabe |
 |---|---|---|
 | **Última release** | **v1.3.1** — correções da segunda revisão do WordPress.org: integridade opt-in, entradas sanitizadas na leitura e, na edição do diretório, nenhuma desativação automática de outra cópia | tag `v1.3.1` no git e Release no GitHub (repositório `joaogmcorrea/unclutter-admin`); zips `files/unclutter-admin-1.3.1.zip` e `files/unclutter-admin-wporg-1.3.1.zip`. No diretório do WordPress.org, a 1.3.1 está publicada |
-| **Em desenvolvimento** | nada em `[Unreleased]` | `_docs/CHANGELOG.md` |
+| **Em desenvolvimento** | `Update URI` na edição do GitHub (`[Unreleased]`) | `_docs/CHANGELOG.md` |
 
 Histórico no git: tags `v0.4.0`–`v0.8.0` importadas dos snapshots de `versions/` (só o código); `v0.9.0` em diante com o projeto completo. Não há snapshot de 0.1.0–0.3.1, 0.5.0 e 0.7.0.
 
 ## Frentes em andamento
 
 - **Diretório do WordPress.org** — **publicado**: 1.3.1 no ar desde 23/12/2026 (r3888237), em `https://wordpress.org/plugins/unclutter-admin`; zip público idêntico ao `-wporg` e instalação pelo diretório testada num WordPress 7.2 limpo. SVN: `https://plugins.svn.wordpress.org/unclutter-admin` (usuário `joaogcorrea`); cópia de trabalho em `~/svn/unclutter-admin`, fora do Dropbox. Falta: ícone, banner e screenshots em `assets/` do SVN.
-- ⚠️ **Edição do GitHub × diretório** — as duas têm o mesmo slug e o plugin não declara `Update URI`: um site com a edição do GitHub em versão menor que a do diretório recebe a oferta de atualização de lá e, ao aceitar, fica **sem o módulo Snippets**. Decidir a correção com o owner antes da próxima release no diretório.
+- ⚠️ **Edição do GitHub × diretório** — corrigido em `[Unreleased]` com o header `Update URI`; falta lançar (só no GitHub: o código do diretório não muda) e instalar nos sites. Até cada site receber a versão nova, não aceitar nele a atualização oferecida pelo WordPress e manter a automática desligada: ela traz a edição do diretório e remove o módulo Snippets.
 
 - **Menu Editor no Contei (produção)** — a 0.9.3 está no ar e passou no reteste; a sessão do projeto Contei sobe a versão nova (hoje a 1.3.1, já como Unclutter Admin) e retesta. Bugs novos voltam para cá até não sobrar nenhum.
 - **Migrar os sites de clientes para o Unclutter Admin** — entra como plugin novo: enviar o zip e ativar (o WP Admin Toolkit é desativado sozinho, configurações mantidas) e depois excluir o WP Admin Toolkit pelo link "Excluir" (CONTEXTO, "Site que ainda roda o WP Admin Toolkit"). Até lá, sites com o nome antigo seguem funcionando.

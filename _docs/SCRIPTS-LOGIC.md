@@ -14,7 +14,7 @@
 
 | arquivo | o que faz hoje · quem consome · ⚠️ principal |
 |---|---|
-| `unclutter-admin.php` | Entry point: header, outra cópia ativa, constantes `WPAT_*`, autoloader, closure no `plugins_loaded`, ativação (options default), desativação (crons, `.htaccess`). · WordPress; `empacotar.sh` lê a versão. · ⚠️ `Version:` = `define('WPAT_VERSION')`, senão o empacotador recusa a tag. |
+| `unclutter-admin.php` | Entry point: header, outra cópia ativa, constantes `WPAT_*`, autoloader, closure no `plugins_loaded`, ativação (options default), desativação (crons, `.htaccess`). · WordPress; ⚠️ `Version:` = `WPAT_VERSION`, senão o empacotador recusa · ⚠️ `Update URI` só na edição GitHub, senão o diretório a substitui. |
 | ↳ ⚠️ | código já carregado por outra cópia (WP Admin Toolkit) → só agenda a desativação dela e sai · nenhuma função global além da de migração: a cópia antiga declara `wpat_init` |
 | `uninstall.php` | Limpeza total ao excluir (nenhuma se há outra cópia): sidecars e metas de imagem, options, tabela de logs, crons, user metas de Segurança/2FA, snippets (todos os status), termos, transients `wpat_*` e travas. · WordPress, com o plugin NÃO carregado. · ⚠️ toda option/tabela/cron/meta nova precisa ser espelhada aqui. |
 | ↳ ⚠️ | guarda de cópia primeiro, com `return` (não `exit`: o WP ainda apaga a pasta) · CPT e taxonomia registrados localmente antes de `get_terms` (sem o plugin não existem) · snippets buscados por `post_type` no `$wpdb`, porque `post_status=any` não alcança `wpat-error`/trash · sidecars apagados antes do meta que os lista, só `<arquivo>.webp/.avif` dentro do uploads (realpath). |
@@ -106,7 +106,7 @@
 | `_dev/playground/README.md` | Como subir, requisitos (Node em `~/.local/node`, PHP com GD, Python 3), ações do helper. |
 | `_docs/docs-check.py` | Fiscal dos docs (stdlib, Python 3.9+): orçamentos em bytes, linha > 400 caracteres e história neste mapa, CHANGELOG, rascunhos, sessões, ponteiros, versão × CHANGELOG × tag × zip; `--regenerar` reescreve o índice do MEMORIA.md. · `/fechar-sessao`, `versionamento`. · ⚠️ só propõe: vermelho não fecha sessão nem versiona sem o owner aceitar. |
 | `_docs/empacotar.sh` | Gera `files/unclutter-admin-X.Y.Z.zip` por `git archive` da tag `vX.Y.Z:files`, sob `unclutter-admin/`; apaga o zip anterior da edição GitHub (o `-wporg` fica; `files/*.zip` no `.gitignore`). · Release. · ⚠️ recusa se a tag não existe ou se `Version`/`WPAT_VERSION` dentro dela divergem; mudanças depois da tag não entram. |
-| `_docs/empacotar-wporg.sh` + `_docs/wporg/readme.txt` | Edição WordPress.org: `files/unclutter-admin-wporg-X.Y.Z.zip` (tag) ou `--dev` (`files/`). Sem Snippets e sem `class-legacy-copy-guard.php`, com `readme.txt`. Mesmo nome, slug, text domain e pasta da edição GitHub. |
+| `_docs/empacotar-wporg.sh` + `_docs/wporg/readme.txt` | Edição WordPress.org: `files/unclutter-admin-wporg-X.Y.Z.zip` (tag) ou `--dev` (`files/`). Sem Snippets e sem `class-legacy-copy-guard.php`, com `readme.txt`. Sem `Update URI`. Mesmo nome, slug e pasta da GitHub. |
 
 ---
 

@@ -44,6 +44,15 @@
         "--migration-wporg"
       ],
       "port": 9400
+    },
+    {
+      "name": "wpat-playground-screenshots",
+      "runtimeExecutable": "/bin/bash",
+      "runtimeArgs": [
+        "/Users/joaocorrea/Dropbox/Vibecoding/Unclutter Admin/_dev/playground/start.sh",
+        "--screenshots"
+      ],
+      "port": 9400
     }
   ]
 }

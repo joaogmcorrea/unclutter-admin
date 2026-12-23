@@ -15,7 +15,7 @@ Histórico no git: tags `v0.4.0`–`v0.8.0` importadas dos snapshots de `version
 
 ## Frentes em andamento
 
-- **Diretório do WordPress.org** — **publicado**: 1.3.1 no ar desde 23/12/2026 (r3888237), em `https://wordpress.org/plugins/unclutter-admin`; zip público idêntico ao `-wporg` e instalação pelo diretório testada num WordPress 7.2 limpo. SVN: `https://plugins.svn.wordpress.org/unclutter-admin` (usuário `joaogcorrea`); cópia de trabalho em `~/svn/unclutter-admin`, fora do Dropbox. Falta: ícone, banner e screenshots em `assets/` do SVN.
+- **Diretório do WordPress.org** — **publicado**: 1.3.1 no ar desde 23/12/2026 (r3888237), em `https://wordpress.org/plugins/unclutter-admin`; zip público idêntico ao `-wporg` e instalação pelo diretório testada num WordPress 7.2 limpo. SVN: `https://plugins.svn.wordpress.org/unclutter-admin` (usuário `joaogcorrea`); cópia de trabalho em `~/svn/unclutter-admin`, fora do Dropbox. Ícone (cadeado abrindo, pedido do owner), banner e 5 screenshots prontos em `_docs/wporg/assets/` e na cópia SVN, com a seção Screenshots no readme (`trunk` e `tags/1.3.1`): ⚠️ **aguardam o owner** aprovar e rodar o `svn commit`.
 - ⚠️ **Edição do GitHub × diretório** — a 1.3.2 traz o header `Update URI`, que resolve; falta instalá-la nos sites que já usam o Unclutter Admin do GitHub. Até lá, não aceitar neles a atualização oferecida pelo WordPress e manter a automática desligada: ela traz a edição do diretório e remove o módulo Snippets.
 
 - **Menu Editor no Contei (produção)** — a 0.9.3 está no ar e passou no reteste; a sessão do projeto Contei sobe a versão nova (hoje a 1.3.2, já como Unclutter Admin) e retesta. Bugs novos voltam para cá até não sobrar nenhum.
@@ -46,6 +46,9 @@ Histórico no git: tags `v0.4.0`–`v0.8.0` importadas dos snapshots de `version
 
 ### Docs
 - `SCRIPTS-LOGIC.md` com 99,9 KB do orçamento de 100 KB (enxugado nas Sessões 28 e 29): a próxima mudança grande pede subir o orçamento ou mover detalhe para guias.
+
+### Admin Panel
+- Com o Custom Interface ligado, o `padding: 10px` do `#wpadminbar` soma à largura de 100% e a barra passa da tela: o avatar do usuário fica cortado na direita.
 
 ### Menu Editor
 - Custom links antigos cujo destino foi salvo como slug cru de página (`woocommerce`, `wc-admin&…`) viraram `http://woocommerce` no save e são links externos quebrados; refazer o link (o editor agora oferece a URL certa).

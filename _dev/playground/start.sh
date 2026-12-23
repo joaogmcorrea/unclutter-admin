@@ -14,6 +14,8 @@
 #   testar a migração (launch.json "wpat-playground-migration").
 # - --migration-wporg: o mesmo com a edição do diretório, que não desativa o antigo: mostra
 #   o aviso com o botão "Desativar" (launch.json "wpat-playground-migration-wporg").
+# - --screenshots: edição do diretório + WooCommerce, sem menus de teste — para as imagens
+#   da página do plugin (launch.json "wpat-playground-screenshots").
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -40,8 +42,9 @@ if [ "${1:-}" = "--migration" ] || [ "${1:-}" = "--migration-wporg" ]; then
     EXTRA_MOUNTS=(--mount="$CACHE/legacy/wp-admin-toolkit:/wordpress/wp-content/plugins/wp-admin-toolkit")
 fi
 
-if [ "${1:-}" = "--wporg" ] || [ "${1:-}" = "--migration-wporg" ]; then
+if [ "${1:-}" = "--wporg" ] || [ "${1:-}" = "--migration-wporg" ] || [ "${1:-}" = "--screenshots" ]; then
     [ "${1:-}" = "--wporg" ] && BLUEPRINT="$HERE/blueprint-wporg.json"
+    [ "${1:-}" = "--screenshots" ] && BLUEPRINT="$HERE/blueprint-woo.json"
     rm -rf "$CACHE/wporg" && mkdir -p "$CACHE/wporg"
     bash "$PROJECT/_docs/empacotar-wporg.sh" --dev "$CACHE/wporg.zip" >/dev/null
     unzip -q "$CACHE/wporg.zip" -d "$CACHE/wporg"

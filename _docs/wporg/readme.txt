@@ -82,6 +82,14 @@ Deleting the plugin removes its options, logs table and generated images. Deacti
 
 It is designed for single sites. The custom login URL, uninstall, access restriction and two-factor were not built for a network.
 
+== Screenshots ==
+
+1. Menu Editor: drag items between groups, rename, hide per role and change icons. The sidebar shows the result.
+2. Images: WebP and AVIF versions with their own quality settings; the original file is never changed.
+3. Logs: who did what and when, with filters and CSV export.
+4. Security: brute-force protection per IP and the other login settings.
+5. Two-factor step on the login screen, with recovery codes and "remember this device".
+
 == Changelog ==
 
 = {{VERSION}} =

@@ -94,7 +94,7 @@ Unclutter Admin/
 │   ├── docs-check.py         # fiscal dos docs
 │   ├── empacotar.sh          # gera o zip a partir da tag
 │   ├── empacotar-wporg.sh    # edição WordPress.org (sem Snippets)
-│   └── wporg/readme.txt      # readme do diretório
+│   └── wporg/                # readme.txt do diretório e assets/ (ícone, banner, screenshots)
 ├── _dev/playground/          # WordPress de teste local (ver README; fora do pacote)
 ├── .claude/skills/           # contexto, versionamento, fechar-sessao
 ├── .agent/                   # workflows antigos do Antigravity (não usados pelo Claude Code)

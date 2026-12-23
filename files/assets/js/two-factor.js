@@ -105,7 +105,7 @@
         }
         try {
             if (!window.wpatQR) {
-                throw new Error('wpatQR ausente');
+                throw new Error('wpatQR missing');
             }
             // SVG gerado localmente (só números) — nítido em qualquer zoom.
             target.innerHTML = window.wpatQR.toSvg(uri, { scale: 4, margin: 4 });

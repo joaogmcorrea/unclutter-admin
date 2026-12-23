@@ -32,7 +32,7 @@ if ($restrict_access_user_id) {
     $saved_user_label = $saved_user
         ? sprintf('%s (#%d)', $saved_user->user_login, $restrict_access_user_id)
         /* translators: %d: user ID */
-        : sprintf(__('Usuário #%d (não encontrado)', 'unclutter-admin'), $restrict_access_user_id);
+        : sprintf(__('User #%d (not found)', 'unclutter-admin'), $restrict_access_user_id);
 } else {
     $saved_user_label = '';
 }
@@ -44,8 +44,8 @@ if ($restrict_access_user_id) {
     <div class="wpat-section">
         <div class="wpat-row">
             <div class="wpat-col-left">
-                <h4><?php esc_html_e('Upload de SVG', 'unclutter-admin'); ?></h4>
-                <p><?php esc_html_e('Permite o upload de arquivos SVG na biblioteca de mídia com sanitização automática.', 'unclutter-admin'); ?></p>
+                <h4><?php esc_html_e('SVG Upload', 'unclutter-admin'); ?></h4>
+                <p><?php esc_html_e('Allows SVG files to be uploaded to the media library with automatic sanitization.', 'unclutter-admin'); ?></p>
             </div>
             <div class="wpat-col-right">
                 <label class="wpat-toggle">
@@ -54,12 +54,12 @@ if ($restrict_access_user_id) {
                            value="1" 
                            <?php checked(!empty($utilities_options['svg_upload_enabled'])); ?>>
                     <span class="wpat-toggle-slider"></span>
-                    <span class="wpat-toggle-label"><?php esc_html_e('Ativar Upload de SVG', 'unclutter-admin'); ?></span>
+                    <span class="wpat-toggle-label"><?php esc_html_e('Turn On SVG Upload', 'unclutter-admin'); ?></span>
                 </label>
                 
                 <div class="wpat-field-note" style="margin-top:15px;">
                     <span class="dashicons dashicons-info"></span>
-                    <span><?php esc_html_e('Os arquivos SVG são sanitizados automaticamente para remover código potencialmente malicioso.', 'unclutter-admin'); ?></span>
+                    <span><?php esc_html_e('SVG files are sanitized automatically to remove potentially malicious code.', 'unclutter-admin'); ?></span>
                 </div>
             </div>
         </div>
@@ -69,14 +69,14 @@ if ($restrict_access_user_id) {
     <div class="wpat-section">
         <div class="wpat-row">
             <div class="wpat-col-left">
-                <h4><?php esc_html_e('Conversão para WebP', 'unclutter-admin'); ?></h4>
+                <h4><?php esc_html_e('WebP Conversion', 'unclutter-admin'); ?></h4>
             </div>
             <div class="wpat-col-right">
                 <div class="wpat-field-note">
                     <span class="dashicons dashicons-format-image"></span>
                     <span>
-                        <?php esc_html_e('A otimização de imagens (WebP/AVIF, em lote, sem alterar os originais) agora fica na aba', 'unclutter-admin'); ?>
-                        <a href="<?php echo esc_url(admin_url('admin.php?page=unclutter-admin&tab=images')); ?>"><?php esc_html_e('Imagens', 'unclutter-admin'); ?></a>.
+                        <?php esc_html_e('Image optimization (WebP/AVIF, in bulk, without changing the originals) now lives in the tab', 'unclutter-admin'); ?>
+                        <a href="<?php echo esc_url(admin_url('admin.php?page=unclutter-admin&tab=images')); ?>"><?php esc_html_e('Images', 'unclutter-admin'); ?></a>.
                     </span>
                 </div>
             </div>
@@ -88,7 +88,7 @@ if ($restrict_access_user_id) {
         <div class="wpat-row">
             <div class="wpat-col-left">
                 <h4><?php esc_html_e('Admin Notices', 'unclutter-admin'); ?></h4>
-                <p><?php esc_html_e('Oculta as mensagens de aviso (nags) dos plugins e temas no painel administrativo para user roles específicos.', 'unclutter-admin'); ?></p>
+                <p><?php esc_html_e('Hides plugin and theme notices (nags) in the admin from specific user roles.', 'unclutter-admin'); ?></p>
             </div>
             <div class="wpat-col-right">
                 <label class="wpat-toggle">
@@ -100,7 +100,7 @@ if ($restrict_access_user_id) {
                            data-has-suboptions="true"
                            <?php checked(!empty($utilities_options['hide_admin_nags'])); ?>>
                     <span class="wpat-toggle-slider"></span>
-                    <span class="wpat-toggle-label"><?php esc_html_e('Ocultar Admin Notices', 'unclutter-admin'); ?></span>
+                    <span class="wpat-toggle-label"><?php esc_html_e('Hide Admin Notices', 'unclutter-admin'); ?></span>
                 </label>
                 
                 <!-- User Roles para Admin Nags -->
@@ -108,7 +108,7 @@ if ($restrict_access_user_id) {
                     <div class="wpat-items-box">
                         <div class="wpat-items-box-header">
                             <h4><?php esc_html_e('User Roles', 'unclutter-admin'); ?></h4>
-                            <p><?php esc_html_e('Selecione para quais roles os admin notices serão ocultados.', 'unclutter-admin'); ?></p>
+                            <p><?php esc_html_e('Select which roles admin notices will be hidden from.', 'unclutter-admin'); ?></p>
                         </div>
                         <div class="wpat-checkbox-grid">
                             <!-- Select All -->
@@ -119,7 +119,7 @@ if ($restrict_access_user_id) {
                             <label class="wpat-checkbox">
                                 <input type="checkbox" id="select_all_nags_roles" name="select_all_nags_roles" <?php checked($all_selected); ?>>
                                 <span class="wpat-checkbox-mark"></span>
-                                <span class="wpat-checkbox-label"><strong><?php esc_html_e('Todos', 'unclutter-admin'); ?></strong></span>
+                                <span class="wpat-checkbox-label"><strong><?php esc_html_e('All', 'unclutter-admin'); ?></strong></span>
                             </label>
                             
                             <?php foreach ($roles as $role_key => $role_name) : 
@@ -137,7 +137,7 @@ if ($restrict_access_user_id) {
                     <!-- Botão Salvar da seção -->
                     <div class="wpat-section-save" style="margin-top:20px;padding-top:15px;border-top:1px solid #eee;">
                         <button type="button" class="wpat-save-btn" data-section="nags">
-                            <?php esc_html_e('Salvar', 'unclutter-admin'); ?>
+                            <?php esc_html_e('Save', 'unclutter-admin'); ?>
                         </button>
                         <span class="wpat-section-status"></span>
                     </div>
@@ -145,7 +145,7 @@ if ($restrict_access_user_id) {
                 
                 <div class="wpat-field-note warning" style="margin-top:15px;">
                     <span class="dashicons dashicons-warning"></span>
-                    <span><?php esc_html_e('Isso irá ocultar todas as mensagens de aviso, incluindo avisos importantes de segurança e atualizações.', 'unclutter-admin'); ?></span>
+                    <span><?php esc_html_e('This hides all notices, including important security and update notices.', 'unclutter-admin'); ?></span>
                 </div>
             </div>
         </div>
@@ -155,8 +155,8 @@ if ($restrict_access_user_id) {
     <div class="wpat-section">
         <div class="wpat-row">
             <div class="wpat-col-left">
-                <h4><?php esc_html_e('Desabilitar Comentários', 'unclutter-admin'); ?></h4>
-                <p><?php esc_html_e('Desativa "Permitir que pessoas enviem comentários em novos posts", ativa "Encerrar automaticamente comentários em posts antigos" e define 1 dia em "Encerrar comentários após um determinado número de dias".', 'unclutter-admin'); ?></p>
+                <h4><?php esc_html_e('Disable Comments', 'unclutter-admin'); ?></h4>
+                <p><?php esc_html_e('Turns off "Allow people to submit comments on new posts", turns on "Automatically close comments on old posts" and sets it to 1 day.', 'unclutter-admin'); ?></p>
             </div>
             <div class="wpat-col-right">
                 <label class="wpat-toggle">
@@ -165,12 +165,12 @@ if ($restrict_access_user_id) {
                            value="1"
                            <?php checked(!empty($utilities_options['disable_comments_enabled'])); ?>>
                     <span class="wpat-toggle-slider"></span>
-                    <span class="wpat-toggle-label"><?php esc_html_e('Desabilitar Comentários do WordPress', 'unclutter-admin'); ?></span>
+                    <span class="wpat-toggle-label"><?php esc_html_e('Disable WordPress Comments', 'unclutter-admin'); ?></span>
                 </label>
 
                 <div class="wpat-field-note" style="margin-top:15px;">
                     <span class="dashicons dashicons-info"></span>
-                    <span><?php esc_html_e('As configurações originais em Configurações → Discussão não são alteradas no banco — basta desativar este toggle para voltar ao comportamento anterior.', 'unclutter-admin'); ?></span>
+                    <span><?php esc_html_e('The original settings under Settings → Discussion are not changed in the database. Just turn this off to go back to the previous behavior.', 'unclutter-admin'); ?></span>
                 </div>
             </div>
         </div>
@@ -180,8 +180,8 @@ if ($restrict_access_user_id) {
     <div class="wpat-section">
         <div class="wpat-row">
             <div class="wpat-col-left">
-                <h4><?php esc_html_e('Visibilidade em Motores de Busca', 'unclutter-admin'); ?></h4>
-                <p><?php esc_html_e('Atalho do toggle "Pedir que os mecanismos de busca não indexem este site" em Configurações → Leitura. Quando desligado, o site fica oculto para Google, Bing e similares.', 'unclutter-admin'); ?></p>
+                <h4><?php esc_html_e('Search Engine Visibility', 'unclutter-admin'); ?></h4>
+                <p><?php esc_html_e('Shortcut to "Discourage search engines from indexing this site" under Settings → Reading. When this is off, the site is hidden from Google, Bing and the like.', 'unclutter-admin'); ?></p>
             </div>
             <div class="wpat-col-right">
                 <label class="wpat-toggle">
@@ -190,13 +190,13 @@ if ($restrict_access_user_id) {
                            value="1"
                            <?php checked($search_engine_visible); ?>>
                     <span class="wpat-toggle-slider"></span>
-                    <span class="wpat-toggle-label"><?php esc_html_e('Site visível em motores de busca', 'unclutter-admin'); ?></span>
+                    <span class="wpat-toggle-label"><?php esc_html_e('Site visible to search engines', 'unclutter-admin'); ?></span>
                 </label>
 
                 <?php if (!$search_engine_visible) : ?>
                     <div class="wpat-field-note warning" style="margin-top:15px;">
                         <span class="dashicons dashicons-warning"></span>
-                        <span><?php esc_html_e('O site está OCULTO para motores de busca no momento. Lembre-se de reativar antes de colocar o site no ar.', 'unclutter-admin'); ?></span>
+                        <span><?php esc_html_e('The site is currently HIDDEN from search engines. Remember to turn this back on before going live.', 'unclutter-admin'); ?></span>
                     </div>
                 <?php endif; ?>
             </div>
@@ -207,8 +207,8 @@ if ($restrict_access_user_id) {
     <div class="wpat-section">
         <div class="wpat-row">
             <div class="wpat-col-left">
-                <h4><?php esc_html_e('URL de Login Customizada', 'unclutter-admin'); ?></h4>
-                <p><?php esc_html_e('Substitui o endereço padrão /wp-login.php por um slug à sua escolha. O acesso direto à URL antiga retorna 404 e a área administrativa passa a ser acessada apenas pela URL nova.', 'unclutter-admin'); ?></p>
+                <h4><?php esc_html_e('Custom Login URL', 'unclutter-admin'); ?></h4>
+                <p><?php esc_html_e('Replaces the default /wp-login.php address with a slug of your choice. Direct access to the old URL returns 404 and the admin area can only be reached through the new URL.', 'unclutter-admin'); ?></p>
             </div>
             <div class="wpat-col-right">
                 <label class="wpat-toggle">
@@ -220,12 +220,12 @@ if ($restrict_access_user_id) {
                            data-has-suboptions="true"
                            <?php checked(!empty($utilities_options['custom_login_url_enabled'])); ?>>
                     <span class="wpat-toggle-slider"></span>
-                    <span class="wpat-toggle-label"><?php esc_html_e('Ativar URL de Login Customizada', 'unclutter-admin'); ?></span>
+                    <span class="wpat-toggle-label"><?php esc_html_e('Turn On Custom Login URL', 'unclutter-admin'); ?></span>
                 </label>
 
                 <div class="wpat-custom-login-options wpat-suboptions" style="margin-top:20px;<?php echo empty($utilities_options['custom_login_url_enabled']) ? 'display:none;' : ''; ?>">
                     <div class="wpat-field">
-                        <label class="wpat-label" for="custom_login_slug"><?php esc_html_e('Slug da URL de login', 'unclutter-admin'); ?></label>
+                        <label class="wpat-label" for="custom_login_slug"><?php esc_html_e('Login URL slug', 'unclutter-admin'); ?></label>
                         <div style="display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;">
                             <span style="color:#666;font-size:13px;"><?php echo esc_html(trailingslashit(home_url('/'))); ?></span>
                             <input type="text"
@@ -238,22 +238,22 @@ if ($restrict_access_user_id) {
                                    style="flex:1;min-width:140px;padding:8px 12px;border:1px solid #ddd;border-radius:4px;">
                         </div>
                         <p style="color:#888;font-size:12px;margin-top:8px;">
-                            <?php esc_html_e('Permitido: letras minúsculas, números, hífen e underline. Termos reservados (login, admin, wp-admin, dashboard, etc.) serão substituídos por "painel".', 'unclutter-admin'); ?>
+                            <?php esc_html_e('Allowed: lowercase letters, numbers, hyphens and underscores. Reserved terms (login, admin, wp-admin, dashboard, etc.) are replaced with "painel".', 'unclutter-admin'); ?>
                         </p>
                     </div>
 
                     <div class="wpat-field-note warning" style="margin-top:15px;">
                         <span class="dashicons dashicons-warning"></span>
                         <span>
-                            <strong><?php esc_html_e('Atenção:', 'unclutter-admin'); ?></strong>
-                            <?php esc_html_e('salve o novo endereço antes de fechar a janela. Após ativar, /wp-login.php retornará 404 e a única forma de acessar o admin será pelo slug configurado.', 'unclutter-admin'); ?>
+                            <strong><?php esc_html_e('Warning:', 'unclutter-admin'); ?></strong>
+                            <?php esc_html_e('save the new address before closing this window. Once this is on, /wp-login.php returns 404 and the only way into the admin is through the slug you set.', 'unclutter-admin'); ?>
                         </span>
                     </div>
 
                     <!-- Botão Salvar da seção -->
                     <div class="wpat-section-save" style="margin-top:20px;padding-top:15px;border-top:1px solid #eee;">
                         <button type="button" class="wpat-save-btn" data-section="custom-login">
-                            <?php esc_html_e('Salvar', 'unclutter-admin'); ?>
+                            <?php esc_html_e('Save', 'unclutter-admin'); ?>
                         </button>
                         <span class="wpat-section-status"></span>
                     </div>
@@ -266,8 +266,8 @@ if ($restrict_access_user_id) {
     <div class="wpat-section">
         <div class="wpat-row">
             <div class="wpat-col-left">
-                <h4><?php esc_html_e('Restringir Acesso ao Plugin', 'unclutter-admin'); ?></h4>
-                <p><?php esc_html_e('Oculta o item "Unclutter Admin" do menu admin para tipos de usuário específicos, ou só permite visualizar para o usuário logado neste momento.', 'unclutter-admin'); ?></p>
+                <h4><?php esc_html_e('Restrict Plugin Access', 'unclutter-admin'); ?></h4>
+                <p><?php esc_html_e('Hides the "Unclutter Admin" item in the admin menu from specific user roles, or shows it only to the currently logged-in user.', 'unclutter-admin'); ?></p>
             </div>
             <div class="wpat-col-right">
                 <label class="wpat-toggle">
@@ -279,7 +279,7 @@ if ($restrict_access_user_id) {
                            data-has-suboptions="true"
                            <?php checked($restrict_access_enabled); ?>>
                     <span class="wpat-toggle-slider"></span>
-                    <span class="wpat-toggle-label"><?php esc_html_e('Ativar restrição de acesso', 'unclutter-admin'); ?></span>
+                    <span class="wpat-toggle-label"><?php esc_html_e('Turn on access restriction', 'unclutter-admin'); ?></span>
                 </label>
 
                 <div class="wpat-restrict-access-options wpat-suboptions" style="margin-top:20px;<?php echo !$restrict_access_enabled ? 'display:none;' : ''; ?>">
@@ -287,8 +287,8 @@ if ($restrict_access_user_id) {
                     <!-- Roles a ocultar -->
                     <div class="wpat-items-box">
                         <div class="wpat-items-box-header">
-                            <h4><?php esc_html_e('Ocultar para User Roles', 'unclutter-admin'); ?></h4>
-                            <p><?php esc_html_e('Usuários com essas roles não verão o item de menu do plugin.', 'unclutter-admin'); ?></p>
+                            <h4><?php esc_html_e('Hide from User Roles', 'unclutter-admin'); ?></h4>
+                            <p><?php esc_html_e('Users with these roles will not see the plugin\'s menu item.', 'unclutter-admin'); ?></p>
                         </div>
                         <div class="wpat-checkbox-grid">
                             <?php foreach ($roles as $role_key => $role_name) :
@@ -318,14 +318,14 @@ if ($restrict_access_user_id) {
                                    <?php checked($restrict_access_only_me); ?>>
                             <span class="wpat-checkbox-mark"></span>
                             <span class="wpat-checkbox-label">
-                                <strong><?php esc_html_e('Mostrar apenas para o usuário logado neste momento', 'unclutter-admin'); ?></strong>
+                                <strong><?php esc_html_e('Show only to the currently logged-in user', 'unclutter-admin'); ?></strong>
                             </span>
                         </label>
                         <p style="color:#888;font-size:12px;margin:8px 0 0 26px;">
                             <?php
                             printf(
-                                /* translators: %s: nome do usuário logado */
-                                esc_html__('Quando ativado, o plugin será visível apenas para %s. As checkboxes de roles acima são ignoradas.', 'unclutter-admin'),
+                                /* translators: %s: name of the logged-in user */
+                                esc_html__('When this is on, the plugin is visible only to %s. The role checkboxes above are ignored.', 'unclutter-admin'),
                                 '<strong>' . esc_html($current_user->user_login) . '</strong>'
                             );
                             ?>
@@ -334,8 +334,8 @@ if ($restrict_access_user_id) {
                             <p style="color:#666;font-size:12px;margin:6px 0 0 26px;">
                                 <?php
                                 printf(
-                                    /* translators: %s: identificador do usuário com acesso */
-                                    esc_html__('Acesso atualmente concedido apenas para: %s', 'unclutter-admin'),
+                                    /* translators: %s: identifier of the user with access */
+                                    esc_html__('Access currently granted only to: %s', 'unclutter-admin'),
                                     '<strong>' . esc_html($saved_user_label) . '</strong>'
                                 );
                                 ?>
@@ -346,15 +346,15 @@ if ($restrict_access_user_id) {
                     <div class="wpat-field-note warning" style="margin-top:15px;">
                         <span class="dashicons dashicons-warning"></span>
                         <span>
-                            <strong><?php esc_html_e('Atenção:', 'unclutter-admin'); ?></strong>
-                            <?php esc_html_e('se você ativar "apenas usuário atual" e perder o acesso, será necessário desabilitar a option diretamente no banco (wpat_utilities) ou via WP-CLI para recuperar.', 'unclutter-admin'); ?>
+                            <strong><?php esc_html_e('Warning:', 'unclutter-admin'); ?></strong>
+                            <?php esc_html_e('if you turn on "only the current user" and lose access, you will need to disable the option directly in the database (wpat_utilities) or through WP-CLI to get it back.', 'unclutter-admin'); ?>
                         </span>
                     </div>
 
                     <!-- Botão Salvar da seção -->
                     <div class="wpat-section-save" style="margin-top:20px;padding-top:15px;border-top:1px solid #eee;">
                         <button type="button" class="wpat-save-btn" data-section="restrict-access">
-                            <?php esc_html_e('Salvar', 'unclutter-admin'); ?>
+                            <?php esc_html_e('Save', 'unclutter-admin'); ?>
                         </button>
                         <span class="wpat-section-status"></span>
                     </div>

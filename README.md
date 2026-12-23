@@ -4,8 +4,6 @@ One WordPress plugin to finish a client site's admin: menu editor, code snippets
 
 Unclutter Admin gathers the admin customizations usually done with a handful of separate plugins or loose code in `functions.php`. Every module saves automatically, with no "Save" button.
 
-> The plugin's interface is in Brazilian Portuguese.
-
 ## Editions
 
 The same code ships in two editions:
@@ -90,6 +88,7 @@ Deactivating keeps everything. Deleting the plugin removes its options, logs tab
 ## Development
 
 - `files/` holds the plugin itself (`files/unclutter-admin.php` is the main file).
+- The interface is in English; `files/languages/` holds the bundled Brazilian Portuguese translation, updated with `bash _docs/traducao.sh`.
 - `_docs/` holds the project docs (in Portuguese), the changelog and the packaging scripts:
   - `bash _docs/empacotar.sh X.Y.Z` builds the GitHub edition from tag `vX.Y.Z`.
   - `bash _docs/empacotar-wporg.sh X.Y.Z` builds the WordPress.org edition.

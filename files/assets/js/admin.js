@@ -137,7 +137,7 @@
             
             this.saveSettings(function(success, message) {
                 if (success) {
-                    WPAdminToolkit.showToast(isChecked ? WPAdminToolkit.str('activated', 'Ativado!') : WPAdminToolkit.str('deactivated', 'Desativado!'));
+                    WPAdminToolkit.showToast(isChecked ? WPAdminToolkit.str('activated', 'Turned on!') : WPAdminToolkit.str('deactivated', 'Turned off!'));
                     return;
                 }
                 // Não salvou (ex.: o servidor recusou uma config que trancaria o
@@ -148,11 +148,11 @@
                 } else {
                     $section.slideDown(200);
                 }
-                WPAdminToolkit.showToast(message || WPAdminToolkit.str('error', 'Erro ao salvar'), true);
+                WPAdminToolkit.showToast(message || WPAdminToolkit.str('error', 'Error saving'), true);
             });
         },
 
-        // Texto localizado (wpatAdmin.strings, Core) com fallback em português.
+        // Texto localizado (wpatAdmin.strings, Core) com fallback em inglês.
         str: function(key, fallback) {
             return (window.wpatAdmin && wpatAdmin.strings && wpatAdmin.strings[key]) || fallback;
         },
@@ -183,13 +183,13 @@
                         if (module === 'admin_panel') {
                             location.reload(true);
                         } else {
-                            self.showToast(self.str('saved', 'Salvo!'));
+                            self.showToast(self.str('saved', 'Saved!'));
                         }
                     } else {
                         $.each(changed, function(i, c) {
                             c.el.checked = c.orig;
                         });
-                        self.showToast(message || self.str('error', 'Erro ao salvar'), true);
+                        self.showToast(message || self.str('error', 'Error saving'), true);
                     }
                 });
             }, 500);
@@ -216,22 +216,22 @@
                 sectionSelector = '.wpat-restrict-access-options';
             }
 
-            $btn.removeClass('has-changes').addClass('saving').text(self.str('saving', 'Salvando...'));
+            $btn.removeClass('has-changes').addClass('saving').text(self.str('saving', 'Saving...'));
 
             this.saveSettings(function(success, message) {
                 if (success) {
                     self.initialValues[sectionKey] = self.getSectionValues(sectionSelector);
 
-                    $btn.removeClass('saving').text(self.str('save', 'Salvar'));
-                    $status.text('✓ ' + self.str('saved', 'Salvo!')).removeClass('is-error').addClass('show');
+                    $btn.removeClass('saving').text(self.str('save', 'Save'));
+                    $status.text('✓ ' + self.str('saved', 'Saved!')).removeClass('is-error').addClass('show');
 
                     setTimeout(function() {
                         $status.removeClass('show');
                     }, 2500);
                 } else {
-                    $btn.removeClass('saving').addClass('has-changes').text(self.str('save', 'Salvar'));
+                    $btn.removeClass('saving').addClass('has-changes').text(self.str('save', 'Save'));
                     // Mensagem do servidor (ex.: config recusada) fica mais tempo: é para ler.
-                    $status.text(message || self.str('error', 'Erro ao salvar')).addClass('show is-error');
+                    $status.text(message || self.str('error', 'Error saving')).addClass('show is-error');
 
                     setTimeout(function() {
                         $status.removeClass('show');
@@ -711,7 +711,7 @@
             // Remover item/grupo
             $(document).on('click', '.btn-remove-item', function(e) {
                 e.stopPropagation();
-                if (confirm('Remover este item?')) {
+                if (confirm(WPAdminToolkit.str('confirmRemoveItem', 'Remove this item?'))) {
                     $(this).closest('.menu-item').remove();
                     self.markChanged();
                 }
@@ -719,7 +719,7 @@
             
             $(document).on('click', '.btn-remove-group', function(e) {
                 e.stopPropagation();
-                if (confirm('Remover este grupo? Os itens serão movidos para "Não Agrupados".')) {
+                if (confirm(WPAdminToolkit.str('confirmRemoveGroup', 'Remove this group? Its items will be moved to "Ungrouped Items".'))) {
                     var $group = $(this).closest('.menu-group');
                     // Mover itens para não agrupados
                     $group.find('.menu-item').appendTo('#ungrouped-items-list');
@@ -807,7 +807,7 @@
             
             // Restaurar
             $(document).on('click', '.menu-editor-reset', function() {
-                if (confirm('Restaurar menu ao padrão? Todas as customizações serão perdidas.')) {
+                if (confirm(WPAdminToolkit.str('confirmReset', 'Restore the default menu? All customizations will be lost.'))) {
                     self.resetMenu();
                 }
             });
@@ -837,7 +837,7 @@
                 var $group = $btn.closest('.menu-group');
                 var newState = !$btn.hasClass('is-active');
                 $btn.toggleClass('is-active', newState);
-                $btn.attr('title', newState ? 'Cancelar ordenação A-Z' : 'Ordenar itens A-Z');
+                $btn.attr('title', newState ? WPAdminToolkit.str('cancelSort', 'Cancel A-Z sorting') : WPAdminToolkit.str('sort', 'Sort items A-Z'));
                 $group.attr('data-sort-alpha', newState ? '1' : '0');
                 self.sortGroupItems($group, newState);
                 self.markChanged();
@@ -854,7 +854,7 @@
         scheduleAutoSave: function() {
             var self = this;
             if (this.autoSaveTimer) clearTimeout(this.autoSaveTimer);
-            this.setStatus('pending', 'Aguardando…');
+            this.setStatus('pending', WPAdminToolkit.str('menuPending', 'Waiting…'));
             this.autoSaveTimer = setTimeout(function () {
                 self.autoSaveTimer = null;
                 self.saveMenu();
@@ -946,14 +946,14 @@
                     } else {
                         $('#menu-editor-container').html(
                             '<p style="color:#888;padding:20px;">' + 
-                            (response.data?.message || 'Erro ao carregar menu.') + 
+                            (response.data?.message || WPAdminToolkit.str('menuLoadError', 'Could not load the menu.')) + 
                             '</p>'
                         );
                     }
                 },
                 error: function() {
                     $('#menu-editor-container').html(
-                        '<p style="color:#888;padding:20px;">Erro ao carregar menu.</p>'
+                        '<p style="color:#888;padding:20px;">' + WPAdminToolkit.str('menuLoadError', 'Could not load the menu.') + '</p>'
                     );
                 }
             });
@@ -1170,13 +1170,13 @@
             html += '<span class="group-label">' + group.label + '</span>';
             html += '<span class="group-toggle"><span class="dashicons dashicons-arrow-down-alt2"></span></span>';
             html += '<span class="group-actions">';
-            html += '<button type="button" class="btn-sort-alpha' + (sortActive ? ' is-active' : '') + '" title="' + (sortActive ? 'Cancelar ordenação A-Z' : 'Ordenar itens A-Z') + '"><span class="dashicons dashicons-sort"></span><span class="btn-sort-alpha-label">A-Z</span></button>';
-            html += '<button type="button" class="btn-hide-group" title="Ocultar grupo"><span class="dashicons ' + (groupIsHidden ? 'dashicons-hidden' : 'dashicons-visibility') + '"></span></button>';
-            html += '<button type="button" class="btn-edit-group" title="Editar"><span class="dashicons dashicons-edit"></span></button>';
-            html += '<button type="button" class="btn-remove-group" title="Remover"><span class="dashicons dashicons-trash"></span></button>';
+            html += '<button type="button" class="btn-sort-alpha' + (sortActive ? ' is-active' : '') + '" title="' + (sortActive ? WPAdminToolkit.str('cancelSort', 'Cancel A-Z sorting') : WPAdminToolkit.str('sort', 'Sort items A-Z')) + '"><span class="dashicons dashicons-sort"></span><span class="btn-sort-alpha-label">A-Z</span></button>';
+            html += '<button type="button" class="btn-hide-group" title="' + WPAdminToolkit.str('hideGroup', 'Hide group') + '"><span class="dashicons ' + (groupIsHidden ? 'dashicons-hidden' : 'dashicons-visibility') + '"></span></button>';
+            html += '<button type="button" class="btn-edit-group" title="' + WPAdminToolkit.str('edit', 'Edit') + '"><span class="dashicons dashicons-edit"></span></button>';
+            html += '<button type="button" class="btn-remove-group" title="' + WPAdminToolkit.str('remove', 'Remove') + '"><span class="dashicons dashicons-trash"></span></button>';
             html += '</span>';
             html += '</div>';
-            html += '<ul class="menu-group-items menu-items-sortable"></ul>';
+            html += '<ul class="menu-group-items menu-items-sortable" data-empty="' + WPAdminToolkit.str('emptyGroup', 'Drag items here') + '"></ul>';
             html += '</div>';
             
             return $(html);
@@ -1190,7 +1190,7 @@
             var isSeparator = item.type === 'separator';
             
             var sepAfter = !!item.separator_after;
-            var html = '<li class="menu-item' + (isHidden ? ' is-hidden' : '') + (isSeparator ? ' is-separator' : '') + (sepAfter ? ' has-separator-after' : '') + '" data-slug="' + slug + '"' + (sepAfter ? ' title="Seguido de um separador no menu lateral (ele acompanha o item)"' : '') + '>';
+            var html = '<li class="menu-item' + (isHidden ? ' is-hidden' : '') + (isSeparator ? ' is-separator' : '') + (sepAfter ? ' has-separator-after' : '') + '" data-slug="' + slug + '"' + (sepAfter ? ' title="' + WPAdminToolkit.str('separatorAfter', 'Followed by a separator in the admin menu (it moves with the item)') + '"' : '') + '>';
             html += '<div class="menu-item-bar">';
             html += '<span class="menu-item-handle"><span class="dashicons dashicons-move"></span></span>';
 
@@ -1217,21 +1217,21 @@
                 // Badge atual do item (pedidos, comentários, atualizações). Fica fora do
                 // título: renomear não mexe nele, e o PHP o mantém no sidebar.
                 if (item.badge && item.badge !== '0') {
-                    html += '<span class="menu-item-badge" title="Contador atual do item no menu lateral">' + item.badge + '</span>';
+                    html += '<span class="menu-item-badge" title="' + WPAdminToolkit.str('badge', 'Current counter of the item in the admin menu') + '">' + item.badge + '</span>';
                 }
 
                 if (item.submenu && item.submenu.length > 0) {
                     var n = item.submenu.length;
-                    html += '<span class="menu-item-count" title="Itens no submenu">' + n + (n === 1 ? ' subitem' : ' subitens') + '</span>';
+                    html += '<span class="menu-item-count" title="' + WPAdminToolkit.str('subitems', 'Submenu items') + '">' + n + ' ' + (n === 1 ? WPAdminToolkit.str('subitemOne', 'subitem') : WPAdminToolkit.str('subitemMany', 'subitems')) + '</span>';
                 }
             }
 
             html += '<span class="menu-item-actions">';
             if (!isSeparator) {
-                html += '<button type="button" class="btn-edit-item" title="Editar"><span class="dashicons dashicons-edit"></span></button>';
-                html += '<button type="button" class="btn-hide-item" title="Ocultar"><span class="dashicons ' + (isHidden ? 'dashicons-hidden' : 'dashicons-visibility') + '"></span></button>';
+                html += '<button type="button" class="btn-edit-item" title="' + WPAdminToolkit.str('edit', 'Edit') + '"><span class="dashicons dashicons-edit"></span></button>';
+                html += '<button type="button" class="btn-hide-item" title="' + WPAdminToolkit.str('hide', 'Hide') + '"><span class="dashicons ' + (isHidden ? 'dashicons-hidden' : 'dashicons-visibility') + '"></span></button>';
             }
-            html += '<button type="button" class="btn-remove-item" title="Remover"><span class="dashicons dashicons-trash"></span></button>';
+            html += '<button type="button" class="btn-remove-item" title="' + WPAdminToolkit.str('remove', 'Remove') + '"><span class="dashicons dashicons-trash"></span></button>';
             html += '</span>';
             html += '</div>';
             html += '</li>';
@@ -1342,7 +1342,7 @@
             var icon = $('#new-group-icon').val();
             
             if (!name) {
-                alert('Digite um nome para o grupo.');
+                alert(WPAdminToolkit.str('needGroupName', 'Enter a name for the group.'));
                 return;
             }
             
@@ -1380,19 +1380,19 @@
             var url = '';
             
             if (!title) {
-                alert('Digite um título.');
+                alert(WPAdminToolkit.str('needTitle', 'Enter a title.'));
                 return;
             }
             
             if (!target) {
-                alert('Selecione um destino.');
+                alert(WPAdminToolkit.str('needTarget', 'Select a destination.'));
                 return;
             }
             
             if (target === 'custom') {
                 url = $('#new-item-url').val().trim();
                 if (!url) {
-                    alert('Digite uma URL personalizada.');
+                    alert(WPAdminToolkit.str('needUrl', 'Enter a custom URL.'));
                     return;
                 }
             } else {
@@ -1439,20 +1439,20 @@
             
             // Páginas core do admin
             var corePages = [
-                { slug: 'index.php', title: 'Painel' },
-                { slug: 'edit.php', title: 'Posts' },
-                { slug: 'edit.php?post_type=page', title: 'Páginas' },
-                { slug: 'upload.php', title: 'Mídia' },
-                { slug: 'edit-comments.php', title: 'Comentários' },
-                { slug: 'themes.php', title: 'Aparência' },
-                { slug: 'plugins.php', title: 'Plugins' },
-                { slug: 'users.php', title: 'Usuários' },
-                { slug: 'tools.php', title: 'Ferramentas' },
-                { slug: 'options-general.php', title: 'Configurações' }
+                { slug: 'index.php', title: WPAdminToolkit.str('dashboard', 'Dashboard') },
+                { slug: 'edit.php', title: WPAdminToolkit.str('posts', 'Posts') },
+                { slug: 'edit.php?post_type=page', title: WPAdminToolkit.str('pages', 'Pages') },
+                { slug: 'upload.php', title: WPAdminToolkit.str('media', 'Media') },
+                { slug: 'edit-comments.php', title: WPAdminToolkit.str('comments', 'Comments') },
+                { slug: 'themes.php', title: WPAdminToolkit.str('appearance', 'Appearance') },
+                { slug: 'plugins.php', title: WPAdminToolkit.str('plugins', 'Plugins') },
+                { slug: 'users.php', title: WPAdminToolkit.str('users', 'Users') },
+                { slug: 'tools.php', title: WPAdminToolkit.str('tools', 'Tools') },
+                { slug: 'options-general.php', title: WPAdminToolkit.str('settings', 'Settings') }
             ];
             
             // Adicionar páginas core
-            $optgroup.append('<option disabled>── Páginas Core ──</option>');
+            $optgroup.append('<option disabled>── ' + WPAdminToolkit.str('corePages', 'Core Pages') + ' ──</option>');
             $.each(corePages, function(i, page) {
                 $optgroup.append('<option value="' + page.slug + '">' + page.title + '</option>');
             });
@@ -1474,7 +1474,7 @@
             }
 
             // Adicionar itens do menu capturado
-            $optgroup.append('<option disabled>── Do Menu Atual ──</option>');
+            $optgroup.append('<option disabled>── ' + WPAdminToolkit.str('currentMenu', 'From the Current Menu') + ' ──</option>');
             $.each(this.menuData, function(i, item) {
                 if (item.type === 'separator') return;
                 
@@ -1690,7 +1690,7 @@
             // Garante que o modal sabe que é um ITEM (limpa o input de grupo).
             $('#hide-roles-item-slug').val(slug);
             $('#hide-roles-group-id').val('');
-            $('#hide-roles-description').text('Selecione os tipos de usuário que NÃO verão este item:');
+            $('#hide-roles-description').text(WPAdminToolkit.str('hideItemFrom', 'Select the user roles that will NOT see this item:'));
 
             this.fillHideRolesModal(roles);
             this.openModal('modal-hide-roles');
@@ -1726,7 +1726,7 @@
             // Garante que o modal sabe que é um GRUPO (limpa o input de item).
             $('#hide-roles-item-slug').val('');
             $('#hide-roles-group-id').val(groupId);
-            $('#hide-roles-description').text('Selecione os tipos de usuário que NÃO verão este GRUPO inteiro:');
+            $('#hide-roles-description').text(WPAdminToolkit.str('hideGroupFrom', 'Select the user roles that will NOT see this whole GROUP:'));
 
             this.fillHideRolesModal(roles);
             this.openModal('modal-hide-roles');
@@ -1922,7 +1922,7 @@
                 return this.saveRequest;
             }
             var data = this.collectData();
-            self.setStatus('saving', 'Salvando…');
+            self.setStatus('saving', WPAdminToolkit.str('menuSaving', 'Saving…'));
 
             this.saveRequest = $.ajax({
                 url: wpatAdmin.ajaxUrl,
@@ -1937,17 +1937,17 @@
                         self.hasChanges = false;
                         $('.menu-item.has-unsaved-changes').removeClass('has-unsaved-changes');
                         if (!self.autoSaveTimer && !self.saveAgain) {
-                            self.setStatus('saved', 'Salvo');
+                            self.setStatus('saved', WPAdminToolkit.str('menuSaved', 'Saved'));
                         }
                         $('#menu-editor-refresh-sidebar').show();
                     } else {
-                        var msg = (response.data && response.data.message) ? response.data.message : 'Erro ao salvar';
+                        var msg = (response.data && response.data.message) ? response.data.message : WPAdminToolkit.str('error', 'Error saving');
                         self.setStatus('error', msg);
                     }
                     self.afterSave();
                 },
                 error: function() {
-                    self.setStatus('error', 'Erro de conexão');
+                    self.setStatus('error', WPAdminToolkit.str('connectionError', 'Connection error'));
                     self.afterSave();
                 }
             });
@@ -2005,12 +2005,12 @@
                     if (response.success) {
                         location.reload(true);
                     } else {
-                        alert('Erro ao restaurar.');
+                        alert(WPAdminToolkit.str('resetError', 'Could not restore.'));
                         $btn.prop('disabled', false);
                     }
                 },
                 error: function() {
-                    alert('Erro ao restaurar.');
+                    alert(WPAdminToolkit.str('resetError', 'Could not restore.'));
                     $btn.prop('disabled', false);
                 }
             });
@@ -2035,18 +2035,18 @@
                     if (response.success) {
                         WPAdminToolkit.showToast(
                             (response.data && response.data.message) ||
-                            (response.data && response.data.preserved ? 'Smart Renaming reativado com seus grupos.' : 'Smart Renaming aplicado!')
+                            (response.data && response.data.preserved ? WPAdminToolkit.str('smartRestored', 'Smart Renaming turned back on with your groups.') : WPAdminToolkit.str('smartApplied', 'Smart Renaming applied!'))
                         );
                         setTimeout(function() {
                             location.reload(true);
                         }, 800);
                     } else {
-                        alert(response.data?.message || 'Erro ao aplicar.');
+                        alert(response.data?.message || WPAdminToolkit.str('smartError', 'Could not apply it.'));
                         $toggle.prop('checked', false).prop('disabled', false);
                     }
                 },
                 error: function() {
-                    alert('Erro ao aplicar.');
+                    alert(WPAdminToolkit.str('smartError', 'Could not apply it.'));
                     $toggle.prop('checked', false).prop('disabled', false);
                 }
             });
@@ -2069,7 +2069,7 @@
                 },
                 success: function(response) {
                     if (response.success) {
-                        WPAdminToolkit.showToast('Smart Renaming desligado');
+                        WPAdminToolkit.showToast(WPAdminToolkit.str('smartOff', 'Smart Renaming turned off'));
                         setTimeout(function() {
                             location.reload(true);
                         }, 600);

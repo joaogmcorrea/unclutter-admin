@@ -348,22 +348,22 @@ class WPAT_Image_Optimizer {
         return [
             'batchSize' => self::BATCH_SIZE,
             'strings'   => [
-                'confirmRemove' => __('Apagar TODAS as versões otimizadas (.webp/.avif)? Os originais não são tocados e a entrega volta ao <img> normal.', 'unclutter-admin'),
-                'confirmForce'  => __('Re-otimizar todas as imagens com as configurações atuais? Isso refaz os arquivos já gerados e pode levar bastante tempo.', 'unclutter-admin'),
-                'confirmClear'  => __('Limpar o log? Os totais não são afetados.', 'unclutter-admin'),
-                'optimizing'    => __('Otimizando…', 'unclutter-admin'),
-                'removing'      => __('Removendo versões otimizadas…', 'unclutter-admin'),
-                'paused'        => __('Pausado', 'unclutter-admin'),
-                'pause'         => __('Pausar', 'unclutter-admin'),
-                'resume'        => __('Continuar', 'unclutter-admin'),
-                'cancelled'     => __('Cancelado. O que já foi feito está salvo — "Otimizar pendentes" continua de onde parou.', 'unclutter-admin'),
-                'finished'      => __('Concluído.', 'unclutter-admin'),
-                'nothingToDo'   => __('Nada pendente.', 'unclutter-admin'),
-                'error'         => __('Erro na requisição. Tente continuar.', 'unclutter-admin'),
-                'stuck'         => __('O lote não avançou (mesmas imagens 3 vezes seguidas). Veja o log.', 'unclutter-admin'),
-                'forceResume'   => __('Há uma rodada de "Re-otimizar tudo" incompleta — "Otimizar pendentes" continua de onde parou.', 'unclutter-admin'),
-                'of'            => __('de', 'unclutter-admin'),
-                'logEmpty'      => __('Nenhum registro ainda.', 'unclutter-admin'),
+                'confirmRemove' => __('Delete ALL optimized versions (.webp/.avif)? The originals are not touched and delivery goes back to the regular <img>.', 'unclutter-admin'),
+                'confirmForce'  => __('Re-optimize all images with the current settings? This rebuilds the files already generated and may take quite a while.', 'unclutter-admin'),
+                'confirmClear'  => __('Clear the log? The totals are not affected.', 'unclutter-admin'),
+                'optimizing'    => __('Optimizing…', 'unclutter-admin'),
+                'removing'      => __('Removing optimized versions…', 'unclutter-admin'),
+                'paused'        => __('Paused', 'unclutter-admin'),
+                'pause'         => __('Pause', 'unclutter-admin'),
+                'resume'        => __('Continue', 'unclutter-admin'),
+                'cancelled'     => __('Canceled. What was done is saved: "Optimize pending" picks up where it stopped.', 'unclutter-admin'),
+                'finished'      => __('Done.', 'unclutter-admin'),
+                'nothingToDo'   => __('Nothing pending.', 'unclutter-admin'),
+                'error'         => __('Request failed. Try to continue.', 'unclutter-admin'),
+                'stuck'         => __('The batch did not move forward (same images 3 times in a row). See the log.', 'unclutter-admin'),
+                'forceResume'   => __('There is an unfinished "Re-optimize all" run. "Optimize pending" picks up where it stopped.', 'unclutter-admin'),
+                'of'            => __('of', 'unclutter-admin'),
+                'logEmpty'      => __('No entries yet.', 'unclutter-admin'),
             ],
             'statusLabels' => self::get_log_status_labels(),
         ];
@@ -371,13 +371,13 @@ class WPAT_Image_Optimizer {
 
     public static function get_log_status_labels() {
         return [
-            'ok'       => __('Otimizado', 'unclutter-admin'),
-            'nogain'   => __('Sem ganho', 'unclutter-admin'),
-            'skipped'  => __('Ignorado', 'unclutter-admin'),
-            'excluded' => __('Excluído', 'unclutter-admin'),
-            'exif'     => __('EXIF removido', 'unclutter-admin'),
-            'removed'  => __('Removido', 'unclutter-admin'),
-            'error'    => __('Erro', 'unclutter-admin'),
+            'ok'       => __('Optimized', 'unclutter-admin'),
+            'nogain'   => __('No gain', 'unclutter-admin'),
+            'skipped'  => __('Skipped', 'unclutter-admin'),
+            'excluded' => __('Excluded', 'unclutter-admin'),
+            'exif'     => __('EXIF removed', 'unclutter-admin'),
+            'removed'  => __('Removed', 'unclutter-admin'),
+            'error'    => __('Error', 'unclutter-admin'),
         ];
     }
 
@@ -433,8 +433,8 @@ class WPAT_Image_Optimizer {
                 $metadata = $result['metadata'];
             }
         } catch (Throwable $e) {
-            /* translators: %s: mensagem de erro da exceção capturada */
-            $this->log_entry($attachment_id, $metadata['file'], '', 0, 0, 'error', sprintf(__('Falha inesperada: %s', 'unclutter-admin'), $e->getMessage()));
+            /* translators: %s: error message of the caught exception */
+            $this->log_entry($attachment_id, $metadata['file'], '', 0, 0, 'error', sprintf(__('Unexpected failure: %s', 'unclutter-admin'), $e->getMessage()));
             $this->mark_failed($attachment_id);
         }
 
@@ -535,7 +535,7 @@ class WPAT_Image_Optimizer {
                     $pending['errors']  = $meta['errors']; // formato que já falhou continua 'partial'
                     $pending['attempt'] = $meta['attempt']; // não zera a guarda de crash (MAX_ATTEMPTS)
                     $this->write_meta($attachment_id, $pending);
-                    $this->log_entry($attachment_id, $main_rel, '', 0, 0, 'removed', __('Miniaturas novas no anexo — a imagem fica pendente para o lote gerar só o que falta.', 'unclutter-admin'));
+                    $this->log_entry($attachment_id, $main_rel, '', 0, 0, 'removed', __('New thumbnails on the attachment. The image stays pending so the batch generates only what is missing.', 'unclutter-admin'));
                     $this->flush_log();
                 }
                 return $data;
@@ -549,7 +549,7 @@ class WPAT_Image_Optimizer {
             $pending['file']  = $main_rel;
             $pending['names'] = [];
             $this->write_meta($attachment_id, $pending);
-            $this->log_entry($attachment_id, $main_rel, '', 0, 0, 'removed', __('Arquivos do anexo mudaram (imagem editada?) — versões antigas apagadas; a imagem fica pendente para o lote.', 'unclutter-admin'));
+            $this->log_entry($attachment_id, $main_rel, '', 0, 0, 'removed', __('Attachment files changed (edited image?). Old versions deleted; the image stays pending for the batch.', 'unclutter-admin'));
             $this->flush_log();
         } catch (Throwable $e) {
             // Nunca atrapalhar o save do metadata.
@@ -633,7 +633,7 @@ class WPAT_Image_Optimizer {
 
         $main_rel = (is_array($metadata) && !empty($metadata['file'])) ? self::normalize_rel($metadata['file']) : '';
         if ($main_rel === '' || !$uploads) {
-            $this->log_entry($attachment_id, $main_rel, '', 0, 0, 'skipped', __('Metadados do anexo ausentes ou caminho fora da pasta de uploads.', 'unclutter-admin'));
+            $this->log_entry($attachment_id, $main_rel, '', 0, 0, 'skipped', __('Attachment metadata missing or path outside the uploads folder.', 'unclutter-admin'));
             $this->write_terminal($attachment_id, $old_meta, 'skipped', 'missing', $formats);
             $result['status'] = 'skipped';
             return $result;
@@ -662,7 +662,7 @@ class WPAT_Image_Optimizer {
         }
 
         if (!file_exists($main_abs)) {
-            $this->log_entry($attachment_id, $main_rel, '', 0, 0, 'skipped', __('Arquivo principal não encontrado no disco.', 'unclutter-admin'));
+            $this->log_entry($attachment_id, $main_rel, '', 0, 0, 'skipped', __('Main file not found on disk.', 'unclutter-admin'));
             $this->write_terminal($attachment_id, $old_meta, 'skipped', 'missing', $formats);
             $result['status'] = 'skipped';
             return $result;
@@ -675,7 +675,7 @@ class WPAT_Image_Optimizer {
                 $this->remove_sidecars($old_meta);
             }
             $this->write_meta($attachment_id, $this->build_meta('skipped', $formats, [], 'animated'));
-            $this->log_entry($attachment_id, $main_rel, '', filesize($main_abs), 0, 'skipped', __('GIF animado — ignorado (configuração "Ignorar").', 'unclutter-admin'));
+            $this->log_entry($attachment_id, $main_rel, '', filesize($main_abs), 0, 'skipped', __('Animated GIF skipped ("Skip" setting).', 'unclutter-admin'));
             $result['status'] = 'skipped';
             return $result;
         }
@@ -693,7 +693,7 @@ class WPAT_Image_Optimizer {
             $meta = $this->build_meta('partial', $formats, $files, 'crashed');
             $meta['errors'] = (int) $old_meta['errors'] + 1;
             $this->write_meta($attachment_id, $meta);
-            $this->log_entry($attachment_id, $main_rel, '', 0, 0, 'error', __('A otimização foi interrompida 2 vezes (memória ou tempo esgotado?). Anexo marcado como parcial.', 'unclutter-admin'));
+            $this->log_entry($attachment_id, $main_rel, '', 0, 0, 'error', __('Optimization was interrupted twice (out of memory or time?). Attachment marked as partial.', 'unclutter-admin'));
             $result['status'] = 'partial';
             return $result;
         }
@@ -747,7 +747,7 @@ class WPAT_Image_Optimizer {
                 }
                 $new_plan[$rel] = ['src' => 0];
                 if (!$resume) {
-                    $this->log_entry($attachment_id, $rel, '', 0, 0, 'skipped', __('Arquivo não encontrado no disco.', 'unclutter-admin'));
+                    $this->log_entry($attachment_id, $rel, '', 0, 0, 'skipped', __('File not found on disk.', 'unclutter-admin'));
                 }
                 continue;
             }
@@ -772,8 +772,8 @@ class WPAT_Image_Optimizer {
                     }
                 }
                 if (!$resume && $file_formats) {
-                    /* translators: %d: tamanho mínimo configurado, em KB */
-                    $this->log_entry($attachment_id, $rel, '', $src_bytes, 0, 'skipped', sprintf(__('Menor que %d KB.', 'unclutter-admin'), (int) $this->options['exclude_min_kb']));
+                    /* translators: %d: configured minimum size, in KB */
+                    $this->log_entry($attachment_id, $rel, '', $src_bytes, 0, 'skipped', sprintf(__('Smaller than %d KB.', 'unclutter-admin'), (int) $this->options['exclude_min_kb']));
                 }
                 $new_plan[$rel] = $entry;
                 continue;
@@ -788,7 +788,7 @@ class WPAT_Image_Optimizer {
                     // Nunca sobrescrever um arquivo que não é nosso (ex.: alguém subiu
                     // "foto.jpg.webp" como anexo na mesma pasta).
                     $entry[$format] = 0;
-                    $this->log_entry($attachment_id, $rel, $format, $src_bytes, 0, 'skipped', __('Já existe um anexo com o nome do arquivo de destino — não sobrescrito.', 'unclutter-admin'));
+                    $this->log_entry($attachment_id, $rel, $format, $src_bytes, 0, 'skipped', __('There is already an attachment with the target file name. Not overwritten.', 'unclutter-admin'));
                     continue;
                 }
                 $entry[$format] = -1;
@@ -851,7 +851,7 @@ class WPAT_Image_Optimizer {
                     } elseif ($r['bytes'] >= $src_bytes) {
                         wp_delete_file($target);
                         $entry[$format] = 0;
-                        $this->log_entry($attachment_id, $rel, $format, $src_bytes, $r['bytes'], 'nogain', __('Sem ganho — versão descartada.', 'unclutter-admin'));
+                        $this->log_entry($attachment_id, $rel, $format, $src_bytes, $r['bytes'], 'nogain', __('No gain. Version discarded.', 'unclutter-admin'));
                     } else {
                         $entry[$format] = (int) $r['bytes'];
                         $this->log_entry($attachment_id, $rel, $format, $src_bytes, $r['bytes'], 'ok', '');
@@ -882,7 +882,7 @@ class WPAT_Image_Optimizer {
         $this->write_meta($attachment_id, $meta);
 
         if ($out_of_time) {
-            $this->log_entry($attachment_id, $main_rel, '', 0, 0, 'skipped', __('Tempo esgotado — o restante fica pendente para a otimização em lote.', 'unclutter-admin'));
+            $this->log_entry($attachment_id, $main_rel, '', 0, 0, 'skipped', __('Time ran out. The rest stays pending for bulk optimization.', 'unclutter-admin'));
         }
 
         $result['status'] = $status;
@@ -1013,8 +1013,8 @@ class WPAT_Image_Optimizer {
                 return ['ok' => false, 'bytes' => 0, 'error' => $loaded->get_error_message()];
             }
             if (!call_user_func([get_class($loaded), 'supports_mime_type'], $mime)) {
-                /* translators: %s: formato de saída (WEBP ou AVIF) */
-                return ['ok' => false, 'bytes' => 0, 'error' => sprintf(__('Nenhum editor de imagem do servidor grava %s.', 'unclutter-admin'), strtoupper($format))];
+                /* translators: %s: output format (WEBP or AVIF) */
+                return ['ok' => false, 'bytes' => 0, 'error' => sprintf(__('No image editor on this server can write %s.', 'unclutter-admin'), strtoupper($format))];
             }
             // Sub-tamanhos e "-rotated" já saem com orientação 1; o original_image pode
             // ter EXIF Orientation ≠ 1 — sem girar os pixels, o sidecar (sem EXIF)
@@ -1046,7 +1046,7 @@ class WPAT_Image_Optimizer {
             if ($path !== '' && file_exists($path) && self::is_sidecar_path($path, $src)) {
                 wp_delete_file($path);
             }
-            return ['ok' => false, 'bytes' => 0, 'error' => __('O editor gravou em um caminho inesperado — descartado.', 'unclutter-admin')];
+            return ['ok' => false, 'bytes' => 0, 'error' => __('The editor wrote to an unexpected path. Discarded.', 'unclutter-admin')];
         }
 
         clearstatcache(true, $target);
@@ -1055,8 +1055,8 @@ class WPAT_Image_Optimizer {
             // Codificador que "deu certo" mas gravou 0 byte (visto com o AVIF do GD:
             // "Encoding of color planes failed"). Sem esta checagem o arquivo vazio
             // passava no teste "menor que o original" e ficava no disco/estatística.
-            /* translators: %s: formato de saída (WEBP ou AVIF) */
-            return ['ok' => false, 'bytes' => 0, 'error' => sprintf(__('O servidor não conseguiu gerar o %s (arquivo vazio).', 'unclutter-admin'), strtoupper($format))];
+            /* translators: %s: output format (WEBP or AVIF) */
+            return ['ok' => false, 'bytes' => 0, 'error' => sprintf(__('The server could not generate the %s (empty file).', 'unclutter-admin'), strtoupper($format))];
         }
         return ['ok' => true, 'bytes' => $bytes, 'error' => ''];
     }
@@ -1068,13 +1068,13 @@ class WPAT_Image_Optimizer {
      */
     private function encode_animated_webp($src, $target, $quality) {
         if (!self::imagick_supports_animated_webp()) {
-            return ['ok' => false, 'bytes' => 0, 'error' => __('GIF animado: Imagick com WebP indisponível — ignorado.', 'unclutter-admin')];
+            return ['ok' => false, 'bytes' => 0, 'error' => __('Animated GIF: Imagick with WebP unavailable. Skipped.', 'unclutter-admin')];
         }
 
         $info = self::gif_info(@file_get_contents($src, false, null, 0, 64 * 1024 * 1024));
         // Limite de pixels totais: coalescer um GIF enorme estoura memória/tempo do ImageMagick.
         if ($info && $info['frames'] * $info['width'] * $info['height'] > 150000000) {
-            return ['ok' => false, 'bytes' => 0, 'error' => __('GIF animado grande demais para converter com segurança — ignorado.', 'unclutter-admin')];
+            return ['ok' => false, 'bytes' => 0, 'error' => __('Animated GIF too large to convert safely. Skipped.', 'unclutter-admin')];
         }
 
         $image = new Imagick();
@@ -1103,17 +1103,17 @@ class WPAT_Image_Optimizer {
         // suporte a animação (libwebp sem mux) gravam só o 1º quadro — sem o bloco
         // "ANIM" no contêiner RIFF a versão é descartada e o GIF segue sendo servido.
         if (!is_string($blob) || $blob === '' || strpos(substr($blob, 0, 64), 'ANIM') === false) {
-            return ['ok' => false, 'bytes' => 0, 'error' => __('O ImageMagick do servidor não grava WebP animado (sairia estático) — GIF mantido.', 'unclutter-admin')];
+            return ['ok' => false, 'bytes' => 0, 'error' => __('The server\'s ImageMagick cannot write animated WebP (it would come out static). GIF kept.', 'unclutter-admin')];
         }
         if (@file_put_contents($target, $blob) === false) {
-            return ['ok' => false, 'bytes' => 0, 'error' => __('Falha ao gravar o WebP animado.', 'unclutter-admin')];
+            return ['ok' => false, 'bytes' => 0, 'error' => __('Could not write the animated WebP.', 'unclutter-admin')];
         }
 
         clearstatcache(true, $target);
         $bytes = file_exists($target) ? (int) filesize($target) : 0;
         return $bytes > 0
             ? ['ok' => true, 'bytes' => $bytes, 'error' => '']
-            : ['ok' => false, 'bytes' => 0, 'error' => __('Falha ao gravar o WebP animado (arquivo vazio).', 'unclutter-admin')];
+            : ['ok' => false, 'bytes' => 0, 'error' => __('Could not write the animated WebP (empty file).', 'unclutter-admin')];
     }
 
     /** Atualiza os 'filesize' do metadata do WP depois da remoção de EXIF. */
@@ -1415,10 +1415,17 @@ class WPAT_Image_Optimizer {
         return $flushed;
     }
 
+    /** Formato de data do log do lote (template e JS). */
+    public static function log_date_format() {
+        /* translators: short date and time format, see https://www.php.net/manual/datetime.format.php */
+        return __('M j, H:i', 'unclutter-admin');
+    }
+
     /** Entradas para o JS com a data já formatada no fuso do site (igual às linhas do PHP). */
     private static function log_for_js(array $entries) {
+        $format = self::log_date_format();
         foreach ($entries as $i => $entry) {
-            $entries[$i]['when'] = wp_date('d/m H:i', (int) ($entry['t'] ?? 0));
+            $entries[$i]['when'] = wp_date($format, (int) ($entry['t'] ?? 0));
         }
         return $entries;
     }
@@ -1438,13 +1445,13 @@ class WPAT_Image_Optimizer {
     /** '' = não excluído; senão o motivo legível (vai pro log). */
     private function get_exclusion_reason($attachment_id, array $names) {
         if ($attachment_id && get_post_meta($attachment_id, self::META_EXCLUDE, true)) {
-            return __('Marcada como "Não otimizar esta imagem".', 'unclutter-admin');
+            return __('Marked as "Do not optimize this image".', 'unclutter-admin');
         }
         foreach ($names as $name) {
             $pattern = self::match_exclusion($name, $this->options['exclude_patterns']);
             if ($pattern !== false) {
-                /* translators: %s: padrão de exclusão que casou com o nome do arquivo */
-                return sprintf(__('Excluída pelo padrão "%s".', 'unclutter-admin'), $pattern);
+                /* translators: %s: exclusion pattern that matched the file name */
+                return sprintf(__('Excluded by the pattern "%s".', 'unclutter-admin'), $pattern);
             }
         }
         return '';
@@ -1777,16 +1784,16 @@ class WPAT_Image_Optimizer {
     private function strip_exif_file($path) {
         $data = @file_get_contents($path);
         if ($data === false) {
-            return ['status' => 'error', 'msg' => __('EXIF: não foi possível ler o arquivo.', 'unclutter-admin')];
+            return ['status' => 'error', 'msg' => __('EXIF: could not read the file.', 'unclutter-admin')];
         }
         $r = self::strip_jpeg_metadata($data);
         if ($r['orientation'] !== 1) {
-            /* translators: %d: valor da tag EXIF Orientation da foto */
-            return ['status' => 'skipped', 'msg' => sprintf(__('EXIF mantido: orientação %d (sem a tag a foto apareceria girada).', 'unclutter-admin'), $r['orientation'])];
+            /* translators: %d: value of the photo's EXIF Orientation tag */
+            return ['status' => 'skipped', 'msg' => sprintf(__('EXIF kept: orientation %d (without the tag the photo would appear rotated).', 'unclutter-admin'), $r['orientation'])];
         }
         if ($r['error'] !== '') {
-            /* translators: %s: código técnico do problema encontrado na estrutura do JPEG */
-            return ['status' => 'error', 'msg' => sprintf(__('EXIF: estrutura JPEG não reconhecida (%s) — arquivo intocado.', 'unclutter-admin'), $r['error'])];
+            /* translators: %s: technical code of the problem found in the JPEG structure */
+            return ['status' => 'error', 'msg' => sprintf(__('EXIF: unrecognized JPEG structure (%s). File untouched.', 'unclutter-admin'), $r['error'])];
         }
         if ($r['data'] === null) {
             return ['status' => 'none', 'msg' => ''];
@@ -1795,13 +1802,13 @@ class WPAT_Image_Optimizer {
         $tmp = $path . '.wpat-tmp';
         if (@file_put_contents($tmp, $r['data'], LOCK_EX) !== strlen($r['data'])) {
             wp_delete_file($tmp);
-            return ['status' => 'error', 'msg' => __('EXIF: falha ao gravar o arquivo temporário.', 'unclutter-admin')];
+            return ['status' => 'error', 'msg' => __('EXIF: could not write the temporary file.', 'unclutter-admin')];
         }
         $perms = @fileperms($path);
         // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- troca atômica do arquivo temporário pelo original (mesmo diretório); WP_Filesystem não oferece rename atômico.
         if (!@rename($tmp, $path)) {
             wp_delete_file($tmp);
-            return ['status' => 'error', 'msg' => __('EXIF: falha ao substituir o arquivo.', 'unclutter-admin')];
+            return ['status' => 'error', 'msg' => __('EXIF: could not replace the file.', 'unclutter-admin')];
         }
         if ($perms) {
             // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_chmod -- restaura as permissões do original após a troca atômica do arquivo temporário; WP_Filesystem não se aplica ao pipeline de imagens (escrita local direta).
@@ -2229,12 +2236,12 @@ class WPAT_Image_Optimizer {
         // O campo oculto "_present" marca que o formulário trouxe o checkbox: sem ele,
         // um save de anexo vindo de outro lugar (sem o campo) desmarcaria a exclusão.
         $form_fields['wpat_img_exclude'] = [
-            'label' => __('Otimização', 'unclutter-admin'),
+            'label' => __('Optimization', 'unclutter-admin'),
             'input' => 'html',
             'html'  => '<input type="hidden" name="' . esc_attr($base . '[wpat_img_exclude_present]') . '" value="1">'
                 . '<label><input type="checkbox" name="' . esc_attr($base . '[wpat_img_exclude]') . '" value="1"' . checked($checked, true, false) . '> '
-                . esc_html__('Não otimizar esta imagem', 'unclutter-admin') . '</label>',
-            'helps' => __('Sem versões WebP/AVIF para este arquivo (as existentes são apagadas).', 'unclutter-admin'),
+                . esc_html__('Do not optimize this image', 'unclutter-admin') . '</label>',
+            'helps' => __('No WebP/AVIF versions for this file (existing ones are deleted).', 'unclutter-admin'),
         ];
         return $form_fields;
     }
@@ -2258,7 +2265,7 @@ class WPAT_Image_Optimizer {
                 }
                 $this->write_meta($id, $this->build_meta('excluded', $this->get_active_formats(), [], 'excluded'));
                 $file = get_post_meta($id, '_wp_attached_file', true);
-                $this->log_entry($id, (string) $file, '', 0, 0, 'excluded', __('Marcada como "Não otimizar esta imagem".', 'unclutter-admin'));
+                $this->log_entry($id, (string) $file, '', 0, 0, 'excluded', __('Marked as "Do not optimize this image".', 'unclutter-admin'));
                 $this->flush_log();
             } else {
                 delete_post_meta($id, self::META_EXCLUDE);
@@ -2276,7 +2283,7 @@ class WPAT_Image_Optimizer {
 
     public function add_media_column($columns) {
         if ($this->current_user_can_manage()) {
-            $columns['wpat_img'] = __('Otimização', 'unclutter-admin');
+            $columns['wpat_img'] = __('Optimization', 'unclutter-admin');
         }
         return $columns;
     }
@@ -2296,32 +2303,32 @@ class WPAT_Image_Optimizer {
             return $open . '—</div>';
         }
         if (get_post_meta($attachment_id, self::META_EXCLUDE, true)) {
-            return $open . '<span class="wpat-img-state is-excluded">' . esc_html__('Excluída', 'unclutter-admin') . '</span></div>';
+            return $open . '<span class="wpat-img-state is-excluded">' . esc_html__('Excluded', 'unclutter-admin') . '</span></div>';
         }
         $meta = $this->get_meta($attachment_id);
         if (!$meta) {
-            return $open . '<span class="wpat-img-state is-pending">' . esc_html__('Pendente', 'unclutter-admin') . '</span></div>';
+            return $open . '<span class="wpat-img-state is-pending">' . esc_html__('Pending', 'unclutter-admin') . '</span></div>';
         }
 
         switch ($meta['status']) {
             case 'excluded':
-                $label = __('Excluída', 'unclutter-admin');
+                $label = __('Excluded', 'unclutter-admin');
                 break;
             case 'pending':
-                $label = __('Pendente (incompleta)', 'unclutter-admin');
+                $label = __('Pending (incomplete)', 'unclutter-admin');
                 break;
             case 'skipped':
                 $reasons = [
-                    'animated' => __('Ignorada (GIF animado)', 'unclutter-admin'),
-                    'missing'  => __('Ignorada (arquivo ausente)', 'unclutter-admin'),
+                    'animated' => __('Skipped (animated GIF)', 'unclutter-admin'),
+                    'missing'  => __('Skipped (missing file)', 'unclutter-admin'),
                 ];
-                $label = isset($reasons[$meta['reason']]) ? $reasons[$meta['reason']] : __('Ignorada', 'unclutter-admin');
+                $label = isset($reasons[$meta['reason']]) ? $reasons[$meta['reason']] : __('Skipped', 'unclutter-admin');
                 break;
             default:
                 $totals = self::meta_totals($meta);
                 if ($totals['sidecars'] === 0) {
                     // 'partial' sem nenhuma versão = só erros; não mascarar como "sem ganho".
-                    $label = $meta['status'] === 'partial' ? __('Falhou (ver log)', 'unclutter-admin') : __('Sem ganho', 'unclutter-admin');
+                    $label = $meta['status'] === 'partial' ? __('Failed (see log)', 'unclutter-admin') : __('No gain', 'unclutter-admin');
                     break;
                 }
                 $present = [];
@@ -2335,7 +2342,7 @@ class WPAT_Image_Optimizer {
                 $pct = $totals['before'] > 0 ? round(100 * ($totals['before'] - $totals['after']) / $totals['before']) : 0;
                 $label = implode(' · ', $present) . ' — −' . $pct . '%';
                 if ($meta['status'] === 'partial') {
-                    $label .= ' ' . __('(parcial)', 'unclutter-admin');
+                    $label .= ' ' . __('(partial)', 'unclutter-admin');
                 }
         }
         return $open . '<span class="wpat-img-state is-' . esc_attr($meta['status']) . '">' . esc_html($label) . '</span></div>';
@@ -2344,7 +2351,7 @@ class WPAT_Image_Optimizer {
     public function media_row_actions($actions, $post) {
         if ($this->is_eligible_attachment($post) && $this->current_user_can_manage()) {
             $actions['wpat_optimize'] = '<a href="#" class="wpat-img-optimize-now" data-id="' . (int) $post->ID . '">'
-                . esc_html__('Otimizar agora', 'unclutter-admin') . '</a>';
+                . esc_html__('Optimize now', 'unclutter-admin') . '</a>';
         }
         return $actions;
     }
@@ -2370,8 +2377,8 @@ class WPAT_Image_Optimizer {
         $config = [
             'ajaxUrl' => admin_url('admin-ajax.php'),
             'nonce'   => wp_create_nonce('wpat_nonce'),
-            'working' => __('Otimizando…', 'unclutter-admin'),
-            'error'   => __('Erro ao otimizar.', 'unclutter-admin'),
+            'working' => __('Optimizing…', 'unclutter-admin'),
+            'error'   => __('Optimization failed.', 'unclutter-admin'),
         ];
         wp_add_inline_script('wpat-images-media', 'window.wpatImagesMedia = ' . wp_json_encode($config, JSON_HEX_TAG) . ";\n" . <<<'JS'
 (function ($) {
@@ -2548,13 +2555,13 @@ JS
 
     private function verify_ajax() {
         if (!check_ajax_referer('wpat_nonce', 'nonce', false)) {
-            wp_send_json_error(['message' => __('Nonce inválido. Recarregue a página.', 'unclutter-admin')], 403);
+            wp_send_json_error(['message' => __('Invalid nonce. Reload the page.', 'unclutter-admin')], 403);
         }
         if (!current_user_can('manage_options')) {
-            wp_send_json_error(['message' => __('Permissão negada.', 'unclutter-admin')], 403);
+            wp_send_json_error(['message' => __('Permission denied.', 'unclutter-admin')], 403);
         }
         if (!class_exists('WPAT_Core') || !WPAT_Core::user_can_access_plugin()) {
-            wp_send_json_error(['message' => __('Sem acesso ao plugin.', 'unclutter-admin')], 403);
+            wp_send_json_error(['message' => __('No access to the plugin.', 'unclutter-admin')], 403);
         }
     }
 
@@ -2578,7 +2585,7 @@ JS
         $this->verify_ajax();
 
         if (!$this->get_active_formats()) {
-            wp_send_json_error(['message' => __('Nenhum formato suportado está marcado em "Formatos".', 'unclutter-admin')]);
+            wp_send_json_error(['message' => __('No supported format is checked under "Formats".', 'unclutter-admin')]);
         }
 
         // phpcs:disable WordPress.Security.NonceVerification.Missing -- nonce já verificado por verify_ajax() no início do método.
@@ -2643,8 +2650,8 @@ JS
                 $units  = (int) $r['units'];
                 $this->save_refreshed_metadata($id, $r);
             } catch (Throwable $e) {
-                /* translators: %s: mensagem de erro da exceção capturada */
-                $this->log_entry($id, $candidate['file'], '', 0, 0, 'error', sprintf(__('Falha inesperada: %s', 'unclutter-admin'), $e->getMessage()));
+                /* translators: %s: error message of the caught exception */
+                $this->log_entry($id, $candidate['file'], '', 0, 0, 'error', sprintf(__('Unexpected failure: %s', 'unclutter-admin'), $e->getMessage()));
                 $this->mark_failed($id);
                 $status = 'partial';
             }
@@ -2734,8 +2741,8 @@ JS
             delete_option(self::FORCE_OPTION);
         }
         if ($files > 0) {
-            /* translators: 1: número de arquivos .webp/.avif removidos, 2: número de anexos */
-            $this->log_entry(0, '', '', 0, 0, 'removed', sprintf(__('%1$d versões otimizadas removidas de %2$d anexos.', 'unclutter-admin'), $files, count($done_ids)));
+            /* translators: 1: number of .webp/.avif files removed, 2: number of attachments */
+            $this->log_entry(0, '', '', 0, 0, 'removed', sprintf(__('%1$d optimized versions removed from %2$d attachments.', 'unclutter-admin'), $files, count($done_ids)));
         }
 
         wp_send_json_success([
@@ -2757,10 +2764,10 @@ JS
         $id   = isset($_POST['id']) ? absint($_POST['id']) : 0;
         $post = $id ? get_post($id) : null;
         if (!$this->is_eligible_attachment($post)) {
-            wp_send_json_error(['message' => __('Anexo inválido ou não é uma imagem elegível.', 'unclutter-admin')]);
+            wp_send_json_error(['message' => __('Invalid attachment or not an eligible image.', 'unclutter-admin')]);
         }
         if (!$this->get_active_formats()) {
-            wp_send_json_error(['message' => __('Nenhum formato suportado está marcado.', 'unclutter-admin')]);
+            wp_send_json_error(['message' => __('No supported format is checked.', 'unclutter-admin')]);
         }
 
         $this->raise_limits(self::UPLOAD_BUDGET);
@@ -2775,8 +2782,8 @@ JS
             $status = $r['status'];
             $this->save_refreshed_metadata($id, $r);
         } catch (Throwable $e) {
-            /* translators: %s: mensagem de erro da exceção capturada */
-            $this->log_entry($id, (string) get_post_meta($id, '_wp_attached_file', true), '', 0, 0, 'error', sprintf(__('Falha inesperada: %s', 'unclutter-admin'), $e->getMessage()));
+            /* translators: %s: error message of the caught exception */
+            $this->log_entry($id, (string) get_post_meta($id, '_wp_attached_file', true), '', 0, 0, 'error', sprintf(__('Unexpected failure: %s', 'unclutter-admin'), $e->getMessage()));
             $this->mark_failed($id);
             $status = 'partial';
         }
@@ -2793,6 +2800,6 @@ JS
     public function ajax_clear_log() {
         $this->verify_ajax();
         delete_option(self::LOG_OPTION);
-        wp_send_json_success(['message' => __('Log limpo.', 'unclutter-admin')]);
+        wp_send_json_success(['message' => __('Log cleared.', 'unclutter-admin')]);
     }
 }

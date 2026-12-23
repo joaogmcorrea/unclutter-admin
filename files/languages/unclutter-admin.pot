@@ -1,0 +1,4909 @@
+# Unclutter Admin
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the Unclutter Admin package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: Unclutter Admin\n"
+"Report-Msgid-Bugs-To: https://github.com/joaogmcorrea/unclutter-admin/issues\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+
+#. translators: 1: plugin name, 2: plugin folder
+#: includes/active-copies.php
+#, php-format
+msgid "%1$s (folder %2$s) is another copy of this plugin and is also active. Unclutter Admin stays on standby until you deactivate it, then takes over with the same settings. Deactivate it, but do not delete it yet: first read the notice that appears next."
+msgstr ""
+
+#. translators: %s: plugin name
+#: includes/active-copies.php
+#, php-format
+msgid "Deactivate %s"
+msgstr ""
+
+#: includes/class-core.php templates/admin-page.php
+msgid "Unclutter Admin"
+msgstr ""
+
+#: includes/class-core.php includes/modules/class-system-logs.php
+msgid "Saving..."
+msgstr ""
+
+#: includes/class-core.php includes/modules/class-security.php
+#: includes/modules/class-system-logs.php
+msgid "Saved!"
+msgstr ""
+
+#: includes/class-core.php includes/modules/class-system-logs.php
+#: includes/modules/class-two-factor.php
+msgid "Error saving"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Select Logo (PNG or JPG)"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Use this image"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Are you sure?"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Save Changes"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Please select PNG or JPG files only."
+msgstr ""
+
+#: includes/class-core.php
+msgid "No items found."
+msgstr ""
+
+#: includes/class-core.php
+msgid "No items found. Browse the admin to capture the items."
+msgstr ""
+
+#: includes/class-core.php
+msgid "Could not load the items."
+msgstr ""
+
+#: includes/class-core.php
+msgid "Turned on!"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Turned off!"
+msgstr ""
+
+#: includes/class-core.php templates/partials/menu-editor.php
+#: templates/partials/utilities.php
+msgid "Save"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Cancel A-Z sorting"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Sort items A-Z"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Remove this item?"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Remove this group? Its items will be moved to \"Ungrouped Items\"."
+msgstr ""
+
+#: includes/class-core.php
+msgid "Restore the default menu? All customizations will be lost."
+msgstr ""
+
+#: includes/class-core.php
+msgid "Waiting…"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Saving…"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Saved"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Could not load the menu."
+msgstr ""
+
+#: includes/class-core.php
+msgid "Hide group"
+msgstr ""
+
+#: includes/class-core.php templates/partials/snippets.php
+msgid "Edit"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Remove"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Hide"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Followed by a separator in the admin menu (it moves with the item)"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Current counter of the item in the admin menu"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Submenu items"
+msgstr ""
+
+#: includes/class-core.php
+msgid "subitem"
+msgstr ""
+
+#: includes/class-core.php
+msgid "subitems"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Drag items here"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Enter a name for the group."
+msgstr ""
+
+#: includes/class-core.php
+msgid "Enter a title."
+msgstr ""
+
+#: includes/class-core.php
+msgid "Select a destination."
+msgstr ""
+
+#: includes/class-core.php
+msgid "Enter a custom URL."
+msgstr ""
+
+#: includes/class-core.php includes/modules/class-menu-editor.php
+msgid "Dashboard"
+msgstr ""
+
+#: includes/class-core.php includes/modules/class-menu-editor.php
+msgid "Posts"
+msgstr ""
+
+#: includes/class-core.php includes/modules/class-menu-editor.php
+msgid "Pages"
+msgstr ""
+
+#: includes/class-core.php includes/modules/class-system-logs.php
+msgid "Media"
+msgstr ""
+
+#: includes/class-core.php includes/modules/class-menu-editor.php
+msgid "Comments"
+msgstr ""
+
+#: includes/class-core.php includes/modules/class-menu-editor.php
+msgid "Appearance"
+msgstr ""
+
+#: includes/class-core.php includes/modules/class-menu-editor.php
+msgid "Plugins"
+msgstr ""
+
+#: includes/class-core.php includes/modules/class-menu-editor.php
+msgid "Users"
+msgstr ""
+
+#: includes/class-core.php includes/modules/class-menu-editor.php
+msgid "Tools"
+msgstr ""
+
+#: includes/class-core.php includes/modules/class-menu-editor.php
+#: templates/partials/logs.php
+msgid "Settings"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Core Pages"
+msgstr ""
+
+#: includes/class-core.php
+msgid "From the Current Menu"
+msgstr ""
+
+#: includes/class-core.php templates/partials/menu-editor.php
+msgid "Select the user roles that will NOT see this item:"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Select the user roles that will NOT see this whole GROUP:"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Connection error"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Could not restore."
+msgstr ""
+
+#: includes/class-core.php includes/modules/class-menu-editor.php
+msgid "Smart Renaming turned back on with your groups."
+msgstr ""
+
+#: includes/class-core.php includes/modules/class-menu-editor.php
+msgid "Smart Renaming applied!"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Could not apply it."
+msgstr ""
+
+#: includes/class-core.php
+msgid "Smart Renaming turned off"
+msgstr ""
+
+#: includes/class-core.php includes/modules/class-snippets.php
+msgid "You are not allowed to access this page."
+msgstr ""
+
+#: includes/class-core.php
+msgid "Admin Panel"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Menu Editor"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Utilities"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Security"
+msgstr ""
+
+#: includes/class-core.php templates/partials/utilities.php
+msgid "Images"
+msgstr ""
+
+#: includes/class-core.php includes/modules/class-snippets.php
+msgid "Snippets"
+msgstr ""
+
+#: includes/class-core.php includes/modules/class-system-logs.php
+msgid "Logs"
+msgstr ""
+
+#: includes/class-core.php includes/modules/class-menu-editor.php
+msgid "Permission denied"
+msgstr ""
+
+#: includes/class-core.php includes/modules/class-image-optimizer.php
+#: includes/modules/class-menu-editor.php includes/modules/class-security.php
+#: includes/modules/class-snippets.php includes/modules/class-system-logs.php
+#: includes/modules/class-two-factor.php
+msgid "No access to the plugin."
+msgstr ""
+
+#: includes/class-core.php
+msgid "Module not specified"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Use the dedicated endpoint to save the Menu Editor."
+msgstr ""
+
+#: includes/class-core.php
+msgid "Invalid module."
+msgstr ""
+
+#: includes/class-core.php includes/modules/class-security.php
+#: includes/modules/class-system-logs.php includes/modules/class-two-factor.php
+msgid "Settings saved!"
+msgstr ""
+
+#: includes/class-core.php
+msgid "Admin Notices: select at least one role. To stop hiding notices, turn off \"Hide Admin Notices\"."
+msgstr ""
+
+#. translators: %s: role name(s)
+#: includes/class-core.php
+#, php-format
+msgid "Restrict Access: you have the %s role and would lose access to the plugin. Uncheck it or use \"Show only to the currently logged-in user\"."
+msgstr ""
+
+#. translators: %s: version number of the other copy of the plugin
+#: includes/class-duplicate-guard.php
+#, php-format
+msgid "version %s"
+msgstr ""
+
+#: includes/class-duplicate-guard.php
+msgid "You can delete it with the \"Delete\" link: while this copy is active, the settings are kept."
+msgstr ""
+
+#: includes/class-duplicate-guard.php
+msgid "To avoid losing the settings, delete its folder with your hosting file manager instead of the \"Delete\" link (the other copy's uninstaller would erase the shared settings)."
+msgstr ""
+
+#. translators: %s: list of folders
+#: includes/class-duplicate-guard.php
+#, php-format
+msgid "there is another copy of this plugin installed in %s: either WP Admin Toolkit (this plugin's former name) or a zip without the unclutter-admin/ folder."
+msgstr ""
+
+#. translators: %s: folder of the other copy
+#: includes/class-legacy-copy-guard.php
+#, php-format
+msgid "Unclutter Admin: the deletion of %s was stopped so that the active copy's settings are not erased. Delete that folder with your hosting file manager."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Delete ALL optimized versions (.webp/.avif)? The originals are not touched and delivery goes back to the regular <img>."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Re-optimize all images with the current settings? This rebuilds the files already generated and may take quite a while."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Clear the log? The totals are not affected."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Optimizing…"
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Removing optimized versions…"
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Paused"
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php templates/partials/images.php
+msgid "Pause"
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Continue"
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Canceled. What was done is saved: \"Optimize pending\" picks up where it stopped."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Done."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Nothing pending."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Request failed. Try to continue."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "The batch did not move forward (same images 3 times in a row). See the log."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "There is an unfinished \"Re-optimize all\" run. \"Optimize pending\" picks up where it stopped."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "of"
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+#: includes/modules/class-system-logs.php templates/partials/images.php
+#: templates/partials/logs.php
+msgid "No entries yet."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Optimized"
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "No gain"
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Skipped"
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Excluded"
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "EXIF removed"
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Removed"
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+#: includes/modules/class-snippets.php includes/modules/class-system-logs.php
+#: templates/partials/snippets.php
+msgid "Error"
+msgstr ""
+
+#. translators: %s: error message of the caught exception
+#: includes/modules/class-image-optimizer.php
+#, php-format
+msgid "Unexpected failure: %s"
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "New thumbnails on the attachment. The image stays pending so the batch generates only what is missing."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Attachment files changed (edited image?). Old versions deleted; the image stays pending for the batch."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Attachment metadata missing or path outside the uploads folder."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Main file not found on disk."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Animated GIF skipped (\"Skip\" setting)."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Optimization was interrupted twice (out of memory or time?). Attachment marked as partial."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "File not found on disk."
+msgstr ""
+
+#. translators: %d: configured minimum size, in KB
+#: includes/modules/class-image-optimizer.php
+#, php-format
+msgid "Smaller than %d KB."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "There is already an attachment with the target file name. Not overwritten."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "No gain. Version discarded."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Time ran out. The rest stays pending for bulk optimization."
+msgstr ""
+
+#. translators: %s: output format (WEBP or AVIF)
+#: includes/modules/class-image-optimizer.php
+#, php-format
+msgid "No image editor on this server can write %s."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "The editor wrote to an unexpected path. Discarded."
+msgstr ""
+
+#. translators: %s: output format (WEBP or AVIF)
+#: includes/modules/class-image-optimizer.php
+#, php-format
+msgid "The server could not generate the %s (empty file)."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Animated GIF: Imagick with WebP unavailable. Skipped."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Animated GIF too large to convert safely. Skipped."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "The server's ImageMagick cannot write animated WebP (it would come out static). GIF kept."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Could not write the animated WebP."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Could not write the animated WebP (empty file)."
+msgstr ""
+
+#. translators: short date and time format, see https://www.php.net/manual/datetime.format.php
+#: includes/modules/class-image-optimizer.php
+msgid "M j, H:i"
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Marked as \"Do not optimize this image\"."
+msgstr ""
+
+#. translators: %s: exclusion pattern that matched the file name
+#: includes/modules/class-image-optimizer.php
+#, php-format
+msgid "Excluded by the pattern \"%s\"."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "EXIF: could not read the file."
+msgstr ""
+
+#. translators: %d: value of the photo's EXIF Orientation tag
+#: includes/modules/class-image-optimizer.php
+#, php-format
+msgid "EXIF kept: orientation %d (without the tag the photo would appear rotated)."
+msgstr ""
+
+#. translators: %s: technical code of the problem found in the JPEG structure
+#: includes/modules/class-image-optimizer.php
+#, php-format
+msgid "EXIF: unrecognized JPEG structure (%s). File untouched."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "EXIF: could not write the temporary file."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "EXIF: could not replace the file."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Optimization"
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Do not optimize this image"
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "No WebP/AVIF versions for this file (existing ones are deleted)."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+#: includes/modules/class-system-logs.php
+msgid "Pending"
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Pending (incomplete)"
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Skipped (animated GIF)"
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Skipped (missing file)"
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Failed (see log)"
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "(partial)"
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Optimize now"
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Optimization failed."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+#: includes/modules/class-security.php
+msgid "Invalid nonce. Reload the page."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Permission denied."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "No supported format is checked under \"Formats\"."
+msgstr ""
+
+#. translators: 1: number of .webp/.avif files removed, 2: number of attachments
+#: includes/modules/class-image-optimizer.php
+#, php-format
+msgid "%1$d optimized versions removed from %2$d attachments."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Invalid attachment or not an eligible image."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "No supported format is checked."
+msgstr ""
+
+#: includes/modules/class-image-optimizer.php
+msgid "Log cleared."
+msgstr ""
+
+#: includes/modules/class-menu-editor.php
+msgid "SITE"
+msgstr ""
+
+#: includes/modules/class-menu-editor.php templates/partials/security.php
+msgid "Files"
+msgstr ""
+
+#: includes/modules/class-menu-editor.php
+msgid "Templates"
+msgstr ""
+
+#: includes/modules/class-menu-editor.php
+msgid "STORE"
+msgstr ""
+
+#: includes/modules/class-menu-editor.php
+msgid "Products"
+msgstr ""
+
+#: includes/modules/class-menu-editor.php
+msgid "Payments"
+msgstr ""
+
+#: includes/modules/class-menu-editor.php
+msgid "Analytics"
+msgstr ""
+
+#: includes/modules/class-menu-editor.php
+msgid "Marketing"
+msgstr ""
+
+#: includes/modules/class-menu-editor.php
+msgid "Orders"
+msgstr ""
+
+#: includes/modules/class-menu-editor.php
+msgid "Customers"
+msgstr ""
+
+#: includes/modules/class-menu-editor.php
+msgid "Coupons"
+msgstr ""
+
+#: includes/modules/class-menu-editor.php
+msgid "Reports"
+msgstr ""
+
+#: includes/modules/class-menu-editor.php
+msgid "BLOG"
+msgstr ""
+
+#: includes/modules/class-menu-editor.php
+msgid "PLUGINS"
+msgstr ""
+
+#: includes/modules/class-menu-editor.php
+msgid "SETTINGS"
+msgstr ""
+
+#: includes/modules/class-menu-editor.php
+msgid "Profile"
+msgstr ""
+
+#: includes/modules/class-menu-editor.php
+msgid "OTHERS"
+msgstr ""
+
+#: includes/modules/class-menu-editor.php
+msgid "Menu not captured. Reload the page."
+msgstr ""
+
+#: includes/modules/class-menu-editor.php
+msgid "No data received"
+msgstr ""
+
+#: includes/modules/class-menu-editor.php
+msgid "Could not decode the data."
+msgstr ""
+
+#: includes/modules/class-menu-editor.php
+msgid "Menu saved!"
+msgstr ""
+
+#: includes/modules/class-menu-editor.php
+msgid "Could not verify that it was saved"
+msgstr ""
+
+#: includes/modules/class-menu-editor.php
+msgid "Menu restored!"
+msgstr ""
+
+#: includes/modules/class-menu-editor.php
+msgid "Smart Rename turned on!"
+msgstr ""
+
+#: includes/modules/class-menu-editor.php
+msgid "Smart Rename turned off!"
+msgstr ""
+
+#: includes/modules/class-menu-editor.php
+msgid "Menu not captured."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Direct connection (REMOTE_ADDR)"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Default. It is the only value a visitor cannot forge."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Cloudflare (CF-Connecting-IP)"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Only if the domain goes through the Cloudflare proxy (orange cloud)."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Proxy or load balancer (X-Forwarded-For)"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Uses the last public IP in the list (the one your proxy added); earlier ones may have been sent by the visitor. With Cloudflare, prefer CF-Connecting-IP."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Nginx reverse proxy (X-Real-IP)"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Common on hosts that run Nginx in front of PHP."
+msgstr ""
+
+#. translators: %s: username
+#: includes/modules/class-security.php
+#, php-format
+msgid " (last username tried: \"%s\")"
+msgstr ""
+
+#. translators: 1: IP address, 2: minutes, 3: optional detail in parentheses
+#: includes/modules/class-security.php
+#, php-format
+msgid "IP %1$s blocked for %2$d min: tried to log in with a forbidden username%3$s."
+msgstr ""
+
+#. translators: 1: IP address, 2: minutes blocked, 3: number of failures, 4: time window in minutes, 5: optional detail in parentheses
+#: includes/modules/class-security.php
+#, php-format
+msgid "IP %1$s blocked for %2$d min: %3$d failed authentications in %4$d min%5$s."
+msgstr ""
+
+#. translators: %s: number of minutes
+#: includes/modules/class-security.php
+#, php-format
+msgid "%s minute"
+msgid_plural "%s minutes"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: "N minutes", 2: approximate hours
+#: includes/modules/class-security.php
+#, php-format
+msgid "%1$s (about %2$s hours)"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Access blocked:"
+msgstr ""
+
+#. translators: %s: time left
+#: includes/modules/class-security.php
+#, php-format
+msgid "too many failed login attempts from your IP address. Try again in %s."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Error:"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "incorrect username, email or password."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Lost your password?"
+msgstr ""
+
+#. translators: %s: login page URL
+#: includes/modules/class-security.php
+#, php-format
+msgid "If the account exists, you will receive an email with the confirmation link. Then go back to the <a href=\"%s\">login page</a>."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "You must be logged in to view users."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Invalid user."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "You are not allowed to list users."
+msgstr ""
+
+#: includes/modules/class-security.php templates/partials/security.php
+msgid "Application passwords"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Application passwords are disabled on this site by Unclutter Admin (Security tab)."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "The uploads folder was not found."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Could not read the .htaccess file in the uploads folder."
+msgstr ""
+
+#. translators: %s: file path
+#: includes/modules/class-security.php
+#, php-format
+msgid "Could not write %s (write permission). The protection was NOT applied."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Could not remove the block from the .htaccess file in the uploads folder (write permission)."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Inside the server {} block, BEFORE the location that passes .php to PHP-FPM"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Nginx server: it does not read .htaccess, so nothing was written. To block PHP in uploads, add the snippet below to the site configuration (or ask your host to do it)."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "IIS server: it does not read .htaccess, so nothing was written. Create an equivalent rule in the web.config file of the uploads folder."
+msgstr ""
+
+#. translators: %s: path of the uploads folder .htaccess file, relative to the WordPress root
+#: includes/modules/class-security.php
+#, php-format
+msgid "Off, but the block is still in %s (it could not be removed)."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Off."
+msgstr ""
+
+#. translators: %s: path of the uploads folder .htaccess file, relative to the WordPress root
+#: includes/modules/class-security.php
+#, php-format
+msgid "Protection active: rules written to %s."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Could not identify the web server. Check with your host that it reads .htaccess files."
+msgstr ""
+
+#. translators: %s: path of the uploads folder .htaccess file, relative to the WordPress root
+#: includes/modules/class-security.php
+#, php-format
+msgid "The protection block is not in %s. Turn this off and on again to rewrite it."
+msgstr ""
+
+#. translators: %s: path of the uploads folder .htaccess file, relative to the WordPress root
+#: includes/modules/class-security.php
+#, php-format
+msgid "No write permission on %s: the protection is not active."
+msgstr ""
+
+#. translators: %s: WordPress version
+#: includes/modules/class-security.php
+#, php-format
+msgid "Could not get the official checksums for WordPress %s from WordPress.org (no connection, API down or a development version). The last valid check was kept for comparison."
+msgstr ""
+
+#. translators: %s: WordPress version
+#: includes/modules/class-security.php
+#, php-format
+msgid "Integrity check not run: checksums for WordPress %s unavailable."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "The check hit the time limit before all files were verified. Run it again; the files already verified are listed below."
+msgstr ""
+
+#. translators: 1: modified files, 2: missing files, 3: unknown PHP files, 4: new problems
+#: includes/modules/class-security.php
+#, php-format
+msgid "Core integrity: %1$d modified, %2$d missing, %3$d unknown PHP file(s) in wp-admin/wp-includes (%4$d new since the last check)."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "must have at least 12 characters"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "cannot match the username or the beginning of the email address"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "cannot contain obvious words such as “password”, “admin”, “wordpress” or “123456”"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "cannot repeat the same character 3 times in a row (e.g. “aaa”)"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "cannot have sequences such as “abcd”, “dcba” or “123”"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "must combine at least 3 of these types: lowercase letters, uppercase letters, numbers and symbols"
+msgstr ""
+
+#. translators: %s: list of rules not met
+#: includes/modules/class-security.php
+#, php-format
+msgid "the password does not meet this site's security policy: %s."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Have I Been Pwned unavailable: the breached password check was skipped (fail-open)."
+msgstr ""
+
+#. translators: %s: username
+#: includes/modules/class-security.php
+#, php-format
+msgid "The password of %s appears in known data breaches (Have I Been Pwned). Notice shown until it is changed."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Your password appears in known data breaches. Change it now."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "It is listed in the public Have I Been Pwned database, and passwords like it are the first ones tried in attacks."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Change my password"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "this password appears in known data breaches (Have I Been Pwned) and cannot be used. Choose another one."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "This site's password policy: at least 12 characters, combining 3 of these types: lowercase, uppercase, numbers and symbols. No obvious words (password, admin, 123456…), no character repeated 3 times (“aaa”), no sequences (“abcd”, “123”), and different from the username."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Passwords that appear in known breaches are refused too."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Passwords that appear in known data breaches are refused on this site."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Security panel:"
+msgstr ""
+
+#. translators: %s: site URL
+#: includes/modules/class-security.php
+#, php-format
+msgid "Sent by Unclutter Admin on %s"
+msgstr ""
+
+#. translators: date and time format, see https://www.php.net/manual/datetime.format.php
+#: includes/modules/class-security.php
+msgid "Y-m-d H:i"
+msgstr ""
+
+#. translators: date and time format, see https://www.php.net/manual/datetime.format.php
+#: includes/modules/class-security.php includes/modules/class-system-logs.php
+msgid "Y-m-d H:i:s"
+msgstr ""
+
+#. translators: 1: site name, 2: site URL
+#: includes/modules/class-security.php
+#, php-format
+msgid "Site: %1$s (%2$s)"
+msgstr ""
+
+#. translators: %s: current date/time in the site timezone
+#: includes/modules/class-security.php
+#, php-format
+msgid "Date/time: %s (site time)"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "An IP address was blocked from logging in to the site on suspicion of a brute-force attack."
+msgstr ""
+
+#. translators: %s: IP address
+#: includes/modules/class-security.php
+#, php-format
+msgid "IP: %s"
+msgstr ""
+
+#. translators: %s: username tried
+#: includes/modules/class-security.php
+#, php-format
+msgid "Username tried: %s"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Reason: attempt with a forbidden username (which does not exist on the site)."
+msgstr ""
+
+#. translators: 1: number of failures, 2: window in minutes
+#: includes/modules/class-security.php
+#, php-format
+msgid "Reason: %1$d failed authentications within %2$d minutes."
+msgstr ""
+
+#. translators: %s: date/time when the block ends
+#: includes/modules/class-security.php
+#, php-format
+msgid "Blocked until: %s"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "The block only applies to login, \"lost your password\", XML-RPC and application passwords. The site itself stays accessible to this IP. You can unblock it in the Security tab."
+msgstr ""
+
+#. translators: %s: blocked IP address
+#: includes/modules/class-security.php
+#, php-format
+msgid "IP blocked at login: %s"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "A user with administrator permissions has just logged in to the dashboard."
+msgstr ""
+
+#. translators: 1: username, 2: user email
+#: includes/modules/class-security.php
+#, php-format
+msgid "User: %1$s (%2$s)"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "This IP is not among the last 10 used by this user."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "This IP has been used by this user before."
+msgstr ""
+
+#. translators: %s: browser user agent
+#: includes/modules/class-security.php
+#, php-format
+msgid "Browser: %s"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "If this was not you or someone on your team, change this account's password immediately and review the administrator users."
+msgstr ""
+
+#. translators: %s: administrator username
+#: includes/modules/class-security.php
+#, php-format
+msgid "Administrator login: %s"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Modified"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Missing"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Unknown PHP"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "The integrity check found WordPress files that differ from the official ones."
+msgstr ""
+
+#. translators: 1: WordPress version, 2: locale
+#: includes/modules/class-security.php
+#, php-format
+msgid "WordPress %1$s (%2$s)"
+msgstr ""
+
+#. translators: 1: modified files, 2: missing files, 3: unknown PHP files
+#: includes/modules/class-security.php
+#, php-format
+msgid "Total: %1$d modified, %2$d missing, %3$d unknown PHP file(s) in wp-admin/ and wp-includes/."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "New since the last check:"
+msgstr ""
+
+#. translators: %d: number of files not listed
+#: includes/modules/class-security.php
+#, php-format
+msgid "… and %d more."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "A changed core file or an unknown PHP file in wp-admin/wp-includes is a classic sign of a break-in. If nobody touched these files on purpose, reinstall WordPress (Dashboard → Updates → Re-install) and investigate."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Integrity alert: WordPress files changed"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Could not save."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Request failed. Try again."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Unblock"
+msgstr ""
+
+#. translators: %s: IP address
+#: includes/modules/class-security.php
+#, php-format
+msgid "Unblock the IP %s?"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "IP unblocked."
+msgstr ""
+
+#. translators: %s: number of active blocks
+#: includes/modules/class-security.php
+#, php-format
+msgid "Remove all %s active blocks?"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Blocks removed."
+msgstr ""
+
+#. translators: 1: date/time when the block ends, 2: minutes left
+#: includes/modules/class-security.php
+#, php-format
+msgid "until %1$s (%2$s min left)"
+msgstr ""
+
+#. translators: %s: number of blocked IPs
+#: includes/modules/class-security.php
+#, php-format
+msgid "%s IP(s) blocked right now."
+msgstr ""
+
+#: includes/modules/class-security.php templates/partials/security.php
+msgid "No IPs blocked at the moment."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "(empty)"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Your IP was added to the list."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Your IP is already in the list."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Could not identify your IP."
+msgstr ""
+
+#. translators: %s: list of discarded lines
+#: includes/modules/class-security.php
+#, php-format
+msgid "Lines discarded (invalid): %s"
+msgstr ""
+
+#. translators: %s: list of discarded email addresses
+#: includes/modules/class-security.php
+#, php-format
+msgid "Addresses discarded (invalid): %s"
+msgstr ""
+
+#. translators: %s: list of usernames
+#: includes/modules/class-security.php templates/partials/security.php
+#, php-format
+msgid "These names exist on this site, so they do NOT trigger an immediate block (they count as a regular failure): %s. Consider renaming these accounts."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "No check has been run yet. Click “Check now” or turn on the daily check."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Checking the WordPress files… this may take a few seconds."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Check finished."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "No problems"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Attention"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Not checked"
+msgstr ""
+
+#. translators: 1: check date/time, 2: WordPress version, 3: locale
+#: includes/modules/class-security.php
+#, php-format
+msgid "Last check: %1$s, WordPress %2$s (%3$s)"
+msgstr ""
+
+#. translators: 1: files verified, 2: total files, 3: duration in seconds
+#: includes/modules/class-security.php
+#, php-format
+msgid "%1$s of %2$s files verified in %3$s s."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "All core files match the official checksums and there is no unknown PHP in wp-admin/ or wp-includes/."
+msgstr ""
+
+#. translators: %s: number of files
+#: includes/modules/class-security.php
+#, php-format
+msgid "Modified (%s)"
+msgstr ""
+
+#. translators: %s: number of files
+#: includes/modules/class-security.php
+#, php-format
+msgid "Missing (%s)"
+msgstr ""
+
+#. translators: %s: number of files
+#: includes/modules/class-security.php
+#, php-format
+msgid "Unknown PHP in wp-admin/ or wp-includes/ (%s)"
+msgstr ""
+
+#. translators: %s: number of files not listed
+#: includes/modules/class-security.php
+#, php-format
+msgid "… and %s more (list truncated)."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "automatic"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "manual"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Sending…"
+msgstr ""
+
+#. translators: %s: list of recipient emails
+#: includes/modules/class-security.php
+#, php-format
+msgid "Test email sent to: %s"
+msgstr ""
+
+#. translators: %s: list of recipient emails
+#: includes/modules/class-security.php
+#, php-format
+msgid "WordPress could not send the email (wp_mail failed) to: %s. Check the server's SMTP or install an SMTP plugin."
+msgstr ""
+
+#. translators: %s: detected IP address of the current user
+#. translators: %s: current user's IP
+#: includes/modules/class-security.php templates/partials/security.php
+#, php-format
+msgid "IP detected for you right now: %s"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Forbidden username"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "login"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "“lost your password”"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "application password"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "2FA code"
+msgstr ""
+
+#. translators: 1: number of failures, 2: where the last failure happened
+#: includes/modules/class-security.php
+#, php-format
+msgid "%1$s failures (last: %2$s)"
+msgstr ""
+
+#: includes/modules/class-security.php includes/modules/class-snippets.php
+#: includes/modules/class-system-logs.php includes/modules/class-two-factor.php
+msgid "You are not allowed to do this."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Invalid IP."
+msgstr ""
+
+#. translators: %s: IP address
+#: includes/modules/class-security.php
+#, php-format
+msgid "IP %s unblocked manually."
+msgstr ""
+
+#. translators: %d: number of blocks
+#: includes/modules/class-security.php
+#, php-format
+msgid "All IP blocks were removed manually (%d)."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "A check is already running. Wait a few seconds."
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "This is a test email for the Unclutter Admin security alerts. If you received it, the alerts are getting through."
+msgstr ""
+
+#. translators: %s: username of whoever sent the test
+#: includes/modules/class-security.php
+#, php-format
+msgid "Sent by: %s"
+msgstr ""
+
+#: includes/modules/class-security.php
+msgid "Security alerts test email"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Snippet"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Add Snippet"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Add New Snippet"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Edit Snippet"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "New Snippet"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "View Snippet"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Search Snippets"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "No snippets found."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "No snippets in the trash."
+msgstr ""
+
+#: includes/modules/class-snippets.php templates/partials/snippets.php
+msgid "Tags"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Tag"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Add new tag"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Search tags"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgctxt "snippet status"
+msgid "Error"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Could not switch it."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Network error."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Delete this snippet permanently?"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Could not delete it."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Select at least one snippet."
+msgstr ""
+
+#. translators: %d: number of snippets
+#: includes/modules/class-snippets.php
+#, php-format
+msgid "Delete %d snippet(s) permanently?"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Bulk action failed."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Importing..."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Imported!"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Import failed."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Network error while importing."
+msgstr ""
+
+#: includes/modules/class-snippets.php includes/modules/class-system-logs.php
+msgid "PHP"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "CSS"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "JavaScript"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "⚠️ Snippets safe mode is on: no snippets (PHP, CSS or JS) are running for you."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "It is turned on by the WPAT_SAFE_MODE constant in wp-config.php."
+msgstr ""
+
+#. translators: %d: minutes
+#: includes/modules/class-snippets.php
+#, php-format
+msgid "It lasts %d minutes from the moment it was turned on."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Leave safe mode"
+msgstr ""
+
+#. translators: 1: snippet title, 2: error message, 3: opening anchor, 4: closing anchor
+#: includes/modules/class-snippets.php
+#, php-format
+msgid "⚠️ The snippet \"%1$s\" caused a fatal error and was deactivated automatically. Error: %2$s. %3$sEdit snippet%4$s"
+msgstr ""
+
+#: includes/modules/class-snippets.php includes/modules/class-system-logs.php
+msgid "Invalid nonce."
+msgstr ""
+
+#: includes/modules/class-snippets.php includes/modules/class-system-logs.php
+msgid "Setting"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "⚠️ Execution Error"
+msgstr ""
+
+#. translators: %s: snippet type label (PHP, CSS, JavaScript)
+#: includes/modules/class-snippets.php
+#, php-format
+msgid "%s code"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Do not include the <?php tag: the code runs inside eval. The snippet runs at the moment set by its scope (see the sidebar)."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Do not include <style></style> tags: the CSS is printed inside a <style> in the <head> (wp_head on the front end, admin_head in the admin), according to the scope (see the sidebar)."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Do not include <script></script> tags: the JavaScript is printed inside a <script> in the footer (wp_footer on the front end, admin_footer in the admin), according to the scope (see the sidebar)."
+msgstr ""
+
+#: includes/modules/class-snippets.php includes/modules/class-system-logs.php
+#: templates/partials/snippets.php
+msgid "Type"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Execution scope"
+msgstr ""
+
+#: includes/modules/class-snippets.php templates/partials/snippets.php
+msgid "Everywhere"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Front end only"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Admin only"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Run once"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Priority"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "(default 10)"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "This snippet was deactivated automatically:"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Fix the code and click Update. Turning it back on clears the error automatically."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "PHP syntax error. Snippet saved as a draft:"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Description"
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Snippet updated."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Field updated."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Field deleted."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Snippet restored."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Snippet published (active)."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Snippet saved."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Snippet submitted."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Snippet scheduled."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Snippet draft updated."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Snippet not found."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Deletion failed."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "No snippet selected."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Invalid action."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "No file uploaded."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "File upload error."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Invalid file."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "File too large (max. 5 MB)."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Empty file."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "Invalid JSON structure."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "This file is not from Unclutter Admin."
+msgstr ""
+
+#: includes/modules/class-snippets.php
+msgid "imported"
+msgstr ""
+
+#. translators: 1: imported count, 2: errors count
+#: includes/modules/class-snippets.php
+#, php-format
+msgid "%1$d snippet(s) imported (as inactive). %2$d skipped."
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "WordPress (core)"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Snippet (Unclutter Admin)"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Other"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Plugin"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "MU-plugin"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Theme"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Drop-in"
+msgstr ""
+
+#. translators: %s: username
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "Logged in: %s"
+msgstr ""
+
+#. translators: %s: username
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "Logged out: %s"
+msgstr ""
+
+#. translators: %s: username
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "Failed login for \"%s\""
+msgstr ""
+
+#. translators: 1: username, 2: number of attempts
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "Failed login for \"%1$s\" (%2$d attempts)"
+msgstr ""
+
+#. translators: %s: username
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "Password reset requested for %s"
+msgstr ""
+
+#. translators: %s: username
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "Password was reset: %s"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "(no title)"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "moved to the trash"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "activated"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "deactivated by an error"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "deactivated"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "created (inactive)"
+msgstr ""
+
+#. translators: 1: old status, 2: new status
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "status changed from %1$s to %2$s"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "published"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "scheduled"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "published as private"
+msgstr ""
+
+#. translators: %s: new status
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "unpublished (now: %s)"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "submitted for review"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "created as a draft"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "title"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "code"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "content"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "description"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "excerpt"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "author"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "date"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "parent"
+msgstr ""
+
+#. translators: 1: content type, 2: title, 3: changed fields
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "%1$s \"%2$s\" edited (changed: %3$s)"
+msgstr ""
+
+#. translators: 1: content type, 2: title
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "%1$s \"%2$s\" restored from the trash"
+msgstr ""
+
+#. translators: 1: content type, 2: title
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "%1$s \"%2$s\" permanently deleted"
+msgstr ""
+
+#. translators: %s: file name
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "Media uploaded: %s"
+msgstr ""
+
+#. translators: %s: media title
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "Media edited: %s"
+msgstr ""
+
+#. translators: %s: file name
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "Media deleted: %s"
+msgstr ""
+
+#. translators: 1: username, 2: role
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "User created: %1$s (%2$s)"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "no role"
+msgstr ""
+
+#. translators: %s: username
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "User deleted: %s"
+msgstr ""
+
+#. translators: %s: username
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid " (content transferred to %s)"
+msgstr ""
+
+#. translators: 1: username, 2: old role, 3: new role
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "Role of %1$s changed: %2$s → %3$s"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "none"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "email"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "display name"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "password"
+msgstr ""
+
+#. translators: 1: username, 2: changed fields
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "Profile of %1$s updated (changed: %2$s)"
+msgstr ""
+
+#. translators: %s: username
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "Profile of %s updated"
+msgstr ""
+
+#. translators: %s: plugin name
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "Plugin activated: %s"
+msgstr ""
+
+#. translators: %s: plugin name
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "Plugin deactivated: %s"
+msgstr ""
+
+#. translators: %s: plugin name
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "Plugin deleted: %s"
+msgstr ""
+
+#. translators: %s: plugin name
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "Could not delete the plugin %s"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Plugins installed"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Plugin installed"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Plugins updated"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Plugin updated"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Themes installed"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Theme installed"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Themes updated"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Theme updated"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Possible failure: "
+msgstr ""
+
+#. translators: 1: old theme, 2: new theme
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "Theme changed: %1$s → %2$s"
+msgstr ""
+
+#. translators: %s: theme name
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "Theme activated: %s"
+msgstr ""
+
+#. translators: %s: theme name
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "Theme deleted: %s"
+msgstr ""
+
+#. translators: %s: theme name
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "Could not delete the theme %s"
+msgstr ""
+
+#. translators: 1: old version, 2: new version
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "WordPress updated: %1$s → %2$s"
+msgstr ""
+
+#. translators: %s: version
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "WordPress updated to %s"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Site title"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Tagline"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "WordPress Address (URL)"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Site Address (URL)"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Administration email address"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "New administration email address (pending)"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Anyone can register"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "New user default role"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Timezone"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Timezone (UTC±)"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Date format"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Time format"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Week starts on"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Site language"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Blog pages show at most"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Syndication feeds show the most recent"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Your homepage displays"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Homepage"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Posts page"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Search engine visibility"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Allow comments on new posts"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Users must be logged in to comment"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Comments must be manually approved"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Permalink structure"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Category base"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Tag base"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Thumbnail width"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Thumbnail height"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Thumbnail crop"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Medium size width"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Medium size height"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Large size width"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Large size height"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Organize uploads into month- and year-based folders"
+msgstr ""
+
+#. translators: 1: option name, 2: changed fields
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "Unclutter Admin setting changed (%1$s): %2$s"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "on"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "off"
+msgstr ""
+
+#. translators: 1: option name, 2: old value, 3: new value
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "Unclutter Admin setting changed (%1$s): %2$s → %3$s"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "(not set)"
+msgstr ""
+
+#. translators: 1: setting name, 2: old value, 3: new value
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "Setting \"%1$s\" changed: %2$s → %3$s"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "(no subject)"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Activity"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Emails"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Errors"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Info"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Notice"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Warning"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Critical"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Login"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Logout"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Failed login"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "IP blocked (brute force)"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "IP unblocked"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Core file changed"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Integrity check failed"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Breached password detected"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Breached password service unavailable"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "2FA turned on"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "2FA turned off"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "2FA reset by admin"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Wrong 2FA code"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Recovery code used"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "2FA setup required"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Recovery codes generated"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Remembered devices forgotten"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "XML-RPC blocked (2FA)"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "2FA error"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Password reset requested"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Password reset"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Content created"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Published"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Scheduled"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Published as private"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Submitted for review"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Unpublished"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Status changed"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Content edited"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Moved to trash"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Restored from trash"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Permanently deleted"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Snippet activated"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Snippet deactivated"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Snippet deactivated by an error"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Media uploaded"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Media edited"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Media deleted"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "User created"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "User deleted"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Role changed"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Profile updated"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Plugin activated"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Plugin deactivated"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Plugin deleted"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Theme changed"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Theme deleted"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "WordPress updated"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Setting changed"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Unclutter Admin setting"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Logs cleared"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Sent"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Failed"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Sent through another plugin"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Blocked by another plugin"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Fatal error (E_ERROR)"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Syntax error (E_PARSE)"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "PHP fatal error (E_CORE_ERROR)"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Compile error (E_COMPILE_ERROR)"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Error (E_USER_ERROR)"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Recoverable error (E_RECOVERABLE_ERROR)"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Warning (E_WARNING)"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Warning (E_CORE_WARNING)"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Warning (E_COMPILE_WARNING)"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Warning (E_USER_WARNING)"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Notice (E_NOTICE)"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Notice (E_USER_NOTICE)"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Strict (E_STRICT)"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Deprecated (E_DEPRECATED)"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Deprecated (E_USER_DEPRECATED)"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Date"
+msgstr ""
+
+#: includes/modules/class-system-logs.php includes/modules/class-two-factor.php
+#: templates/partials/logs.php
+msgid "User"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "IP"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Action"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Object"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Message"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Recipient"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Subject"
+msgstr ""
+
+#: includes/modules/class-system-logs.php includes/modules/class-two-factor.php
+msgid "Status"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Last occurrence"
+msgstr ""
+
+#: includes/modules/class-system-logs.php templates/partials/logs.php
+msgid "Level"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "File:line"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Component"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Count"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "View"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "System"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Visitor"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "System / visitor"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Loading..."
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "No entries found for the current filters."
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Could not load the entries."
+msgstr ""
+
+#. translators: %s: number of entries
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "Entries: %s"
+msgstr ""
+
+#. translators: 1: current page, 2: total pages
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "Page %1$s of %2$s"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "First page"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Previous page"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Next page"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Last page"
+msgstr ""
+
+#. translators: %s: log type name (e.g. Activity, Emails, Errors)
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "Delete ALL entries in \"%s\"? This cannot be undone."
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Entries deleted."
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Export started. The download will begin shortly."
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Nothing to export with the current filters."
+msgstr ""
+
+#: includes/modules/class-system-logs.php templates/partials/logs.php
+msgid "Close"
+msgstr ""
+
+#: includes/modules/class-system-logs.php templates/partials/logs.php
+msgid "Entry details"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "First occurrence"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Occurrences"
+msgstr ""
+
+#: includes/modules/class-system-logs.php templates/partials/images.php
+msgid "File"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "URL"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Context"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Sender"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "To"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Headers"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Attachments"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Body"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "The body of this email was not stored (the option was off when it was sent)."
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Body truncated: only the first 100 KB were stored."
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Images and external resources are blocked in this preview."
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Load external images"
+msgstr ""
+
+#. translators: 1: number of activities, 2: number of emails, 3: number of errors, 4: total error occurrences
+#. translators: 1: activities, 2: emails, 3: distinct errors, 4: error occurrences
+#: includes/modules/class-system-logs.php templates/partials/logs.php
+#, php-format
+msgid "Activity: %1$s · Emails: %2$s · Errors: %3$s (%4$s occurrences)"
+msgstr ""
+
+#. translators: %s: date of the oldest entry
+#: includes/modules/class-system-logs.php templates/partials/logs.php
+#, php-format
+msgid "Oldest entry: %s"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "WordPress"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Email"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Invalid log type."
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "The logs table does not exist. Reload the page to try to create it."
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Could not query the logs."
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Entry not found."
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Could not read the entry."
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Line"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Role"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Object ID"
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Nothing to export."
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "The logs table does not exist."
+msgstr ""
+
+#: includes/modules/class-system-logs.php
+msgid "Could not delete the entries."
+msgstr ""
+
+#. translators: 1: log type, 2: number of entries
+#: includes/modules/class-system-logs.php
+#, php-format
+msgid "%1$s logs deleted (%2$d entries)"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Refuse password login for users with 2FA (recommended)"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Allow password login (XML-RPC bypasses 2FA)"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "at login"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "when turning it off"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "when setting it up again"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "when generating new codes"
+msgstr ""
+
+#. translators: 1: username, 2: where it happened
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid "Invalid verification code for %1$s (%2$s)"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "This account uses two-factor authentication. Log in through the site's login page."
+msgstr ""
+
+#: includes/modules/class-two-factor.php templates/partials/security-2fa.php
+msgid "Two-step verification"
+msgstr ""
+
+#. translators: %s: username
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid "2FA setup required at the login of %s (deadline passed)"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "The two-step verification could not be completed. Try logging in again."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "2FA error during login (login allowed): "
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Another verification for this session is in progress. Wait a few seconds and log in again."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "The verification expired. Log in again."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "The verification expired or your connection changed address. Log in again."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "2FA error in the code step: "
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Another verification for this account is in progress. Try again in a few seconds."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Too many attempts with an invalid code on this account. Wait 15 minutes and log in again."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Enter the code from your authenticator app."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Too many attempts with an invalid code. Log in again."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Recovery code invalid or already used."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Invalid code. Check that your phone's clock is right and use the current code."
+msgstr ""
+
+#. translators: %d: attempts left
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid "%d attempt left."
+msgid_plural "%d attempts left."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: username, 2: codes left
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid "Recovery code used at the login of %1$s (%2$d left)"
+msgstr ""
+
+#. translators: 1: username, 2: number of invalid codes
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid "Code step locked for 15 min for %1$s after %2$d invalid codes"
+msgstr ""
+
+#. translators: %s: username
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid "2FA: too many invalid codes for %s"
+msgstr ""
+
+#. translators: 1: username, 2: number of failures, 3: site address, 4: IP
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid ""
+"The account %1$s entered a wrong two-step verification code %2$d times on %3$s, after getting the password right. The code step was locked for 15 minutes.\n"
+"If it was not the user, their password has probably leaked: change it.\n"
+"Last IP: %4$s"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "The setup expired. Log in again."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Too many attempts with an invalid code. Log in again to restart the setup."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Wrong code. Check that you scanned this site's QR code and that your phone's clock is right."
+msgstr ""
+
+#. translators: %s: username
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid "2FA turned on by %s (setup required at login)"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "2FA is on, but the verification expired. Log in again using the authenticator app."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Too many access attempts from this IP address. Wait a few minutes and try again."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Browser"
+msgstr ""
+
+#. translators: %s: username
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid "XML-RPC password login refused for %s (2FA mandatory and not set up)"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Your role requires two-factor authentication and the deadline to set it up has passed. Log in through the site's login page to set it up, then use an application password to connect via XML-RPC."
+msgstr ""
+
+#. translators: %s: username
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid "XML-RPC password login refused for %s (2FA on)"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "This account uses two-factor authentication. Use an application password to connect via XML-RPC."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "← Back to login"
+msgstr ""
+
+#. translators: %s: username
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid "Open your authenticator app and enter the 6-digit code for the account %s."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Authentication code"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "No access to the app? Type one of your recovery codes (format xxxx-xxxx-xx) in the same field."
+msgstr ""
+
+#. translators: %d: days
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid "Remember this device for %d day"
+msgid_plural "Remember this device for %d days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/modules/class-two-factor.php
+msgid "Verify"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Set up two-step verification"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Your role requires two-step verification."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Set it up now to finish logging in."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Install an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, Authy…)."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "In the app, scan the QR code below (or type the key manually)."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Enter the 6-digit code shown by the app."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "QR code for the authenticator app"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Enable JavaScript to see the QR code, or use the key below."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Key to type manually:"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Code generated by the app"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Turn on and continue"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Recovery codes"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Two-step verification is on."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Keep these recovery codes somewhere safe: they are only shown now. Each one works once, in case you lose your phone."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "I saved the codes, continue"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Copy"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Download .txt"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Close this window and log in again."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "You have logged in successfully."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Your two-step verification key can no longer be read (the security keys in wp-config.php were changed). Set up 2FA again in your profile. Until then, only recovery codes work."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Set up again now"
+msgstr ""
+
+#. translators: %d: codes left
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid "Only %d two-step verification recovery code left."
+msgid_plural "Only %d two-step verification recovery codes left."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/modules/class-two-factor.php
+msgid "Generate new codes in your profile."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Generate new codes"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Two-step verification is mandatory for your role and the deadline has passed. Set it up now to keep using the dashboard."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Set up now"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid "Two-step verification is mandatory for your role. Set it up within %1$d day (by %2$s). After that, login will require the setup."
+msgid_plural "Two-step verification is mandatory for your role. Set it up within %1$d days (by %2$s). After that, login will require the setup."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/modules/class-two-factor.php
+msgid "Two-step verification:"
+msgstr ""
+
+#: includes/modules/class-two-factor.php templates/partials/snippets.php
+msgid "Active"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Pending (mandatory)"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Two-factor authentication"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Temporarily disabled by the WPAT_DISABLE_2FA constant in wp-config.php. Login does not ask for a code while it exists."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Unavailable on this server: PHP has neither libsodium nor OpenSSL with AES-256-GCM."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Two-step verification is turned off on this site."
+msgstr ""
+
+#. translators: %s: date
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid "since %s"
+msgstr ""
+
+#. translators: %d: count
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid "%d recovery code available."
+msgid_plural "%d recovery codes available."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %d: count
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid "%d remembered device."
+msgid_plural "%d remembered devices."
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/modules/class-two-factor.php
+msgid "The current key cannot be read (the security keys in wp-config.php changed). Use \"Set up again\". You can confirm with your password."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Inactive"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "After the password, login will ask for a 6-digit code generated by an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, 1Password, Authy…)."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Mandatory for your role. The deadline has passed: set it up now."
+msgstr ""
+
+#. translators: %s: deadline date
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid "Mandatory for your role. Set it up by %s."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Generate new recovery codes"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Set up again (change device)"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Forget remembered devices"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Turn off"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Turn on two-factor authentication"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Your role requires 2FA, so it cannot be turned off, only set up again."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Current code or password"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "App code or your password"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Confirm"
+msgstr ""
+
+#: includes/modules/class-two-factor.php templates/partials/images.php
+#: templates/partials/menu-editor.php
+msgid "Cancel"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Install an authenticator app on your phone."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Scan the QR code (or type the key manually)."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "App code"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Turn on"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Keep these recovery codes somewhere safe: they are only shown now."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Each one works once, if you lose your phone. The previous codes no longer work."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "I saved the codes"
+msgstr ""
+
+#. translators: %d: count
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid "%d recovery code left"
+msgid_plural "%d recovery codes left"
+msgstr[0] ""
+msgstr[1] ""
+
+#: includes/modules/class-two-factor.php
+msgid "the deadline starts at the next login"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "deadline passed: the next login will require the setup"
+msgstr ""
+
+#. translators: %s: date
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid "deadline: %s"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Reset 2FA"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "For anyone who lost their phone and recovery codes: turns off 2FA for this account and erases the key, the codes and the remembered devices. If the role requires 2FA, the next login will ask for a new setup."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "2FA"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Copied!"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Could not copy. Select and copy it manually."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "File generated."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Recovery codes: two-step verification"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Site"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Generated on"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Each code works only once. Keep this file somewhere safe."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Could not draw the QR code. Use the manual key."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Use a recovery code"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Use the app code"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Please wait…"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Could not reach the server. Try again."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Enter the 6-digit code from the app."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Enter the current app code or your password."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "To turn it off, confirm with the current app code (or a recovery code) or with your password."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "To change devices, confirm with the current app code (or a recovery code) or with your password."
+msgstr ""
+
+#. translators: %s: issuer and account shown in the authenticator app, e.g. "My Site (admin)"
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid "Account in the app: %s"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "To generate new recovery codes, confirm with the current app code (or a recovery code) or with your password. The current codes stop working immediately."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Reset 2FA for this user? The key, the recovery codes and the remembered devices will be erased."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Forget all remembered devices? The next login on each of them will ask for the code."
+msgstr ""
+
+#. translators: 1: text with the number of users with 2FA on (e.g. "3 users"), 2: number of pending users
+#. translators: 1: "N users" with 2FA, 2: pending
+#: includes/modules/class-two-factor.php templates/partials/security-2fa.php
+#, php-format
+msgid "%1$s with 2FA on · %2$s pending in mandatory roles"
+msgstr ""
+
+#: includes/modules/class-two-factor.php templates/partials/security-2fa.php
+msgid "1 user"
+msgstr ""
+
+#. translators: %s: number of users (formatted number)
+#. translators: %s: count
+#: includes/modules/class-two-factor.php templates/partials/security-2fa.php
+#, php-format
+msgid "%s users"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Session expired. Reload the page."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Log in again."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Another verification is in progress. Try again in a few seconds."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Too many attempts. Wait 15 minutes and try again."
+msgstr ""
+
+#. translators: %s: username
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid "Recovery code used by %s in the profile"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Incorrect code or password."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "The setup expired. Start again."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Too many attempts with a wrong code. Start the setup again (a new QR code will be generated)."
+msgstr ""
+
+#. translators: %s: username
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid "2FA set up again by %s (new device)"
+msgstr ""
+
+#. translators: %s: username
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid "2FA turned on by %s"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Two-step verification is already off."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Your role requires two-step verification. Use \"Set up again\" to change devices."
+msgstr ""
+
+#. translators: %s: username
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid "2FA turned off by %s"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Two-step verification turned off."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Turn on two-step verification first."
+msgstr ""
+
+#. translators: %s: username
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid "New recovery codes generated by %s"
+msgstr ""
+
+#. translators: %s: username
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid "Remembered devices forgotten by %s"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "Devices forgotten. The next login on each of them will ask for the code."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "User not found."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "For your own account, use the options in your profile section."
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "You are not allowed to edit this user."
+msgstr ""
+
+#. translators: 1: user whose 2FA was reset, 2: administrator
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid "2FA of %1$s reset by %2$s"
+msgstr ""
+
+#. translators: %s: username of the account that was reset
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid "2FA reset: %s"
+msgstr ""
+
+#. translators: 1: administrator, 2: account that was reset, 3: site address, 4: IP
+#: includes/modules/class-two-factor.php
+#, php-format
+msgid ""
+"The administrator %1$s reset the two-step verification of the account %2$s on %3$s.\n"
+"IP: %4$s"
+msgstr ""
+
+#: includes/modules/class-two-factor.php
+msgid "2FA has been reset."
+msgstr ""
+
+#: includes/modules/class-utilities.php
+msgid "Invalid or malformed SVG: it could not be sanitized. Fix the file and try again."
+msgstr ""
+
+#: includes/modules/class-utilities.php
+msgid "The file is not a valid SVG (missing <svg> root element)."
+msgstr ""
+
+#: includes/modules/class-utilities.php
+msgid "Page not found."
+msgstr ""
+
+#: templates/partials/admin-panel.php
+msgid "Custom Interface"
+msgstr ""
+
+#: templates/partials/admin-panel.php
+msgid "Applies layout customizations to the WordPress admin: 220px wide sidebar, hidden welcome panel and Site Health, spacing adjustments."
+msgstr ""
+
+#: templates/partials/admin-panel.php
+msgid "Custom UI On/Off"
+msgstr ""
+
+#: templates/partials/admin-panel.php
+msgid "Logo"
+msgstr ""
+
+#: templates/partials/admin-panel.php
+msgid "Replaces the default WordPress logo in the admin bar with your own."
+msgstr ""
+
+#: templates/partials/admin-panel.php
+msgid "Select Logo"
+msgstr ""
+
+#: templates/partials/admin-panel.php
+msgid "Accepted formats: PNG, JPG. Recommended size: 40x40 pixels."
+msgstr ""
+
+#: templates/partials/admin-panel.php
+msgid "Menu Items"
+msgstr ""
+
+#: templates/partials/admin-panel.php
+msgid "Customize the admin bar by hiding items based on user roles."
+msgstr ""
+
+#: templates/partials/admin-panel.php
+msgid "Visibility"
+msgstr ""
+
+#: templates/partials/admin-panel.php
+msgid "Choose whether to show all items or hide specific items from certain user roles."
+msgstr ""
+
+#: templates/partials/admin-panel.php
+msgid "Show All"
+msgstr ""
+
+#: templates/partials/admin-panel.php
+msgid "Hide Specific"
+msgstr ""
+
+#: templates/partials/admin-panel.php
+msgid "Select the items you want to hide."
+msgstr ""
+
+#: templates/partials/admin-panel.php
+msgid "Loading items..."
+msgstr ""
+
+#: templates/partials/admin-panel.php templates/partials/utilities.php
+msgid "User Roles"
+msgstr ""
+
+#: templates/partials/admin-panel.php
+msgid "Select which roles the items will be hidden from. \"All\" includes visitors and roles created later."
+msgstr ""
+
+#: templates/partials/admin-panel.php templates/partials/menu-editor.php
+#: templates/partials/security-2fa.php templates/partials/utilities.php
+msgid "All"
+msgstr ""
+
+#: templates/partials/admin-panel.php
+msgid "Guest"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Supported by all current browsers. Fast to generate."
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Smaller files than WebP, but much slower to generate."
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Formats"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Generates WebP and/or AVIF versions next to each file (e.g. photo.jpg.webp). The original JPG/PNG/GIF and the WordPress thumbnails are never changed."
+msgstr ""
+
+#: templates/partials/images.php
+msgid "supported"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "not supported on this server"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Quality"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "If the generated version is not smaller than the original, it is discarded (\"no gain\"). Changed the quality? Use \"Re-optimize all\" to rebuild the existing versions."
+msgstr ""
+
+#: templates/partials/images.php
+msgid "On upload"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Optimizes each image right after WordPress generates the thumbnails (also when regenerating thumbnails). Very large images may stay pending for the batch."
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Optimize automatically on upload"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Include thumbnails (all generated sizes + original)"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Unchecked: only the main file gets optimized versions."
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Limit the size of large images"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Maximum long edge"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Uses WordPress's own feature: the original is kept and the site uses a \"-scaled\" copy. Unchecked = WordPress default (2560 px). Applies to new uploads; WordPress does not scale down PNGs."
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Metadata"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Phone photos carry location (GPS), camera model and other data that become public along with the image."
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Remove EXIF, XMP and IPTC from JPEGs"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Applies to new uploads even with \"Optimize automatically on upload\" off. For images already in the library, removal runs through the batch (\"Optimize pending\"), which needs at least one format checked."
+msgstr ""
+
+#: templates/partials/images.php
+msgid "No quality loss: only the metadata blocks are removed, the image is not recompressed (the color profile is kept). Photos with an EXIF orientation other than 1 are skipped, since they would appear rotated without the tag. WebP/AVIF versions never carry metadata, with or without this option."
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Animated GIF"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Static GIFs are optimized like any other image. For animated ones, choose what to do."
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Skip (keep only the GIF)"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Generate animated WebP"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Imagick with WebP unavailable: animated GIFs will be skipped"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Animated WebP requires the Imagick extension and preserves each frame's timing and the loop."
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Exclusions"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Images that should not get optimized versions."
+msgstr ""
+
+#: templates/partials/images.php
+msgid "File name patterns (one per line)"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "\"*\" matches any sequence; case does not matter. Compares only with the file name, without the folder."
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Skip files smaller than"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "0 = optimize all. Applies per file (small thumbnails are skipped too)."
+msgstr ""
+
+#: templates/partials/images.php
+msgid "To exclude a specific image, check \"Do not optimize this image\" in the attachment details in the Media Library."
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Delivery"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "How the site serves the optimized versions to visitors."
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Serve through <picture> (AVIF → WebP → original)"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "The browser picks the best format it supports; older ones still get the original. Turning this off only stops the delivery: the files stay on disk."
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Top images without lazy loading"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "images"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "WordPress already applies loading=\"lazy\" natively; here you only adjust how many of the first images on the page load without it. Empty = WordPress default (3)."
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Bulk optimization"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Processes the existing library in small batches. You can close the page: progress is saved on each image and \"Optimize pending\" picks up where it stopped (including a \"Re-optimize all\" run)."
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Eligible images"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Optimized images"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Pending images"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Excluded images"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Skipped images"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Optimize pending"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Re-optimize all"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Remove optimized versions"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Log"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Last 50 entries (the history keeps 300). The totals reflect the optimized versions that exist now, comparing each file with the smallest version generated."
+msgstr ""
+
+#: templates/partials/images.php
+msgid "files with an optimized version"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "saved"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "smaller than the originals"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "When"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Format"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Before"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "After"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Result"
+msgstr ""
+
+#: templates/partials/images.php
+msgid "Clear log"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "All actions"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "All statuses"
+msgstr ""
+
+#: templates/partials/logs.php templates/partials/snippets.php
+msgid "All types"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Login and password"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Logins, logouts, failed logins and password resets."
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Content and media"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Publishing, editing, trashing and deleting posts, pages, snippets and media."
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Users, plugins and themes"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Users created/deleted, role and profile changes; activation, installation and updates of plugins, themes and WordPress."
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Main WordPress settings (old value → new) and this plugin's settings (only the changed fields)."
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "The logs table does not exist yet or could not be created. Reload the page; if this notice persists, check that the database user is allowed to run CREATE TABLE."
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Log types"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Period"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "All time"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Today"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Last 7 days"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Last 30 days"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Custom"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "From"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Until"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "All users"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "All levels"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Search..."
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Search the entries"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Export CSV"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Clear"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Changes are saved automatically and take effect from the next page load."
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Activity log"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Who did what, when and from which IP: logins, content, users, plugins, themes and settings."
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Log activity"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Email log"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Every email the site sends through wp_mail(): recipient, subject, headers, attachments and the delivery result."
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Log emails"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Store the email body"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Up to 100 KB per email. HTML emails are shown in isolation (no scripts or external images)."
+msgstr ""
+
+#: templates/partials/logs.php templates/partials/security.php
+#: templates/partials/utilities.php
+msgid "Warning:"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "password reset and confirmation emails contain valid access links. With this option on, those links are visible to anyone who can open this tab."
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "PHP error log"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Warnings and fatal errors with file, line and the component they came from (plugin, theme or core). Repeats of the same error within 24h become a counter."
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Log PHP errors"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Include notices and deprecated"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "There are usually a lot of them. What PHP reports also depends on WP_DEBUG (when it is off, WordPress already filters out notices)."
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "This log does not replace debug.log: the default handling by PHP and other tools (such as Query Monitor) keeps working as usual."
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Retention"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Once a day, entries older than the period and anything above the total limit are deleted (oldest first)."
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Keep for (days)"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "1 to 3650"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Maximum entries"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "1,000 to 1,000,000 (the three types combined)"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Privacy"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Reduces the precision of stored IPs (useful for privacy laws such as GDPR and LGPD). Applies to new entries only."
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "Anonymize IPs (IPv4 x.x.x.0, IPv6 /48)"
+msgstr ""
+
+#: templates/partials/logs.php
+msgid "The IP comes from REMOTE_ADDR. Behind a proxy/CDN (Cloudflare etc.) entries may show the proxy's IP. Headers such as X-Forwarded-For are ignored because any client can forge them."
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "Smart Renaming"
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "Turn this on to organize the menu automatically into logical groups: SITE, STORE, BLOG, PLUGINS and SETTINGS. When it is off, the editor shows the current flat menu list and you can reorder/rename/hide items freely."
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "Each mode keeps its own customizations (order, names, icons, hidden items and links): what you change in one mode does not show up in the other. The first time Smart Renaming is turned on, it inherits the names, icons, hidden items and links from flat mode."
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "Turn On Smart Renaming"
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "Menu Structure"
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "Drag to reorder. Double-click to edit titles. Changes are saved automatically; the admin menu shows the result when the page is reloaded."
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "New Group"
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "New Link"
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "Expand all"
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "Collapse all"
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "Reloads the page so the admin menu shows the saved changes"
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "Refresh admin menu"
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "Restore"
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "Loading menu..."
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "Ungrouped Items"
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "In the admin menu they stay at the end, under the OTHERS group. Drag them into a group to organize them."
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "Apply To"
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "Select the user roles that will see the customized menu. \"All\" includes roles created later."
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "Group Name"
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "Icon"
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "Create Group"
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "Title"
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "Destination"
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "-- Select a page --"
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "Admin Pages"
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "Custom URL"
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "Add"
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "Edit Item"
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "Select Icon"
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "Search icon..."
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "Hide from Roles"
+msgstr ""
+
+#: templates/partials/menu-editor.php
+msgid "\"All\" = hidden from everyone, including roles created later. None checked = visible to everyone."
+msgstr ""
+
+#: templates/partials/menu-editor.php templates/partials/snippets.php
+msgid "Apply"
+msgstr ""
+
+#: templates/partials/security-2fa.php
+msgid "Two-step verification (2FA)"
+msgstr ""
+
+#: templates/partials/security-2fa.php
+msgid "The WPAT_DISABLE_2FA constant is set in wp-config.php: nothing below is in effect and login does not ask for a code. Remove it once access is back to normal."
+msgstr ""
+
+#: templates/partials/security-2fa.php
+msgid "Unavailable on this server: PHP has neither libsodium nor OpenSSL with AES-256-GCM, which are needed to store the keys safely."
+msgstr ""
+
+#: templates/partials/security-2fa.php
+msgid "Changes are saved automatically."
+msgstr ""
+
+#: templates/partials/security-2fa.php
+msgid "After the password, login asks for a 6-digit code from an authenticator app (TOTP). Each user turns it on in their own profile."
+msgstr ""
+
+#: templates/partials/security-2fa.php
+msgid "Allow 2FA on this site"
+msgstr ""
+
+#: templates/partials/security-2fa.php
+msgid "Off: the option disappears from profiles and login does not ask for a code. Keys already set up are kept and work again when you turn this back on."
+msgstr ""
+
+#: templates/partials/security-2fa.php
+msgid "Lost access?"
+msgstr ""
+
+#: templates/partials/security-2fa.php
+msgid "Each user can log in with one of their recovery codes. An administrator can reset another account's 2FA in that account's profile. As a last resort, add this to wp-config.php:"
+msgstr ""
+
+#: templates/partials/security-2fa.php
+msgid "and the site stops asking for the code until the line is removed."
+msgstr ""
+
+#: templates/partials/security-2fa.php
+msgid "Mandatory roles"
+msgstr ""
+
+#: templates/partials/security-2fa.php
+msgid "Users with these roles must set up 2FA. They cannot turn it off, only set it up again. \"All\" includes customers, subscribers and roles created later."
+msgstr ""
+
+#: templates/partials/security-2fa.php
+msgid "This includes your own role and you have not set up 2FA yet: set it up in your profile before the deadline."
+msgstr ""
+
+#: templates/partials/security-2fa.php
+msgid "Deadlines"
+msgstr ""
+
+#: templates/partials/security-2fa.php
+msgid "Grace period for users newly required to use 2FA, and how long a browser can skip the code."
+msgstr ""
+
+#: templates/partials/security-2fa.php
+msgid "Grace period (days)"
+msgstr ""
+
+#: templates/partials/security-2fa.php
+msgid "0 to 90. Counts from each user's first visit after the requirement; during the period they see a notice in the dashboard. After that, login requires the setup. 0 = required on the next visit."
+msgstr ""
+
+#: templates/partials/security-2fa.php
+msgid "Remember device (days)"
+msgstr ""
+
+#: templates/partials/security-2fa.php
+msgid "0 to 90. Shows the \"Remember this device\" option on the code screen; 0 turns it off (and invalidates devices already remembered). The password is still required."
+msgstr ""
+
+#: templates/partials/security-2fa.php templates/partials/security.php
+msgid "XML-RPC"
+msgstr ""
+
+#: templates/partials/security-2fa.php
+msgid "XML-RPC (older apps, Jetpack, external editors) has no way to ask for the code."
+msgstr ""
+
+#: templates/partials/security-2fa.php
+msgid "Application passwords (Users → Profile → Application Passwords) keep working with XML-RPC and the REST API even with 2FA: they are random keys created for a specific app and can be revoked at any time."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Changes are saved automatically. IP blocks only apply to login and the API. The site stays browsable for everyone."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Login protection"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Limit login attempts"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Temporarily blocks an IP that gets the password wrong too many times. Applies to login, “lost your password”, XML-RPC, application passwords and 2FA codes."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Turn on brute-force protection"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Failures allowed"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "3 to 100"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Within (min)"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "1 to 1440"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Block for (min)"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "1 to 10080 (7 days)"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Forbidden usernames"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "One per line. Anyone trying to log in with one of these names is blocked immediately, but only if the user does NOT exist on the site (bots try “admin” first)."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Blocked yourself? Wait for the block to expire, log in from another network or delete the wpat_security_lockouts option (WP-CLI: wp option delete wpat_security_lockouts)."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "IPs that are never blocked"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Office, agency or monitoring addresses. They do not count failures and are never blocked."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "One per line: IP (IPv4 or IPv6) or CIDR range. “#” starts a comment. Invalid lines are discarded on save."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Add my IP"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "How to identify the IP"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Behind a CDN or proxy, every visitor arrives with the proxy's IP. Compare the detected values with your real IP (e.g. search “what is my IP” on Google) and choose the source that shows yours."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Visitor IP source"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Not present in this request"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "(no valid IP, would use REMOTE_ADDR)"
+msgstr ""
+
+#. translators: %s: raw header value
+#: templates/partials/security.php
+#, php-format
+msgid "(header: %s)"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Public proxies in front of the site (X-Forwarded-For only):"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "1 in most cases. Use 2 when there is a CDN in front of the hosting proxy (the last IP in the list is the CDN's). A number higher than the real one lets visitors choose their own IP."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "only choose a header if the site really is behind that proxy/CDN. Without the proxy, any visitor can forge the header to escape a block or to block someone else's IP."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Even behind the proxy, CF-Connecting-IP and X-Forwarded-For can be forged if the origin server also accepts direct connections (bypassing the proxy): in that case, restrict the origin to the proxy's IPs in the hosting firewall."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "IPs blocked now"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Blocks expire on their own. Manually unblock anyone who was blocked by mistake."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Clear all"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "IP / username tried"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Reason / until"
+msgstr ""
+
+#: templates/partials/security.php templates/partials/snippets.php
+msgid "Actions"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Data exposure"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Login error messages"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "WordPress reveals whether the user exists (“username is not registered” vs. “incorrect password”). That confirms usernames to bots."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Show a generic message"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "A wrong username or password becomes “incorrect username, email or password”, with the “Lost your password?” link. Block and 2FA messages still appear as usual."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "User listing"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Bots discover usernames through /?author=1, the REST API (/wp-json/wp/v2/users), oEmbed and the users sitemap."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Block user enumeration"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "?author=N returns 404, the REST API user list requires login (the block editor keeps working for people who edit content), oEmbed stops naming the author and the users sitemap is removed."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Old interface (xmlrpc.php) heavily used in attacks: it tests hundreds of passwords per request and is used for pingback attacks."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Disable XML-RPC"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Removes all methods (including pingback), the X-Pingback header and the RSD link in the <head>."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Jetpack is active on this site."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "It relies on XML-RPC to talk to WordPress.com. Disabling it breaks the connection, stats, Publicize and other features."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Side effect: Jetpack and some older apps (mobile publishing, desktop editors) use XML-RPC."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Extra passwords that give access to the REST API and XML-RPC without going through the login screen (or 2FA)."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Disable application passwords"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Existing application passwords stop working and the section disappears from the profile (a notice takes its place)."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Side effect: integrations that use application passwords stop working (the official WordPress app, Zapier/Make, automations and some backup or deploy plugins)."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "PHP in the uploads folder"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "The uploads folder should only hold images and documents. A .php file there is almost always a backdoor sent through a vulnerable plugin."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Block PHP execution in uploads"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Writes a marked block (“# BEGIN Unclutter Admin”) to the .htaccess file in the uploads folder without touching the rest of the file. Turning this off removes only that block."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Is the server Nginx? See the equivalent rule"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "WordPress integrity"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Compares the core files with the official WordPress.org checksums and looks for unknown PHP files in wp-admin/ and wp-includes/ (where attackers hide backdoors)."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Check once a day"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Off by default. When you turn it on (or click “Check now”), the site queries the WordPress.org API: it sends the WordPress version and language and, as with every WordPress request, the site address."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Plugins, themes and uploads (wp-content/) are not part of this check. New problems are recorded in the Logs and trigger an email alert."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Check now"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Passwords"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Strong passwords"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Refuses weak passwords when creating a user, editing a profile or resetting a password (including in WooCommerce). Current passwords are not affected."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Require strong passwords"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Who it applies to"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Authors, editors and administrators"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Everyone, including subscribers and customers"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Breached passwords"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Refuses passwords that have already appeared in data breaches, which are the first ones bots try. At login, it warns anyone still using one."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Block breached passwords"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Off by default. When you turn it on, the site starts querying the external service Have I Been Pwned (only the prefix of the password hash is sent)."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Administrators"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Queries the public Have I Been Pwned database using k-anonymity: only the first 5 characters of the password's SHA-1 hash leave the server, and the comparison happens here. The password is never sent, stored or logged. If the service is down, the password is accepted (login never gets stuck because of this)."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "At login, the check runs at most once a day per user, after the page has already responded. If the password has been breached, the user sees a notice in the dashboard until they change it."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Alerts"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Recipients"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Who receives the email alerts. Empty = the site administrator's email."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Alert recipients"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "One email per line (up to 20)."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Send test email"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "When to alert"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "The emails are plain text, with site, date/time, IP, user and a link to this tab."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "IP blocked at login"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "One email per block, at most 10 per hour (in a distributed attack the rest only goes to the Logs)."
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Administrator login"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Only when the IP is new (not among the last 10 the person used)"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "WordPress files changed"
+msgstr ""
+
+#: templates/partials/security.php
+msgid "Only when the integrity check finds a NEW problem."
+msgstr ""
+
+#: templates/partials/snippets.php
+msgid "Front end"
+msgstr ""
+
+#: templates/partials/snippets.php
+msgid "Admin"
+msgstr ""
+
+#: templates/partials/snippets.php
+msgid "Single use"
+msgstr ""
+
+#: templates/partials/snippets.php
+msgid "Add and manage PHP, CSS and JavaScript snippets. Replaces manual edits to functions.php."
+msgstr ""
+
+#: templates/partials/snippets.php
+msgid "Add New"
+msgstr ""
+
+#: templates/partials/snippets.php
+msgid "Search snippets..."
+msgstr ""
+
+#: templates/partials/snippets.php
+msgid "All scopes"
+msgstr ""
+
+#: templates/partials/snippets.php
+msgid "All tags"
+msgstr ""
+
+#: templates/partials/snippets.php
+msgid "No snippets created yet"
+msgstr ""
+
+#: templates/partials/snippets.php
+msgid "Click \"Add New\" to get started, or import a JSON file below."
+msgstr ""
+
+#: templates/partials/snippets.php
+msgid "Name"
+msgstr ""
+
+#: templates/partials/snippets.php
+msgid "Scope"
+msgstr ""
+
+#: templates/partials/snippets.php
+msgid "Delete"
+msgstr ""
+
+#: templates/partials/snippets.php
+msgid "Bulk action"
+msgstr ""
+
+#: templates/partials/snippets.php
+msgid "Activate selected"
+msgstr ""
+
+#: templates/partials/snippets.php
+msgid "Deactivate selected"
+msgstr ""
+
+#: templates/partials/snippets.php
+msgid "Export selected"
+msgstr ""
+
+#: templates/partials/snippets.php
+msgid "Delete selected"
+msgstr ""
+
+#: templates/partials/snippets.php
+msgid "Import Snippets"
+msgstr ""
+
+#: templates/partials/snippets.php
+msgid "Imported snippets are inactive (draft) by default. Activate them manually after reviewing them."
+msgstr ""
+
+#: templates/partials/snippets.php
+msgid "Import"
+msgstr ""
+
+#. translators: %d: user ID
+#: templates/partials/utilities.php
+#, php-format
+msgid "User #%d (not found)"
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "SVG Upload"
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "Allows SVG files to be uploaded to the media library with automatic sanitization."
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "Turn On SVG Upload"
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "SVG files are sanitized automatically to remove potentially malicious code."
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "WebP Conversion"
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "Image optimization (WebP/AVIF, in bulk, without changing the originals) now lives in the tab"
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "Admin Notices"
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "Hides plugin and theme notices (nags) in the admin from specific user roles."
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "Hide Admin Notices"
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "Select which roles admin notices will be hidden from."
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "This hides all notices, including important security and update notices."
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "Disable Comments"
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "Turns off \"Allow people to submit comments on new posts\", turns on \"Automatically close comments on old posts\" and sets it to 1 day."
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "Disable WordPress Comments"
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "The original settings under Settings → Discussion are not changed in the database. Just turn this off to go back to the previous behavior."
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "Search Engine Visibility"
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "Shortcut to \"Discourage search engines from indexing this site\" under Settings → Reading. When this is off, the site is hidden from Google, Bing and the like."
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "Site visible to search engines"
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "The site is currently HIDDEN from search engines. Remember to turn this back on before going live."
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "Custom Login URL"
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "Replaces the default /wp-login.php address with a slug of your choice. Direct access to the old URL returns 404 and the admin area can only be reached through the new URL."
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "Turn On Custom Login URL"
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "Login URL slug"
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "Allowed: lowercase letters, numbers, hyphens and underscores. Reserved terms (login, admin, wp-admin, dashboard, etc.) are replaced with \"painel\"."
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "save the new address before closing this window. Once this is on, /wp-login.php returns 404 and the only way into the admin is through the slug you set."
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "Restrict Plugin Access"
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "Hides the \"Unclutter Admin\" item in the admin menu from specific user roles, or shows it only to the currently logged-in user."
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "Turn on access restriction"
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "Hide from User Roles"
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "Users with these roles will not see the plugin's menu item."
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "Show only to the currently logged-in user"
+msgstr ""
+
+#. translators: %s: name of the logged-in user
+#: templates/partials/utilities.php
+#, php-format
+msgid "When this is on, the plugin is visible only to %s. The role checkboxes above are ignored."
+msgstr ""
+
+#. translators: %s: identifier of the user with access
+#: templates/partials/utilities.php
+#, php-format
+msgid "Access currently granted only to: %s"
+msgstr ""
+
+#: templates/partials/utilities.php
+msgid "if you turn on \"only the current user\" and lose access, you will need to disable the option directly in the database (wpat_utilities) or through WP-CLI to get it back."
+msgstr ""
+
+#. Description of the plugin
+#: unclutter-admin.php
+msgid "Menu editor, image optimization, activity logs, login security and two-factor authentication for the WordPress admin, in one plugin."
+msgstr ""

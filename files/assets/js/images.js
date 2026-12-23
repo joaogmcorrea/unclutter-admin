@@ -21,6 +21,8 @@
 
     var cfg = window.wpatImages || {};
     var S = cfg.strings || {};
+    // Idioma do admin (lang do <html>, vindo do WP); vazio = padrão do navegador.
+    var LOCALE = document.documentElement.lang || undefined;
     var LABELS = cfg.statusLabels || {};
     var LOG_ROWS = 50;
 
@@ -152,7 +154,7 @@
     }
 
     function fmtNumber(n) {
-        return (Number(n) || 0).toLocaleString('pt-BR');
+        return (Number(n) || 0).toLocaleString(LOCALE);
     }
 
     function fmtBytes(bytes) {
@@ -161,7 +163,7 @@
         var units = ['B', 'KB', 'MB', 'GB', 'TB'];
         var i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
         var v = bytes / Math.pow(1024, i);
-        return v.toLocaleString('pt-BR', { maximumFractionDigits: i ? 1 : 0 }) + ' ' + units[i];
+        return v.toLocaleString(LOCALE, { maximumFractionDigits: i ? 1 : 0 }) + ' ' + units[i];
     }
 
     // O servidor manda 'when' já no fuso do site (igual às linhas renderizadas no PHP);
@@ -248,7 +250,7 @@
     function setRunning(isRunning) {
         $app.find('[data-img-action="optimize"], [data-img-action="force"], [data-img-action="remove"]').prop('disabled', isRunning);
         $progress.prop('hidden', !isRunning);
-        $pauseBtn.text(S.pause || 'Pausar');
+        $pauseBtn.text(S.pause || 'Pause');
     }
 
     function updateProgress() {
@@ -338,7 +340,7 @@
     function fail(message) {
         if (!run) { return; }
         run.paused = true;
-        $pauseBtn.text(S.resume || 'Continuar');
+        $pauseBtn.text(S.resume || 'Continue');
         setStatus(message, true);
     }
 
@@ -361,12 +363,12 @@
                 // "Continuar" depois de um aviso de travamento: nova chance completa.
                 run.repeats = 0;
                 run.lastIds = '';
-                $pauseBtn.text(S.pause || 'Pausar');
+                $pauseBtn.text(S.pause || 'Pause');
                 setStatus(run.mode === 'remove' ? S.removing : S.optimizing);
                 step();
             } else {
                 run.paused = true;
-                $pauseBtn.text(S.resume || 'Continuar');
+                $pauseBtn.text(S.resume || 'Continue');
                 setStatus(S.paused);
             }
         } else if (action === 'cancel' && run) {

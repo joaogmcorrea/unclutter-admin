@@ -22,6 +22,8 @@
     }
 
     var S = cfg.strings || {};
+    // Idioma do admin (lang do <html>, vindo do WP); vazio = padrão do navegador.
+    var LOCALE = document.documentElement.lang || undefined;
     var LIST_TYPES = ['activity', 'email', 'error'];
     var TAB_KEYS = LIST_TYPES.concat(['settings']);
     var LEVELS = ['info', 'notice', 'warning', 'error', 'critical'];
@@ -56,7 +58,7 @@
     function num(value) {
         var n = parseInt(value, 10) || 0;
         try {
-            return n.toLocaleString('pt-BR');
+            return n.toLocaleString(LOCALE);
         } catch (e) {
             return String(n);
         }

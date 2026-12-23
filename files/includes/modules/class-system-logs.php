@@ -1098,7 +1098,7 @@ class WPAT_System_Logs {
             'core'       => function_exists('__') ? __('WordPress (core)', 'unclutter-admin') : 'WordPress (core)',
             'snippet'    => function_exists('__') ? __('Snippet (Unclutter Admin)', 'unclutter-admin') : 'Snippet (Unclutter Admin)',
             'wp-content' => 'wp-content',
-            'outro'      => function_exists('__') ? __('Outro', 'unclutter-admin') : 'Outro',
+            'outro'      => function_exists('__') ? __('Other', 'unclutter-admin') : 'Other',
         ];
         if (isset($fixed[$component])) {
             return $fixed[$component];
@@ -1107,7 +1107,7 @@ class WPAT_System_Logs {
         $kinds = [
             'plugin'    => function_exists('__') ? __('Plugin', 'unclutter-admin') : 'Plugin',
             'mu-plugin' => function_exists('__') ? __('MU-plugin', 'unclutter-admin') : 'MU-plugin',
-            'theme'     => function_exists('__') ? __('Tema', 'unclutter-admin') : 'Tema',
+            'theme'     => function_exists('__') ? __('Theme', 'unclutter-admin') : 'Theme',
             'drop-in'   => function_exists('__') ? __('Drop-in', 'unclutter-admin') : 'Drop-in',
         ];
         if (count($parts) === 2 && isset($kinds[$parts[0]])) {
@@ -1209,7 +1209,7 @@ class WPAT_System_Logs {
             }
             // No wp_login o usuário atual ainda NÃO é quem acabou de logar
             // (wp_signon só grava o cookie) — o ator vem do parâmetro.
-            self::write('activity', 'login', sprintf('Login realizado: %s', $user->user_login), [], 'info', 'user', $user->ID, $user);
+            self::write('activity', 'login', sprintf(/* translators: %s: username */ __('Logged in: %s', 'unclutter-admin'), $user->user_login), [], 'info', 'user', $user->ID, $user);
         });
     }
 
@@ -1220,7 +1220,7 @@ class WPAT_System_Logs {
             if (!$user) {
                 return;
             }
-            self::write('activity', 'logout', sprintf('Logout: %s', $user->user_login), [], 'info', 'user', $user->ID, $user);
+            self::write('activity', 'logout', sprintf(/* translators: %s: username */ __('Logged out: %s', 'unclutter-admin'), $user->user_login), [], 'info', 'user', $user->ID, $user);
         });
     }
 
@@ -1245,7 +1245,7 @@ class WPAT_System_Logs {
             self::write(
                 'activity',
                 'login_failed',
-                sprintf('Falha de login para "%s"', $username),
+                sprintf(/* translators: %s: username */ __('Failed login for "%s"', 'unclutter-admin'), $username),
                 [
                     'username'    => $username,
                     'error_code'  => self::cut($code, 64),
@@ -1294,8 +1294,8 @@ class WPAT_System_Logs {
             self::db_state_restore($state);
         }
         self::update_row((int) $row->id, [
-            // Texto gravado sem tradução, como as demais mensagens do log.
-            'message' => self::clean_text(sprintf('Falha de login para "%s" (%d tentativas)', $username, max(2, $count)), self::MAX_MESSAGE_CHARS),
+            // Gravado no idioma de quem gerou o evento, como as demais mensagens do log.
+            'message' => self::clean_text(sprintf(/* translators: 1: username, 2: number of attempts */ __('Failed login for "%1$s" (%2$d attempts)', 'unclutter-admin'), $username, max(2, $count)), self::MAX_MESSAGE_CHARS),
         ]);
         return true;
     }
@@ -1304,7 +1304,7 @@ class WPAT_System_Logs {
         $this->guard(function () use ($user_login) {
             $login = self::clean_text(sanitize_text_field(wp_check_invalid_utf8((string) $user_login, true)), 100);
             $user  = get_user_by('login', $login);
-            self::write('activity', 'password_reset_requested', sprintf('Redefinição de senha solicitada para %s', $login), ['username' => $login], 'notice', 'user', $user ? $user->ID : 0);
+            self::write('activity', 'password_reset_requested', sprintf(/* translators: %s: username */ __('Password reset requested for %s', 'unclutter-admin'), $login), ['username' => $login], 'notice', 'user', $user ? $user->ID : 0);
         });
     }
 
@@ -1316,7 +1316,7 @@ class WPAT_System_Logs {
             // Pelo link de redefinição ninguém está logado: o ator é o próprio usuário.
             $current = self::resolve_current_user();
             $actor   = ($current instanceof WP_User && $current->ID) ? null : $user;
-            self::write('activity', 'password_reset', sprintf('Senha redefinida: %s', $user->user_login), [], 'notice', 'user', $user->ID, $actor);
+            self::write('activity', 'password_reset', sprintf(/* translators: %s: username */ __('Password was reset: %s', 'unclutter-admin'), $user->user_login), [], 'notice', 'user', $user->ID, $actor);
         });
     }
 
@@ -1388,7 +1388,7 @@ class WPAT_System_Logs {
 
     private static function post_title($post) {
         $title = isset($post->post_title) ? trim(wp_strip_all_tags((string) $post->post_title)) : '';
-        return $title === '' ? '(sem título)' : self::cut($title, 200);
+        return $title === '' ? __('(no title)', 'unclutter-admin') : self::cut($title, 200);
     }
 
     /**
@@ -1399,43 +1399,43 @@ class WPAT_System_Logs {
         $fresh = in_array($old_status, ['new', 'auto-draft'], true);
 
         if ($new_status === 'trash') {
-            return ['post_trashed', 'movido para a lixeira', 'notice'];
+            return ['post_trashed', __('moved to the trash', 'unclutter-admin'), 'notice'];
         }
         if ($post_type === 'wpat_snippet') {
             // Para snippets, "publicado" = ativo (o engine só executa publish).
             if ($new_status === 'publish') {
-                return ['snippet_activated', 'ativado', 'notice'];
+                return ['snippet_activated', __('activated', 'unclutter-admin'), 'notice'];
             }
             if ($new_status === 'wpat-error') {
-                return ['snippet_error', 'desativado por erro', 'warning'];
+                return ['snippet_error', __('deactivated by an error', 'unclutter-admin'), 'warning'];
             }
             if ($old_status === 'publish') {
-                return ['snippet_deactivated', 'desativado', 'notice'];
+                return ['snippet_deactivated', __('deactivated', 'unclutter-admin'), 'notice'];
             }
             if ($fresh) {
-                return ['post_created', 'criado (inativo)', 'info'];
+                return ['post_created', __('created (inactive)', 'unclutter-admin'), 'info'];
             }
-            return ['post_status_changed', sprintf('status alterado de %s para %s', $old_status, $new_status), 'info'];
+            return ['post_status_changed', sprintf(/* translators: 1: old status, 2: new status */ __('status changed from %1$s to %2$s', 'unclutter-admin'), $old_status, $new_status), 'info'];
         }
         if ($new_status === 'publish') {
-            return ['post_published', 'publicado', 'info'];
+            return ['post_published', __('published', 'unclutter-admin'), 'info'];
         }
         if ($new_status === 'future') {
-            return ['post_scheduled', 'agendado', 'info'];
+            return ['post_scheduled', __('scheduled', 'unclutter-admin'), 'info'];
         }
         if ($new_status === 'private') {
-            return ['post_private', 'publicado como privado', 'info'];
+            return ['post_private', __('published as private', 'unclutter-admin'), 'info'];
         }
         if (in_array($old_status, ['publish', 'private'], true)) {
-            return ['post_unpublished', sprintf('despublicado (agora: %s)', $new_status), 'notice'];
+            return ['post_unpublished', sprintf(/* translators: %s: new status */ __('unpublished (now: %s)', 'unclutter-admin'), $new_status), 'notice'];
         }
         if ($new_status === 'pending') {
-            return ['post_pending', 'enviado para revisão', 'info'];
+            return ['post_pending', __('submitted for review', 'unclutter-admin'), 'info'];
         }
         if ($new_status === 'draft' && $fresh) {
-            return ['post_created', 'criado como rascunho', 'info'];
+            return ['post_created', __('created as a draft', 'unclutter-admin'), 'info'];
         }
-        return ['post_status_changed', sprintf('status alterado de %s para %s', $old_status, $new_status), 'info'];
+        return ['post_status_changed', sprintf(/* translators: 1: old status, 2: new status */ __('status changed from %1$s to %2$s', 'unclutter-admin'), $old_status, $new_status), 'info'];
     }
 
     public function on_transition_post_status($new_status, $old_status, $post) {
@@ -1513,14 +1513,14 @@ class WPAT_System_Logs {
             }
             $is_snippet = $after->post_type === 'wpat_snippet';
             $labels     = [
-                'title'   => 'título',
-                'content' => $is_snippet ? 'código' : 'conteúdo',
-                'excerpt' => $is_snippet ? 'descrição' : 'resumo',
+                'title'   => __('title', 'unclutter-admin'),
+                'content' => $is_snippet ? __('code', 'unclutter-admin') : __('content', 'unclutter-admin'),
+                'excerpt' => $is_snippet ? __('description', 'unclutter-admin') : __('excerpt', 'unclutter-admin'),
                 'status'  => 'status',
                 'slug'    => 'slug',
-                'author'  => 'autor',
-                'date'    => 'data',
-                'parent'  => 'ascendente',
+                'author'  => __('author', 'unclutter-admin'),
+                'date'    => __('date', 'unclutter-admin'),
+                'parent'  => __('parent', 'unclutter-admin'),
             ];
             $changed = [];
             foreach ($changes as $key => $did) {
@@ -1540,7 +1540,7 @@ class WPAT_System_Logs {
             self::write(
                 'activity',
                 'post_updated',
-                sprintf('%s "%s" editado (alterado: %s)', self::post_type_label($after->post_type), $title, implode(', ', $changed)),
+                sprintf(/* translators: 1: content type, 2: title, 3: changed fields */ __('%1$s "%2$s" edited (changed: %3$s)', 'unclutter-admin'), self::post_type_label($after->post_type), $title, implode(', ', $changed)),
                 $context,
                 $is_snippet && $changes['content'] ? 'notice' : 'info',
                 $after->post_type,
@@ -1559,7 +1559,7 @@ class WPAT_System_Logs {
             self::write(
                 'activity',
                 'post_untrashed',
-                sprintf('%s "%s" restaurado da lixeira', self::post_type_label($post->post_type), $title),
+                sprintf(/* translators: 1: content type, 2: title */ __('%1$s "%2$s" restored from the trash', 'unclutter-admin'), self::post_type_label($post->post_type), $title),
                 ['post_type' => $post->post_type, 'title' => $title, 'to' => $post->post_status],
                 'info',
                 $post->post_type,
@@ -1594,7 +1594,7 @@ class WPAT_System_Logs {
             self::write(
                 'activity',
                 'post_deleted',
-                sprintf('%s "%s" excluído permanentemente', self::post_type_label($snap['post_type']), $snap['title']),
+                sprintf(/* translators: 1: content type, 2: title */ __('%1$s "%2$s" permanently deleted', 'unclutter-admin'), self::post_type_label($snap['post_type']), $snap['title']),
                 $snap,
                 'warning',
                 $snap['post_type'],
@@ -1619,7 +1619,7 @@ class WPAT_System_Logs {
                 return;
             }
             $ctx = self::attachment_context($post);
-            self::write('activity', 'media_uploaded', sprintf('Mídia enviada: %s', $ctx['file'] ?: $ctx['title']), $ctx, 'info', 'attachment', $post->ID);
+            self::write('activity', 'media_uploaded', sprintf(/* translators: %s: file name */ __('Media uploaded: %s', 'unclutter-admin'), $ctx['file'] ?: $ctx['title']), $ctx, 'info', 'attachment', $post->ID);
         });
     }
 
@@ -1634,7 +1634,7 @@ class WPAT_System_Logs {
                 return;
             }
             $ctx = self::attachment_context($post);
-            self::write('activity', 'media_edited', sprintf('Mídia editada: %s', $ctx['title']), $ctx, 'info', 'attachment', $post->ID);
+            self::write('activity', 'media_edited', sprintf(/* translators: %s: media title */ __('Media edited: %s', 'unclutter-admin'), $ctx['title']), $ctx, 'info', 'attachment', $post->ID);
         });
     }
 
@@ -1645,7 +1645,7 @@ class WPAT_System_Logs {
                 return;
             }
             $ctx = self::attachment_context($post);
-            self::write('activity', 'media_deleted', sprintf('Mídia excluída: %s', $ctx['file'] ?: $ctx['title']), $ctx, 'warning', 'attachment', $post->ID);
+            self::write('activity', 'media_deleted', sprintf(/* translators: %s: file name */ __('Media deleted: %s', 'unclutter-admin'), $ctx['file'] ?: $ctx['title']), $ctx, 'warning', 'attachment', $post->ID);
         });
     }
 
@@ -1680,7 +1680,7 @@ class WPAT_System_Logs {
             self::write(
                 'activity',
                 'user_created',
-                sprintf('Usuário criado: %s (%s)', $user->user_login, self::role_name($role) ?: 'sem função'),
+                sprintf(/* translators: 1: username, 2: role */ __('User created: %1$s (%2$s)', 'unclutter-admin'), $user->user_login, self::role_name($role) ?: __('no role', 'unclutter-admin')),
                 ['login' => $user->user_login, 'email' => $user->user_email, 'role' => $role],
                 'notice',
                 'user',
@@ -1707,11 +1707,11 @@ class WPAT_System_Logs {
             $user_id = (int) $user_id;
             $snap    = $this->deleted_users[$user_id] ?? ['login' => '#' . $user_id, 'email' => '', 'role' => ''];
             unset($this->deleted_users[$user_id]);
-            $message = sprintf('Usuário excluído: %s', $snap['login']);
+            $message = sprintf(/* translators: %s: username */ __('User deleted: %s', 'unclutter-admin'), $snap['login']);
             if ($reassign) {
                 $to                 = get_userdata((int) $reassign);
                 $snap['reassign_to'] = $to ? $to->user_login : '#' . (int) $reassign;
-                $message           .= sprintf(' (conteúdo transferido para %s)', $snap['reassign_to']);
+                $message           .= sprintf(/* translators: %s: username */ __(' (content transferred to %s)', 'unclutter-admin'), $snap['reassign_to']);
             }
             self::write('activity', 'user_deleted', $message, $snap, 'warning', 'user', $user_id);
         });
@@ -1732,7 +1732,7 @@ class WPAT_System_Logs {
             self::write(
                 'activity',
                 'user_role_changed',
-                sprintf('Função de %s alterada: %s → %s', $user->user_login, $from, self::role_name($role) ?: 'nenhuma'),
+                sprintf(/* translators: 1: username, 2: old role, 3: new role */ __('Role of %1$s changed: %2$s → %3$s', 'unclutter-admin'), $user->user_login, $from, self::role_name($role) ?: __('none', 'unclutter-admin')),
                 ['from' => $old_roles, 'to' => (string) $role],
                 'notice',
                 'user',
@@ -1748,13 +1748,14 @@ class WPAT_System_Logs {
                 return;
             }
             $fields = [
-                'user_email'    => 'e-mail',
-                'display_name'  => 'nome de exibição',
+                'user_email'    => __('email', 'unclutter-admin'),
+                'display_name'  => __('display name', 'unclutter-admin'),
                 'user_url'      => 'site',
                 'user_nicename' => 'slug',
             ];
             $changed = [];
             $context = [];
+            $password_changed = false;
             foreach ($fields as $field => $label) {
                 if ((string) $old_user_data->$field !== (string) $new->$field) {
                     $changed[] = $label;
@@ -1767,7 +1768,8 @@ class WPAT_System_Logs {
             }
             // Só o FATO de a senha ter mudado (comparação de hash) — nunca valores.
             if ((string) $old_user_data->user_pass !== (string) $new->user_pass) {
-                $changed[] = 'senha';
+                $password_changed = true;
+                $changed[]        = __('password', 'unclutter-admin');
             }
             // Fora das telas de perfil, wp_update_user sem mudança visível (plugins
             // sincronizando dados) seria ruído. Nas telas, metas (nome, bio...) também contam.
@@ -1786,9 +1788,13 @@ class WPAT_System_Logs {
             self::write(
                 'activity',
                 'user_updated',
-                sprintf('Perfil de %s atualizado%s', $new->user_login, $changed ? ' (alterado: ' . implode(', ', $changed) . ')' : ''),
+                $changed
+                    /* translators: 1: username, 2: changed fields */
+                    ? sprintf(__('Profile of %1$s updated (changed: %2$s)', 'unclutter-admin'), $new->user_login, implode(', ', $changed))
+                    /* translators: %s: username */
+                    : sprintf(__('Profile of %s updated', 'unclutter-admin'), $new->user_login),
                 $context,
-                in_array('senha', $changed, true) || isset($context['email_to']) ? 'notice' : 'info',
+                $password_changed || isset($context['email_to']) ? 'notice' : 'info',
                 'user',
                 $new->ID
             );
@@ -1819,14 +1825,14 @@ class WPAT_System_Logs {
     public function on_activated_plugin($plugin, $network_wide = false) {
         $this->guard(function () use ($plugin, $network_wide) {
             $data = self::plugin_data($plugin);
-            self::write('activity', 'plugin_activated', sprintf('Plugin ativado: %s', $data['name']), ['plugin' => (string) $plugin, 'name' => $data['name'], 'version' => $data['version'], 'network' => (bool) $network_wide], 'notice', 'plugin', 0);
+            self::write('activity', 'plugin_activated', sprintf(/* translators: %s: plugin name */ __('Plugin activated: %s', 'unclutter-admin'), $data['name']), ['plugin' => (string) $plugin, 'name' => $data['name'], 'version' => $data['version'], 'network' => (bool) $network_wide], 'notice', 'plugin', 0);
         });
     }
 
     public function on_deactivated_plugin($plugin, $network_wide = false) {
         $this->guard(function () use ($plugin, $network_wide) {
             $data = self::plugin_data($plugin);
-            self::write('activity', 'plugin_deactivated', sprintf('Plugin desativado: %s', $data['name']), ['plugin' => (string) $plugin, 'name' => $data['name'], 'version' => $data['version'], 'network' => (bool) $network_wide], 'notice', 'plugin', 0);
+            self::write('activity', 'plugin_deactivated', sprintf(/* translators: %s: plugin name */ __('Plugin deactivated: %s', 'unclutter-admin'), $data['name']), ['plugin' => (string) $plugin, 'name' => $data['name'], 'version' => $data['version'], 'network' => (bool) $network_wide], 'notice', 'plugin', 0);
         });
     }
 
@@ -1841,9 +1847,9 @@ class WPAT_System_Logs {
         $this->guard(function () use ($plugin_file, $deleted) {
             $data = $this->plugin_names[(string) $plugin_file] ?? ['name' => (string) $plugin_file, 'version' => ''];
             if ($deleted) {
-                self::write('activity', 'plugin_deleted', sprintf('Plugin excluído: %s', $data['name']), ['plugin' => (string) $plugin_file, 'name' => $data['name'], 'version' => $data['version']], 'warning', 'plugin', 0);
+                self::write('activity', 'plugin_deleted', sprintf(/* translators: %s: plugin name */ __('Plugin deleted: %s', 'unclutter-admin'), $data['name']), ['plugin' => (string) $plugin_file, 'name' => $data['name'], 'version' => $data['version']], 'warning', 'plugin', 0);
             } else {
-                self::write('activity', 'plugin_deleted', sprintf('Falha ao excluir o plugin %s', $data['name']), ['plugin' => (string) $plugin_file, 'name' => $data['name'], 'failed' => true], 'error', 'plugin', 0);
+                self::write('activity', 'plugin_deleted', sprintf(/* translators: %s: plugin name */ __('Could not delete the plugin %s', 'unclutter-admin'), $data['name']), ['plugin' => (string) $plugin_file, 'name' => $data['name'], 'failed' => true], 'error', 'plugin', 0);
             }
         });
     }
@@ -1934,15 +1940,15 @@ class WPAT_System_Logs {
                 $parts[] = $item['name'] . $ver;
             }
             $what = [
-                'plugin:install' => count($items) > 1 ? 'Plugins instalados' : 'Plugin instalado',
-                'plugin:update'  => count($items) > 1 ? 'Plugins atualizados' : 'Plugin atualizado',
-                'theme:install'  => count($items) > 1 ? 'Temas instalados' : 'Tema instalado',
-                'theme:update'   => count($items) > 1 ? 'Temas atualizados' : 'Tema atualizado',
+                'plugin:install' => count($items) > 1 ? __('Plugins installed', 'unclutter-admin') : __('Plugin installed', 'unclutter-admin'),
+                'plugin:update'  => count($items) > 1 ? __('Plugins updated', 'unclutter-admin') : __('Plugin updated', 'unclutter-admin'),
+                'theme:install'  => count($items) > 1 ? __('Themes installed', 'unclutter-admin') : __('Theme installed', 'unclutter-admin'),
+                'theme:update'   => count($items) > 1 ? __('Themes updated', 'unclutter-admin') : __('Theme updated', 'unclutter-admin'),
             ][$type . ':' . $action];
             $message = $what . ': ' . ($parts ? implode(', ', $parts) : '—');
             $context = ['items' => $items];
             if ($failed) {
-                $message          = 'Possível falha — ' . $message;
+                $message          = __('Possible failure: ', 'unclutter-admin') . $message;
                 $context['error'] = self::clean_text($result->get_error_message(), 500);
             }
             self::write('activity', $type . '_' . ($action === 'install' ? 'installed' : 'updated'), $message, $context, $failed ? 'error' : 'notice', $type, 0);
@@ -1955,7 +1961,7 @@ class WPAT_System_Logs {
             self::write(
                 'activity',
                 'theme_switched',
-                $old !== '' ? sprintf('Tema alterado: %s → %s', $old, $new_name) : sprintf('Tema ativado: %s', $new_name),
+                $old !== '' ? sprintf(/* translators: 1: old theme, 2: new theme */ __('Theme changed: %1$s → %2$s', 'unclutter-admin'), $old, $new_name) : sprintf(/* translators: %s: theme name */ __('Theme activated: %s', 'unclutter-admin'), $new_name),
                 [
                     'from' => ($old_theme instanceof WP_Theme) ? $old_theme->get_stylesheet() : '',
                     'to'   => ($new_theme instanceof WP_Theme) ? $new_theme->get_stylesheet() : (string) $new_name,
@@ -1980,7 +1986,7 @@ class WPAT_System_Logs {
             self::write(
                 'activity',
                 'theme_deleted',
-                $deleted ? sprintf('Tema excluído: %s', $name) : sprintf('Falha ao excluir o tema %s', $name),
+                $deleted ? sprintf(/* translators: %s: theme name */ __('Theme deleted: %s', 'unclutter-admin'), $name) : sprintf(/* translators: %s: theme name */ __('Could not delete the theme %s', 'unclutter-admin'), $name),
                 ['theme' => (string) $stylesheet, 'name' => $name, 'failed' => !$deleted],
                 $deleted ? 'warning' : 'error',
                 'theme',
@@ -1996,8 +2002,8 @@ class WPAT_System_Logs {
                 'activity',
                 'core_updated',
                 $from !== '' && $from !== (string) $new_version
-                    ? sprintf('WordPress atualizado: %s → %s', $from, $new_version)
-                    : sprintf('WordPress atualizado para %s', $new_version),
+                    ? sprintf(/* translators: 1: old version, 2: new version */ __('WordPress updated: %1$s → %2$s', 'unclutter-admin'), $from, $new_version)
+                    : sprintf(/* translators: %s: version */ __('WordPress updated to %s', 'unclutter-admin'), $new_version),
                 ['from' => $from, 'to' => (string) $new_version],
                 'notice',
                 'core',
@@ -2010,43 +2016,60 @@ class WPAT_System_Logs {
     // Configurações
     // ------------------------------------------------------------
 
+    /**
+     * Options do core vigiadas. Só os nomes: o on_updated_option consulta a lista em TODA
+     * gravação de option, às vezes antes de o WordPress carregar as traduções. Nome novo
+     * entra aqui e em core_setting_labels().
+     */
+    private static function core_setting_names() {
+        return [
+            'blogname', 'blogdescription', 'siteurl', 'home', 'admin_email', 'new_admin_email',
+            'users_can_register', 'default_role', 'timezone_string', 'gmt_offset', 'date_format',
+            'time_format', 'start_of_week', 'WPLANG', 'posts_per_page', 'posts_per_rss', 'show_on_front',
+            'page_on_front', 'page_for_posts', 'blog_public', 'default_comment_status',
+            'comment_registration', 'comment_moderation', 'permalink_structure', 'category_base', 'tag_base',
+            'thumbnail_size_w', 'thumbnail_size_h', 'thumbnail_crop', 'medium_size_w', 'medium_size_h',
+            'large_size_w', 'large_size_h', 'uploads_use_yearmonth_folders',
+        ];
+    }
+
     /** Configurações do core vigiadas (rótulos = nomes das telas de Configurações). */
     public static function core_setting_labels() {
         return [
-            'blogname'                      => 'Título do site',
-            'blogdescription'               => 'Descrição',
-            'siteurl'                       => 'Endereço do WordPress (URL)',
-            'home'                          => 'Endereço do site (URL)',
-            'admin_email'                   => 'E-mail de administração',
-            'new_admin_email'               => 'Novo e-mail de administração (pendente)',
-            'users_can_register'            => 'Qualquer pessoa pode se registrar',
-            'default_role'                  => 'Função padrão de novos usuários',
-            'timezone_string'               => 'Fuso horário',
-            'gmt_offset'                    => 'Fuso horário (UTC±)',
-            'date_format'                   => 'Formato de data',
-            'time_format'                   => 'Formato de hora',
-            'start_of_week'                 => 'A semana começa em',
-            'WPLANG'                        => 'Idioma do site',
-            'posts_per_page'                => 'Páginas do blog mostram no máximo',
-            'posts_per_rss'                 => 'Feeds mostram os últimos',
-            'show_on_front'                 => 'Sua página inicial exibe',
-            'page_on_front'                 => 'Página inicial',
-            'page_for_posts'                => 'Página de posts',
-            'blog_public'                   => 'Visibilidade para mecanismos de busca',
-            'default_comment_status'        => 'Permitir comentários em novos posts',
-            'comment_registration'          => 'Exigir login para comentar',
-            'comment_moderation'            => 'Moderação manual de comentários',
-            'permalink_structure'           => 'Estrutura de links permanentes',
-            'category_base'                 => 'Base das categorias',
-            'tag_base'                      => 'Base das tags',
-            'thumbnail_size_w'              => 'Miniatura — largura',
-            'thumbnail_size_h'              => 'Miniatura — altura',
-            'thumbnail_crop'                => 'Miniatura — cortar',
-            'medium_size_w'                 => 'Tamanho médio — largura',
-            'medium_size_h'                 => 'Tamanho médio — altura',
-            'large_size_w'                  => 'Tamanho grande — largura',
-            'large_size_h'                  => 'Tamanho grande — altura',
-            'uploads_use_yearmonth_folders' => 'Organizar uploads em pastas de ano/mês',
+            'blogname'                      => __('Site title', 'unclutter-admin'),
+            'blogdescription'               => __('Tagline', 'unclutter-admin'),
+            'siteurl'                       => __('WordPress Address (URL)', 'unclutter-admin'),
+            'home'                          => __('Site Address (URL)', 'unclutter-admin'),
+            'admin_email'                   => __('Administration email address', 'unclutter-admin'),
+            'new_admin_email'               => __('New administration email address (pending)', 'unclutter-admin'),
+            'users_can_register'            => __('Anyone can register', 'unclutter-admin'),
+            'default_role'                  => __('New user default role', 'unclutter-admin'),
+            'timezone_string'               => __('Timezone', 'unclutter-admin'),
+            'gmt_offset'                    => __('Timezone (UTC±)', 'unclutter-admin'),
+            'date_format'                   => __('Date format', 'unclutter-admin'),
+            'time_format'                   => __('Time format', 'unclutter-admin'),
+            'start_of_week'                 => __('Week starts on', 'unclutter-admin'),
+            'WPLANG'                        => __('Site language', 'unclutter-admin'),
+            'posts_per_page'                => __('Blog pages show at most', 'unclutter-admin'),
+            'posts_per_rss'                 => __('Syndication feeds show the most recent', 'unclutter-admin'),
+            'show_on_front'                 => __('Your homepage displays', 'unclutter-admin'),
+            'page_on_front'                 => __('Homepage', 'unclutter-admin'),
+            'page_for_posts'                => __('Posts page', 'unclutter-admin'),
+            'blog_public'                   => __('Search engine visibility', 'unclutter-admin'),
+            'default_comment_status'        => __('Allow comments on new posts', 'unclutter-admin'),
+            'comment_registration'          => __('Users must be logged in to comment', 'unclutter-admin'),
+            'comment_moderation'            => __('Comments must be manually approved', 'unclutter-admin'),
+            'permalink_structure'           => __('Permalink structure', 'unclutter-admin'),
+            'category_base'                 => __('Category base', 'unclutter-admin'),
+            'tag_base'                      => __('Tag base', 'unclutter-admin'),
+            'thumbnail_size_w'              => __('Thumbnail width', 'unclutter-admin'),
+            'thumbnail_size_h'              => __('Thumbnail height', 'unclutter-admin'),
+            'thumbnail_crop'                => __('Thumbnail crop', 'unclutter-admin'),
+            'medium_size_w'                 => __('Medium size width', 'unclutter-admin'),
+            'medium_size_h'                 => __('Medium size height', 'unclutter-admin'),
+            'large_size_w'                  => __('Large size width', 'unclutter-admin'),
+            'large_size_h'                  => __('Large size height', 'unclutter-admin'),
+            'uploads_use_yearmonth_folders' => __('Organize uploads into month- and year-based folders', 'unclutter-admin'),
         ];
     }
 
@@ -2067,7 +2090,7 @@ class WPAT_System_Logs {
     private static function watched_options() {
         if (self::$watched_options === null) {
             self::$watched_options = [];
-            foreach (array_keys(self::core_setting_labels()) as $name) {
+            foreach (self::core_setting_names() as $name) {
                 self::$watched_options[$name] = 'core';
             }
             foreach (self::wpat_option_names() as $name) {
@@ -2148,16 +2171,16 @@ class WPAT_System_Logs {
                 }
                 // Só as chaves: valores do plugin podem ser grandes (menu inteiro) e
                 // não precisam ficar duplicados no log.
-                $message = sprintf('Configuração do Unclutter Admin alterada (%s): %s', $option, implode(', ', $keys));
+                $message = sprintf(/* translators: 1: option name, 2: changed fields */ __('Unclutter Admin setting changed (%1$s): %2$s', 'unclutter-admin'), $option, implode(', ', $keys));
                 $context = ['option' => $option, 'changed_keys' => $keys];
             } else {
                 // Options escalares do plugin (wpat_smart_rename_enabled) são flags.
-                $from = self::to_bool($old_value) ? 'ligado' : 'desligado';
-                $to   = self::to_bool($value) ? 'ligado' : 'desligado';
+                $from = self::to_bool($old_value) ? __('on', 'unclutter-admin') : __('off', 'unclutter-admin');
+                $to   = self::to_bool($value) ? __('on', 'unclutter-admin') : __('off', 'unclutter-admin');
                 if ($existed && $from === $to) {
                     return;
                 }
-                $message = sprintf('Configuração do Unclutter Admin alterada (%s): %s → %s', $option, $from, $to);
+                $message = sprintf(/* translators: 1: option name, 2: old value, 3: new value */ __('Unclutter Admin setting changed (%1$s): %2$s → %3$s', 'unclutter-admin'), $option, $from, $to);
                 $context = ['option' => $option, 'from' => $from, 'to' => $to];
             }
             self::write('activity', 'wpat_settings_updated', $message, $context, 'notice', 'option', 0);
@@ -2168,9 +2191,9 @@ class WPAT_System_Logs {
             return;
         }
         $labels  = self::core_setting_labels();
-        $from    = $existed ? self::value_to_text($old_value) : '(não definido)';
+        $from    = $existed ? self::value_to_text($old_value) : __('(not set)', 'unclutter-admin');
         $to      = self::value_to_text($value);
-        $message = sprintf('Configuração "%s" alterada: %s → %s', $labels[$option] ?? $option, $from, $to);
+        $message = sprintf(/* translators: 1: setting name, 2: old value, 3: new value */ __('Setting "%1$s" changed: %2$s → %3$s', 'unclutter-admin'), $labels[$option] ?? $option, $from, $to);
         self::write('activity', 'setting_updated', $message, ['option' => $option, 'from' => $from, 'to' => $to], 'notice', 'option', 0);
     }
 
@@ -2272,7 +2295,7 @@ class WPAT_System_Logs {
                 }
                 $context['body'] = self::clean_text($body, self::MAX_BODY_BYTES);
             }
-            $id = self::write('email', 'email_pending', $subject !== '' ? $subject : '(sem assunto)', $context, 'info', 'email', 0);
+            $id = self::write('email', 'email_pending', $subject !== '' ? $subject : __('(no subject)', 'unclutter-admin'), $context, 'info', 'email', 0);
             // Empilha mesmo com id 0 para manter a pilha alinhada com os hooks de resultado.
             $this->mail_stack[] = ['id' => $id, 'context' => $context];
         } catch (\Throwable $e) {
@@ -2353,7 +2376,7 @@ class WPAT_System_Logs {
             self::write(
                 'email',
                 'email_failed',
-                self::clean_text(is_scalar($data['subject'] ?? '') ? (string) ($data['subject'] ?? '') : '', 500) ?: '(sem assunto)',
+                self::clean_text(is_scalar($data['subject'] ?? '') ? (string) ($data['subject'] ?? '') : '', 500) ?: __('(no subject)', 'unclutter-admin'),
                 [
                     'status'      => 'failed',
                     'to'          => self::normalize_list($data['to'] ?? []),
@@ -2413,19 +2436,19 @@ class WPAT_System_Logs {
 
     public static function get_type_labels() {
         return [
-            'activity' => __('Atividades', 'unclutter-admin'),
-            'email'    => __('E-mails', 'unclutter-admin'),
-            'error'    => __('Erros', 'unclutter-admin'),
+            'activity' => __('Activity', 'unclutter-admin'),
+            'email'    => __('Emails', 'unclutter-admin'),
+            'error'    => __('Errors', 'unclutter-admin'),
         ];
     }
 
     public static function level_labels() {
         return [
             'info'     => __('Info', 'unclutter-admin'),
-            'notice'   => __('Aviso', 'unclutter-admin'),
-            'warning'  => __('Alerta', 'unclutter-admin'),
-            'error'    => __('Erro', 'unclutter-admin'),
-            'critical' => __('Crítico', 'unclutter-admin'),
+            'notice'   => __('Notice', 'unclutter-admin'),
+            'warning'  => __('Warning', 'unclutter-admin'),
+            'error'    => __('Error', 'unclutter-admin'),
+            'critical' => __('Critical', 'unclutter-admin'),
         ];
     }
 
@@ -2434,74 +2457,74 @@ class WPAT_System_Logs {
             'activity' => [
                 'login'                    => __('Login', 'unclutter-admin'),
                 'logout'                   => __('Logout', 'unclutter-admin'),
-                'login_failed'             => __('Falha de login', 'unclutter-admin'),
-                'security_lockout'         => __('IP bloqueado (força bruta)', 'unclutter-admin'),
-                'security_unlock'          => __('IP desbloqueado', 'unclutter-admin'),
-                'security_integrity_issue' => __('Arquivo do núcleo alterado', 'unclutter-admin'),
-                'security_integrity_error' => __('Falha na verificação de integridade', 'unclutter-admin'),
-                'security_breached_password' => __('Senha vazada detectada', 'unclutter-admin'),
-                'security_hibp_unavailable' => __('Serviço de senhas vazadas indisponível', 'unclutter-admin'),
-                '2fa_enabled'              => __('2FA ativado', 'unclutter-admin'),
-                '2fa_disabled'             => __('2FA desativado', 'unclutter-admin'),
-                '2fa_reset_by_admin'       => __('2FA redefinido pelo admin', 'unclutter-admin'),
-                '2fa_failed'               => __('Código 2FA incorreto', 'unclutter-admin'),
-                '2fa_recovery_used'        => __('Código de recuperação usado', 'unclutter-admin'),
-                '2fa_enrollment_forced'    => __('Cadastro de 2FA exigido', 'unclutter-admin'),
-                '2fa_codes_regenerated'    => __('Códigos de recuperação gerados', 'unclutter-admin'),
-                '2fa_devices_forgotten'    => __('Dispositivos lembrados esquecidos', 'unclutter-admin'),
-                '2fa_xmlrpc_blocked'       => __('XML-RPC bloqueado (2FA)', 'unclutter-admin'),
-                '2fa_error'                => __('Erro no 2FA', 'unclutter-admin'),
-                'password_reset_requested' => __('Redefinição de senha solicitada', 'unclutter-admin'),
-                'password_reset'           => __('Senha redefinida', 'unclutter-admin'),
-                'post_created'             => __('Conteúdo criado', 'unclutter-admin'),
-                'post_published'           => __('Publicado', 'unclutter-admin'),
-                'post_scheduled'           => __('Agendado', 'unclutter-admin'),
-                'post_private'             => __('Publicado como privado', 'unclutter-admin'),
-                'post_pending'             => __('Enviado para revisão', 'unclutter-admin'),
-                'post_unpublished'         => __('Despublicado', 'unclutter-admin'),
-                'post_status_changed'      => __('Status alterado', 'unclutter-admin'),
-                'post_updated'             => __('Conteúdo editado', 'unclutter-admin'),
-                'post_trashed'             => __('Movido para a lixeira', 'unclutter-admin'),
-                'post_untrashed'           => __('Restaurado da lixeira', 'unclutter-admin'),
-                'post_deleted'             => __('Excluído permanentemente', 'unclutter-admin'),
-                'snippet_activated'        => __('Snippet ativado', 'unclutter-admin'),
-                'snippet_deactivated'      => __('Snippet desativado', 'unclutter-admin'),
-                'snippet_error'            => __('Snippet desativado por erro', 'unclutter-admin'),
-                'media_uploaded'           => __('Mídia enviada', 'unclutter-admin'),
-                'media_edited'             => __('Mídia editada', 'unclutter-admin'),
-                'media_deleted'            => __('Mídia excluída', 'unclutter-admin'),
-                'user_created'             => __('Usuário criado', 'unclutter-admin'),
-                'user_deleted'             => __('Usuário excluído', 'unclutter-admin'),
-                'user_role_changed'        => __('Função alterada', 'unclutter-admin'),
-                'user_updated'             => __('Perfil atualizado', 'unclutter-admin'),
-                'plugin_activated'         => __('Plugin ativado', 'unclutter-admin'),
-                'plugin_deactivated'       => __('Plugin desativado', 'unclutter-admin'),
-                'plugin_installed'         => __('Plugin instalado', 'unclutter-admin'),
-                'plugin_updated'           => __('Plugin atualizado', 'unclutter-admin'),
-                'plugin_deleted'           => __('Plugin excluído', 'unclutter-admin'),
-                'theme_switched'           => __('Tema alterado', 'unclutter-admin'),
-                'theme_installed'          => __('Tema instalado', 'unclutter-admin'),
-                'theme_updated'            => __('Tema atualizado', 'unclutter-admin'),
-                'theme_deleted'            => __('Tema excluído', 'unclutter-admin'),
-                'core_updated'             => __('WordPress atualizado', 'unclutter-admin'),
-                'setting_updated'          => __('Configuração alterada', 'unclutter-admin'),
-                'wpat_settings_updated'    => __('Configuração do Unclutter Admin', 'unclutter-admin'),
-                'logs_cleared'             => __('Logs limpos', 'unclutter-admin'),
+                'login_failed'             => __('Failed login', 'unclutter-admin'),
+                'security_lockout'         => __('IP blocked (brute force)', 'unclutter-admin'),
+                'security_unlock'          => __('IP unblocked', 'unclutter-admin'),
+                'security_integrity_issue' => __('Core file changed', 'unclutter-admin'),
+                'security_integrity_error' => __('Integrity check failed', 'unclutter-admin'),
+                'security_breached_password' => __('Breached password detected', 'unclutter-admin'),
+                'security_hibp_unavailable' => __('Breached password service unavailable', 'unclutter-admin'),
+                '2fa_enabled'              => __('2FA turned on', 'unclutter-admin'),
+                '2fa_disabled'             => __('2FA turned off', 'unclutter-admin'),
+                '2fa_reset_by_admin'       => __('2FA reset by admin', 'unclutter-admin'),
+                '2fa_failed'               => __('Wrong 2FA code', 'unclutter-admin'),
+                '2fa_recovery_used'        => __('Recovery code used', 'unclutter-admin'),
+                '2fa_enrollment_forced'    => __('2FA setup required', 'unclutter-admin'),
+                '2fa_codes_regenerated'    => __('Recovery codes generated', 'unclutter-admin'),
+                '2fa_devices_forgotten'    => __('Remembered devices forgotten', 'unclutter-admin'),
+                '2fa_xmlrpc_blocked'       => __('XML-RPC blocked (2FA)', 'unclutter-admin'),
+                '2fa_error'                => __('2FA error', 'unclutter-admin'),
+                'password_reset_requested' => __('Password reset requested', 'unclutter-admin'),
+                'password_reset'           => __('Password reset', 'unclutter-admin'),
+                'post_created'             => __('Content created', 'unclutter-admin'),
+                'post_published'           => __('Published', 'unclutter-admin'),
+                'post_scheduled'           => __('Scheduled', 'unclutter-admin'),
+                'post_private'             => __('Published as private', 'unclutter-admin'),
+                'post_pending'             => __('Submitted for review', 'unclutter-admin'),
+                'post_unpublished'         => __('Unpublished', 'unclutter-admin'),
+                'post_status_changed'      => __('Status changed', 'unclutter-admin'),
+                'post_updated'             => __('Content edited', 'unclutter-admin'),
+                'post_trashed'             => __('Moved to trash', 'unclutter-admin'),
+                'post_untrashed'           => __('Restored from trash', 'unclutter-admin'),
+                'post_deleted'             => __('Permanently deleted', 'unclutter-admin'),
+                'snippet_activated'        => __('Snippet activated', 'unclutter-admin'),
+                'snippet_deactivated'      => __('Snippet deactivated', 'unclutter-admin'),
+                'snippet_error'            => __('Snippet deactivated by an error', 'unclutter-admin'),
+                'media_uploaded'           => __('Media uploaded', 'unclutter-admin'),
+                'media_edited'             => __('Media edited', 'unclutter-admin'),
+                'media_deleted'            => __('Media deleted', 'unclutter-admin'),
+                'user_created'             => __('User created', 'unclutter-admin'),
+                'user_deleted'             => __('User deleted', 'unclutter-admin'),
+                'user_role_changed'        => __('Role changed', 'unclutter-admin'),
+                'user_updated'             => __('Profile updated', 'unclutter-admin'),
+                'plugin_activated'         => __('Plugin activated', 'unclutter-admin'),
+                'plugin_deactivated'       => __('Plugin deactivated', 'unclutter-admin'),
+                'plugin_installed'         => __('Plugin installed', 'unclutter-admin'),
+                'plugin_updated'           => __('Plugin updated', 'unclutter-admin'),
+                'plugin_deleted'           => __('Plugin deleted', 'unclutter-admin'),
+                'theme_switched'           => __('Theme changed', 'unclutter-admin'),
+                'theme_installed'          => __('Theme installed', 'unclutter-admin'),
+                'theme_updated'            => __('Theme updated', 'unclutter-admin'),
+                'theme_deleted'            => __('Theme deleted', 'unclutter-admin'),
+                'core_updated'             => __('WordPress updated', 'unclutter-admin'),
+                'setting_updated'          => __('Setting changed', 'unclutter-admin'),
+                'wpat_settings_updated'    => __('Unclutter Admin setting', 'unclutter-admin'),
+                'logs_cleared'             => __('Logs cleared', 'unclutter-admin'),
             ],
             'email' => [
-                'email_pending'  => __('Pendente', 'unclutter-admin'),
-                'email_sent'     => __('Enviado', 'unclutter-admin'),
-                'email_failed'   => __('Falhou', 'unclutter-admin'),
-                'email_external' => __('Enviado via outro plugin', 'unclutter-admin'),
-                'email_blocked'  => __('Bloqueado por outro plugin', 'unclutter-admin'),
+                'email_pending'  => __('Pending', 'unclutter-admin'),
+                'email_sent'     => __('Sent', 'unclutter-admin'),
+                'email_failed'   => __('Failed', 'unclutter-admin'),
+                'email_external' => __('Sent through another plugin', 'unclutter-admin'),
+                'email_blocked'  => __('Blocked by another plugin', 'unclutter-admin'),
             ],
             'error' => [
-                'E_ERROR'             => __('Erro fatal (E_ERROR)', 'unclutter-admin'),
-                'E_PARSE'             => __('Erro de sintaxe (E_PARSE)', 'unclutter-admin'),
-                'E_CORE_ERROR'        => __('Erro fatal do PHP (E_CORE_ERROR)', 'unclutter-admin'),
-                'E_COMPILE_ERROR'     => __('Erro de compilação (E_COMPILE_ERROR)', 'unclutter-admin'),
-                'E_USER_ERROR'        => __('Erro (E_USER_ERROR)', 'unclutter-admin'),
-                'E_RECOVERABLE_ERROR' => __('Erro recuperável (E_RECOVERABLE_ERROR)', 'unclutter-admin'),
+                'E_ERROR'             => __('Fatal error (E_ERROR)', 'unclutter-admin'),
+                'E_PARSE'             => __('Syntax error (E_PARSE)', 'unclutter-admin'),
+                'E_CORE_ERROR'        => __('PHP fatal error (E_CORE_ERROR)', 'unclutter-admin'),
+                'E_COMPILE_ERROR'     => __('Compile error (E_COMPILE_ERROR)', 'unclutter-admin'),
+                'E_USER_ERROR'        => __('Error (E_USER_ERROR)', 'unclutter-admin'),
+                'E_RECOVERABLE_ERROR' => __('Recoverable error (E_RECOVERABLE_ERROR)', 'unclutter-admin'),
                 'E_WARNING'           => __('Warning (E_WARNING)', 'unclutter-admin'),
                 'E_CORE_WARNING'      => __('Warning (E_CORE_WARNING)', 'unclutter-admin'),
                 'E_COMPILE_WARNING'   => __('Warning (E_COMPILE_WARNING)', 'unclutter-admin'),
@@ -2529,77 +2552,77 @@ class WPAT_System_Logs {
             'levels'  => self::level_labels(),
             'actions' => self::action_labels(),
             'strings' => [
-                'colDate'        => __('Data', 'unclutter-admin'),
-                'colUser'        => __('Usuário', 'unclutter-admin'),
+                'colDate'        => __('Date', 'unclutter-admin'),
+                'colUser'        => __('User', 'unclutter-admin'),
                 'colIp'          => __('IP', 'unclutter-admin'),
-                'colAction'      => __('Ação', 'unclutter-admin'),
-                'colObject'      => __('Objeto', 'unclutter-admin'),
-                'colMessage'     => __('Mensagem', 'unclutter-admin'),
-                'colTo'          => __('Destinatário', 'unclutter-admin'),
-                'colSubject'     => __('Assunto', 'unclutter-admin'),
+                'colAction'      => __('Action', 'unclutter-admin'),
+                'colObject'      => __('Object', 'unclutter-admin'),
+                'colMessage'     => __('Message', 'unclutter-admin'),
+                'colTo'          => __('Recipient', 'unclutter-admin'),
+                'colSubject'     => __('Subject', 'unclutter-admin'),
                 'colStatus'      => __('Status', 'unclutter-admin'),
-                'colLastSeen'    => __('Última ocorrência', 'unclutter-admin'),
-                'colLevel'       => __('Nível', 'unclutter-admin'),
-                'colFile'        => __('Arquivo:linha', 'unclutter-admin'),
-                'colComponent'   => __('Componente', 'unclutter-admin'),
-                'colCount'       => __('Contagem', 'unclutter-admin'),
-                'view'           => __('Ver', 'unclutter-admin'),
-                'system'         => __('Sistema', 'unclutter-admin'),
-                'guest'          => __('Visitante', 'unclutter-admin'),
-                'systemOrGuest'  => __('Sistema / visitante', 'unclutter-admin'),
-                'loading'        => __('Carregando...', 'unclutter-admin'),
-                'empty'          => __('Nenhum registro encontrado para os filtros atuais.', 'unclutter-admin'),
-                'loadError'      => __('Erro ao carregar os registros.', 'unclutter-admin'),
-                /* translators: %s: quantidade de registros */
-                'records'        => __('%s registro(s)', 'unclutter-admin'),
-                /* translators: 1: página atual, 2: total de páginas */
-                'pageOf'         => __('Página %1$s de %2$s', 'unclutter-admin'),
-                'first'          => __('Primeira página', 'unclutter-admin'),
-                'prev'           => __('Página anterior', 'unclutter-admin'),
-                'next'           => __('Próxima página', 'unclutter-admin'),
-                'last'           => __('Última página', 'unclutter-admin'),
-                /* translators: %s: nome do tipo de log (ex.: Atividades, E-mails, Erros) */
-                'confirmClear'   => __('Apagar TODOS os registros de "%s"? Esta ação não pode ser desfeita.', 'unclutter-admin'),
-                'cleared'        => __('Registros apagados.', 'unclutter-admin'),
-                'exportStarted'  => __('Exportação iniciada — o download começa em instantes.', 'unclutter-admin'),
-                'exportEmpty'    => __('Nada para exportar com os filtros atuais.', 'unclutter-admin'),
-                'saving'         => __('Salvando...', 'unclutter-admin'),
-                'saved'          => __('Salvo!', 'unclutter-admin'),
-                'saveError'      => __('Erro ao salvar', 'unclutter-admin'),
-                'error'          => __('Erro', 'unclutter-admin'),
-                'close'          => __('Fechar', 'unclutter-admin'),
-                'details'        => __('Detalhes do registro', 'unclutter-admin'),
-                'fieldDate'      => __('Data', 'unclutter-admin'),
-                'fieldFirstSeen' => __('Primeira ocorrência', 'unclutter-admin'),
-                'fieldLastSeen'  => __('Última ocorrência', 'unclutter-admin'),
-                'fieldCount'     => __('Ocorrências', 'unclutter-admin'),
-                'fieldUser'      => __('Usuário', 'unclutter-admin'),
+                'colLastSeen'    => __('Last occurrence', 'unclutter-admin'),
+                'colLevel'       => __('Level', 'unclutter-admin'),
+                'colFile'        => __('File:line', 'unclutter-admin'),
+                'colComponent'   => __('Component', 'unclutter-admin'),
+                'colCount'       => __('Count', 'unclutter-admin'),
+                'view'           => __('View', 'unclutter-admin'),
+                'system'         => __('System', 'unclutter-admin'),
+                'guest'          => __('Visitor', 'unclutter-admin'),
+                'systemOrGuest'  => __('System / visitor', 'unclutter-admin'),
+                'loading'        => __('Loading...', 'unclutter-admin'),
+                'empty'          => __('No entries found for the current filters.', 'unclutter-admin'),
+                'loadError'      => __('Could not load the entries.', 'unclutter-admin'),
+                /* translators: %s: number of entries */
+                'records'        => __('Entries: %s', 'unclutter-admin'),
+                /* translators: 1: current page, 2: total pages */
+                'pageOf'         => __('Page %1$s of %2$s', 'unclutter-admin'),
+                'first'          => __('First page', 'unclutter-admin'),
+                'prev'           => __('Previous page', 'unclutter-admin'),
+                'next'           => __('Next page', 'unclutter-admin'),
+                'last'           => __('Last page', 'unclutter-admin'),
+                /* translators: %s: log type name (e.g. Activity, Emails, Errors) */
+                'confirmClear'   => __('Delete ALL entries in "%s"? This cannot be undone.', 'unclutter-admin'),
+                'cleared'        => __('Entries deleted.', 'unclutter-admin'),
+                'exportStarted'  => __('Export started. The download will begin shortly.', 'unclutter-admin'),
+                'exportEmpty'    => __('Nothing to export with the current filters.', 'unclutter-admin'),
+                'saving'         => __('Saving...', 'unclutter-admin'),
+                'saved'          => __('Saved!', 'unclutter-admin'),
+                'saveError'      => __('Error saving', 'unclutter-admin'),
+                'error'          => __('Error', 'unclutter-admin'),
+                'close'          => __('Close', 'unclutter-admin'),
+                'details'        => __('Entry details', 'unclutter-admin'),
+                'fieldDate'      => __('Date', 'unclutter-admin'),
+                'fieldFirstSeen' => __('First occurrence', 'unclutter-admin'),
+                'fieldLastSeen'  => __('Last occurrence', 'unclutter-admin'),
+                'fieldCount'     => __('Occurrences', 'unclutter-admin'),
+                'fieldUser'      => __('User', 'unclutter-admin'),
                 'fieldIp'        => __('IP', 'unclutter-admin'),
-                'fieldLevel'     => __('Nível', 'unclutter-admin'),
-                'fieldAction'    => __('Ação', 'unclutter-admin'),
-                'fieldObject'    => __('Objeto', 'unclutter-admin'),
-                'fieldMessage'   => __('Mensagem', 'unclutter-admin'),
-                'fieldFile'      => __('Arquivo', 'unclutter-admin'),
-                'fieldComponent' => __('Componente', 'unclutter-admin'),
+                'fieldLevel'     => __('Level', 'unclutter-admin'),
+                'fieldAction'    => __('Action', 'unclutter-admin'),
+                'fieldObject'    => __('Object', 'unclutter-admin'),
+                'fieldMessage'   => __('Message', 'unclutter-admin'),
+                'fieldFile'      => __('File', 'unclutter-admin'),
+                'fieldComponent' => __('Component', 'unclutter-admin'),
                 'fieldUrl'       => __('URL', 'unclutter-admin'),
-                'fieldContext'   => __('Contexto', 'unclutter-admin'),
-                'fieldFrom'      => __('Remetente', 'unclutter-admin'),
-                'fieldTo'        => __('Para', 'unclutter-admin'),
-                'fieldSubject'   => __('Assunto', 'unclutter-admin'),
+                'fieldContext'   => __('Context', 'unclutter-admin'),
+                'fieldFrom'      => __('Sender', 'unclutter-admin'),
+                'fieldTo'        => __('To', 'unclutter-admin'),
+                'fieldSubject'   => __('Subject', 'unclutter-admin'),
                 'fieldStatus'    => __('Status', 'unclutter-admin'),
-                'fieldError'     => __('Erro', 'unclutter-admin'),
-                'fieldHeaders'   => __('Cabeçalhos', 'unclutter-admin'),
-                'fieldAttach'    => __('Anexos', 'unclutter-admin'),
-                'fieldBody'      => __('Corpo', 'unclutter-admin'),
-                'bodyNotStored'  => __('O corpo deste e-mail não foi guardado (opção desligada no momento do envio).', 'unclutter-admin'),
-                'bodyTruncated'  => __('Corpo truncado: só os primeiros 100 KB foram guardados.', 'unclutter-admin'),
-                'remoteBlocked'  => __('Imagens e recursos externos estão bloqueados nesta visualização.', 'unclutter-admin'),
-                'remoteShow'     => __('Carregar imagens externas', 'unclutter-admin'),
-                /* translators: 1: quantidade de atividades, 2: quantidade de e-mails, 3: quantidade de erros, 4: total de ocorrências dos erros */
-                'statsLine'      => __('Atividades: %1$s · E-mails: %2$s · Erros: %3$s (%4$s ocorrências)', 'unclutter-admin'),
-                /* translators: %s: data do registro mais antigo */
-                'statsOldest'    => __('Registro mais antigo: %s', 'unclutter-admin'),
-                'statsEmpty'     => __('Nenhum registro ainda.', 'unclutter-admin'),
+                'fieldError'     => __('Error', 'unclutter-admin'),
+                'fieldHeaders'   => __('Headers', 'unclutter-admin'),
+                'fieldAttach'    => __('Attachments', 'unclutter-admin'),
+                'fieldBody'      => __('Body', 'unclutter-admin'),
+                'bodyNotStored'  => __('The body of this email was not stored (the option was off when it was sent).', 'unclutter-admin'),
+                'bodyTruncated'  => __('Body truncated: only the first 100 KB were stored.', 'unclutter-admin'),
+                'remoteBlocked'  => __('Images and external resources are blocked in this preview.', 'unclutter-admin'),
+                'remoteShow'     => __('Load external images', 'unclutter-admin'),
+                /* translators: 1: number of activities, 2: number of emails, 3: number of errors, 4: total error occurrences */
+                'statsLine'      => __('Activity: %1$s · Emails: %2$s · Errors: %3$s (%4$s occurrences)', 'unclutter-admin'),
+                /* translators: %s: date of the oldest entry */
+                'statsOldest'    => __('Oldest entry: %s', 'unclutter-admin'),
+                'statsEmpty'     => __('No entries yet.', 'unclutter-admin'),
             ],
         ];
     }
@@ -2624,11 +2647,11 @@ class WPAT_System_Logs {
     private function verify_ajax($json = true) {
         $fail = '';
         if (!check_ajax_referer(self::NONCE_ACTION, 'nonce', false)) {
-            $fail = __('Nonce inválido.', 'unclutter-admin');
+            $fail = __('Invalid nonce.', 'unclutter-admin');
         } elseif (!current_user_can('manage_options')) {
-            $fail = __('Sem permissão.', 'unclutter-admin');
+            $fail = __('You are not allowed to do this.', 'unclutter-admin');
         } elseif (!self::user_can_access_plugin()) {
-            $fail = __('Sem acesso ao plugin.', 'unclutter-admin');
+            $fail = __('No access to the plugin.', 'unclutter-admin');
         }
         if ($fail === '') {
             return;
@@ -2766,7 +2789,9 @@ class WPAT_System_Logs {
         if (!$ts) {
             return '';
         }
-        return function_exists('wp_date') ? wp_date('d/m/Y H:i:s', $ts) : gmdate('d/m/Y H:i:s', $ts);
+        /* translators: date and time format, see https://www.php.net/manual/datetime.format.php */
+        $format = __('Y-m-d H:i:s', 'unclutter-admin');
+        return function_exists('wp_date') ? wp_date($format, $ts) : gmdate($format, $ts);
     }
 
     private static function role_label($role) {
@@ -2782,20 +2807,20 @@ class WPAT_System_Logs {
         if ((int) $row->user_id > 0) {
             return (string) $row->user_login;
         }
-        return ($ctx['_actor'] ?? '') === 'system' ? __('Sistema', 'unclutter-admin') : __('Visitante', 'unclutter-admin');
+        return ($ctx['_actor'] ?? '') === 'system' ? __('System', 'unclutter-admin') : __('Visitor', 'unclutter-admin');
     }
 
     private static function object_type_label($object_type) {
         $fixed = [
-            'user'       => __('Usuário', 'unclutter-admin'),
+            'user'       => __('User', 'unclutter-admin'),
             'plugin'     => __('Plugin', 'unclutter-admin'),
-            'theme'      => __('Tema', 'unclutter-admin'),
+            'theme'      => __('Theme', 'unclutter-admin'),
             'core'       => __('WordPress', 'unclutter-admin'),
-            'option'     => __('Configuração', 'unclutter-admin'),
-            'email'      => __('E-mail', 'unclutter-admin'),
+            'option'     => __('Setting', 'unclutter-admin'),
+            'email'      => __('Email', 'unclutter-admin'),
             'php'        => __('PHP', 'unclutter-admin'),
             'logs'       => __('Logs', 'unclutter-admin'),
-            'attachment' => __('Mídia', 'unclutter-admin'),
+            'attachment' => __('Media', 'unclutter-admin'),
         ];
         if (isset($fixed[$object_type])) {
             return $fixed[$object_type];
@@ -2968,10 +2993,10 @@ class WPAT_System_Logs {
         $src  = wp_unslash($_POST);
         $type = self::request_type($src);
         if ($type === '') {
-            wp_send_json_error(['message' => __('Tipo de log inválido.', 'unclutter-admin')], 400);
+            wp_send_json_error(['message' => __('Invalid log type.', 'unclutter-admin')], 400);
         }
         if (!self::table_ready()) {
-            wp_send_json_error(['message' => __('A tabela de logs não existe. Recarregue a página para tentar criá-la.', 'unclutter-admin')], 500);
+            wp_send_json_error(['message' => __('The logs table does not exist. Reload the page to try to create it.', 'unclutter-admin')], 500);
         }
 
         $response = null;
@@ -3031,7 +3056,7 @@ class WPAT_System_Logs {
                 foreach ((array) $users as $u) {
                     $user_opts[] = [
                         'id'    => (int) $u->user_id,
-                        'label' => (int) $u->user_id > 0 ? (string) $u->user_login : __('Sistema / visitante', 'unclutter-admin'),
+                        'label' => (int) $u->user_id > 0 ? (string) $u->user_login : __('System / visitor', 'unclutter-admin'),
                     ];
                 }
                 $action_opts = [];
@@ -3046,7 +3071,7 @@ class WPAT_System_Logs {
         }
 
         if ($response === null) {
-            wp_send_json_error(['message' => __('Erro ao consultar os logs.', 'unclutter-admin')], 500);
+            wp_send_json_error(['message' => __('Could not query the logs.', 'unclutter-admin')], 500);
         }
         wp_send_json_success($response);
     }
@@ -3096,7 +3121,7 @@ class WPAT_System_Logs {
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verificado em verify_ajax() na linha anterior.
         $id = isset($_POST['id']) ? absint($_POST['id']) : 0;
         if (!$id || !self::table_ready()) {
-            wp_send_json_error(['message' => __('Registro não encontrado.', 'unclutter-admin')], 404);
+            wp_send_json_error(['message' => __('Entry not found.', 'unclutter-admin')], 404);
         }
         global $wpdb;
         $suppress = $wpdb->suppress_errors(true);
@@ -3105,7 +3130,7 @@ class WPAT_System_Logs {
         // phpcs:enable
         $wpdb->suppress_errors($suppress);
         if (!$row) {
-            wp_send_json_error(['message' => __('Registro não encontrado.', 'unclutter-admin')], 404);
+            wp_send_json_error(['message' => __('Entry not found.', 'unclutter-admin')], 404);
         }
         $entry = null;
         try {
@@ -3114,7 +3139,7 @@ class WPAT_System_Logs {
             $entry = null;
         }
         if ($entry === null) {
-            wp_send_json_error(['message' => __('Erro ao ler o registro.', 'unclutter-admin')], 500);
+            wp_send_json_error(['message' => __('Could not read the entry.', 'unclutter-admin')], 500);
         }
         wp_send_json_success(['entry' => $entry]);
     }
@@ -3137,43 +3162,43 @@ class WPAT_System_Logs {
     private static function csv_columns($type) {
         if ($type === 'email') {
             return [
-                __('Data', 'unclutter-admin'),
+                __('Date', 'unclutter-admin'),
                 __('Status', 'unclutter-admin'),
-                __('Destinatário', 'unclutter-admin'),
-                __('Assunto', 'unclutter-admin'),
-                __('Remetente', 'unclutter-admin'),
-                __('Erro', 'unclutter-admin'),
-                __('Cabeçalhos', 'unclutter-admin'),
-                __('Anexos', 'unclutter-admin'),
-                __('Usuário', 'unclutter-admin'),
+                __('Recipient', 'unclutter-admin'),
+                __('Subject', 'unclutter-admin'),
+                __('Sender', 'unclutter-admin'),
+                __('Error', 'unclutter-admin'),
+                __('Headers', 'unclutter-admin'),
+                __('Attachments', 'unclutter-admin'),
+                __('User', 'unclutter-admin'),
                 __('IP', 'unclutter-admin'),
             ];
         }
         if ($type === 'error') {
             return [
-                __('Última ocorrência', 'unclutter-admin'),
-                __('Primeira ocorrência', 'unclutter-admin'),
-                __('Nível', 'unclutter-admin'),
-                __('Tipo', 'unclutter-admin'),
-                __('Mensagem', 'unclutter-admin'),
-                __('Arquivo', 'unclutter-admin'),
-                __('Linha', 'unclutter-admin'),
-                __('Componente', 'unclutter-admin'),
-                __('Contagem', 'unclutter-admin'),
+                __('Last occurrence', 'unclutter-admin'),
+                __('First occurrence', 'unclutter-admin'),
+                __('Level', 'unclutter-admin'),
+                __('Type', 'unclutter-admin'),
+                __('Message', 'unclutter-admin'),
+                __('File', 'unclutter-admin'),
+                __('Line', 'unclutter-admin'),
+                __('Component', 'unclutter-admin'),
+                __('Count', 'unclutter-admin'),
                 __('URL', 'unclutter-admin'),
             ];
         }
         return [
-            __('Data', 'unclutter-admin'),
-            __('Usuário', 'unclutter-admin'),
-            __('Função', 'unclutter-admin'),
+            __('Date', 'unclutter-admin'),
+            __('User', 'unclutter-admin'),
+            __('Role', 'unclutter-admin'),
             __('IP', 'unclutter-admin'),
-            __('Ação', 'unclutter-admin'),
-            __('Nível', 'unclutter-admin'),
-            __('Objeto', 'unclutter-admin'),
-            __('ID do objeto', 'unclutter-admin'),
-            __('Mensagem', 'unclutter-admin'),
-            __('Contexto', 'unclutter-admin'),
+            __('Action', 'unclutter-admin'),
+            __('Level', 'unclutter-admin'),
+            __('Object', 'unclutter-admin'),
+            __('Object ID', 'unclutter-admin'),
+            __('Message', 'unclutter-admin'),
+            __('Context', 'unclutter-admin'),
         ];
     }
 
@@ -3240,9 +3265,9 @@ class WPAT_System_Logs {
         $type = self::request_type($src);
         if ($type === '' || !self::table_ready()) {
             if ($check) {
-                wp_send_json_error(['message' => __('Nada para exportar.', 'unclutter-admin')], 400);
+                wp_send_json_error(['message' => __('Nothing to export.', 'unclutter-admin')], 400);
             }
-            wp_die(esc_html__('Nada para exportar.', 'unclutter-admin'), '', ['response' => 400]);
+            wp_die(esc_html__('Nothing to export.', 'unclutter-admin'), '', ['response' => 400]);
         }
         global $wpdb;
         $t = self::table_name();
@@ -3313,10 +3338,10 @@ class WPAT_System_Logs {
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verificado em verify_ajax() na linha anterior; request_type() aceita só tipos da whitelist.
         $type = self::request_type(wp_unslash($_POST));
         if ($type === '') {
-            wp_send_json_error(['message' => __('Tipo de log inválido.', 'unclutter-admin')], 400);
+            wp_send_json_error(['message' => __('Invalid log type.', 'unclutter-admin')], 400);
         }
         if (!self::table_ready()) {
-            wp_send_json_error(['message' => __('A tabela de logs não existe.', 'unclutter-admin')], 500);
+            wp_send_json_error(['message' => __('The logs table does not exist.', 'unclutter-admin')], 500);
         }
         global $wpdb;
         $suppress = $wpdb->suppress_errors(true);
@@ -3325,13 +3350,13 @@ class WPAT_System_Logs {
         // phpcs:enable
         $wpdb->suppress_errors($suppress);
         if ($deleted === false) {
-            wp_send_json_error(['message' => __('Falha ao apagar os registros.', 'unclutter-admin')], 500);
+            wp_send_json_error(['message' => __('Could not delete the entries.', 'unclutter-admin')], 500);
         }
         // Trilha de auditoria: apagar logs é exatamente o que alguém faria para
         // esconder rastros. Gravado DEPOIS do DELETE para sobreviver quando o tipo
         // limpo é o próprio "Atividades".
         $labels = self::get_type_labels();
-        self::log('activity', 'logs_cleared', sprintf('Logs de %s apagados (%d registros)', $labels[$type], (int) $deleted), ['log_type' => $type, 'rows' => (int) $deleted], 'warning', 'logs', 0);
+        self::log('activity', 'logs_cleared', sprintf(/* translators: 1: log type, 2: number of entries */ __('%1$s logs deleted (%2$d entries)', 'unclutter-admin'), $labels[$type], (int) $deleted), ['log_type' => $type, 'rows' => (int) $deleted], 'warning', 'logs', 0);
 
         wp_send_json_success(['deleted' => (int) $deleted, 'stats' => self::get_stats()]);
     }
@@ -3348,7 +3373,7 @@ class WPAT_System_Logs {
         wp_send_json_success([
             'settings' => $settings,
             'stats'    => self::get_stats(),
-            'message'  => __('Configurações salvas!', 'unclutter-admin'),
+            'message'  => __('Settings saved!', 'unclutter-admin'),
         ]);
     }
 }

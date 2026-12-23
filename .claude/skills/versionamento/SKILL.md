@@ -37,6 +37,7 @@ Repositório: **https://github.com/joaogmcorrea/unclutter-admin.git** (remoto `o
    ```bash
    grep -n "VERSAO_ANTIGA" files/unclutter-admin.php
    python3 _docs/docs-check.py
+   bash _docs/traducao.sh --check   # tradução pt_BR completa
    ```
    O grep não pode achar nada; no STATUS, a linha "Última release" diz a versão nova (outras menções à antiga, como história de uma decisão, podem ficar). No fiscal, a seção 8 deve mostrar header = define = topo do CHANGELOG; "tag ausente" é esperado neste ponto. Qualquer ❌ → corrigir ou o owner aceitar explicitamente.
 

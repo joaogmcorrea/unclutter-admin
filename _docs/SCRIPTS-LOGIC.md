@@ -703,7 +703,7 @@ KEY type_created (type, created_at), KEY user_id (user_id), KEY hash (hash)
 | `wp_login`, `wp_logout`, `wp_login_failed`, `retrieve_password`, `after_password_reset` | 10 | `activity_auth` | Autenticação (o `after_password_reset` aceita 1 argumento: a senha nova nem chega) |
 | `transition_post_status`, `post_updated`, `untrashed_post`, `before_delete_post`, `deleted_post`, `add_attachment`, `edit_attachment`, `delete_attachment` | 10 | `activity_content` | Conteúdo |
 | `user_register`, `delete_user`, `deleted_user`, `set_user_role`, `profile_update`, `activated_plugin`, `deactivated_plugin`, `delete_plugin`, `deleted_plugin`, `upgrader_pre_install`, `upgrader_process_complete`, `switch_theme`, `delete_theme`, `deleted_theme`, `_core_updated_successfully` | 10 | `activity_users_plugins_themes` | Usuários, plugins, temas, core |
-| `updated_option`, `added_option` | 10 | `activity_settings` | Options do core (`core_setting_labels()`) e do plugin (`wpat_option_names()`) |
+| `updated_option`, `added_option` | 10 | `activity_settings` | Options do core (`core_setting_names()`) e do plugin (`wpat_option_names()`) |
 | `wp_mail`, `pre_wp_mail`, `phpmailer_init` | `PHP_INT_MAX` | `email_enabled` | Registro do e-mail |
 | `wp_mail_succeeded`, `wp_mail_failed` | 10 | `email_enabled` | Resultado |
 | `init` | 10 | sempre | `maybe_schedule_purge()` (cron diário) |

@@ -3,13 +3,14 @@
  * Plugin Name: Unclutter Admin
  * Plugin URI: https://github.com/joaogmcorrea/unclutter-admin
  * Update URI: https://github.com/joaogmcorrea/unclutter-admin
- * Description: Ferramenta unificada para customização do painel administrativo do WordPress.
- * Version: 1.3.2
+ * Description: Menu editor, image optimization, activity logs, login security and two-factor authentication for the WordPress admin, in one plugin.
+ * Version: 1.4.0
  * Author: João Correa
  * Author URI: https://joaocorrea.design
  * License: GPL v2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: unclutter-admin
+ * Domain Path: /languages
  * Requires at least: 6.0
  * Requires PHP: 7.4
  */
@@ -47,7 +48,7 @@ if (file_exists(__DIR__ . '/includes/retire-other-copies.php')) {
     return;
 }
 
-define('WPAT_VERSION', '1.3.2');
+define('WPAT_VERSION', '1.4.0');
 define('WPAT_FILE', __FILE__);
 define('WPAT_PATH', plugin_dir_path(__FILE__));
 define('WPAT_URL', plugin_dir_url(__FILE__));
@@ -132,6 +133,13 @@ register_deactivation_hook(__FILE__, function() {
         WPAT_Security::deactivate();
     }
 });
+
+// Interface em inglês no código; o português (pt_BR) vem em languages/. No init, e não
+// antes: carregar no plugins_loaded resolveria o usuário atual cedo demais.
+add_action('init', function () {
+    // phpcs:ignore PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound -- traduções embutidas no plugin; o WordPress só carrega sozinho as do diretório.
+    load_plugin_textdomain('unclutter-admin', false, dirname(plugin_basename(__FILE__)) . '/languages');
+}, 0);
 
 // Closure, não função global: a cópia antiga (WP Admin Toolkit) declara wpat_init().
 add_action('plugins_loaded', function () {

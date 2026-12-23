@@ -58,14 +58,14 @@ if (!function_exists('wpat_render_active_copy_notice')) {
             );
             echo '<div class="notice notice-warning"><p><strong>Unclutter Admin:</strong> ';
             printf(
-                /* translators: 1: nome do plugin, 2: pasta do plugin */
-                esc_html__('%1$s (pasta %2$s) é outra cópia deste plugin e também está ativa. O Unclutter Admin fica em espera até você desativá-la; depois assume com as mesmas configurações. Desative, mas não exclua ainda: veja antes o aviso que aparece em seguida.', 'unclutter-admin'),
+                /* translators: 1: plugin name, 2: plugin folder */
+                esc_html__('%1$s (folder %2$s) is another copy of this plugin and is also active. Unclutter Admin stays on standby until you deactivate it, then takes over with the same settings. Deactivate it, but do not delete it yet: first read the notice that appears next.', 'unclutter-admin'),
                 esc_html($name),
                 '<code>' . esc_html(dirname($plugin) . '/') . '</code>'
             );
             echo '</p><p><a class="button button-primary" href="' . esc_url($url) . '">';
-            /* translators: %s: nome do plugin */
-            printf(esc_html__('Desativar %s', 'unclutter-admin'), esc_html($name));
+            /* translators: %s: plugin name */
+            printf(esc_html__('Deactivate %s', 'unclutter-admin'), esc_html($name));
             echo '</a></p></div>';
         }
     }

@@ -60,8 +60,8 @@ class WPAT_Legacy_Copy_Guard {
 
         // Fail closed: sem conseguir neutralizar, para ANTES de o WordPress incluir o arquivo.
         $msg = sprintf(
-            /* translators: %s: pasta da outra cópia */
-            __('Unclutter Admin: a exclusão de %s foi interrompida para não apagar as configurações da cópia ativa. Apague essa pasta pelo gerenciador de arquivos da hospedagem.', 'unclutter-admin'),
+            /* translators: %s: folder of the other copy */
+            __('Unclutter Admin: the deletion of %s was stopped so that the active copy\'s settings are not erased. Delete that folder with your hosting file manager.', 'unclutter-admin'),
             dirname($file) . '/'
         );
         if (function_exists('wp_doing_ajax') && wp_doing_ajax()) {

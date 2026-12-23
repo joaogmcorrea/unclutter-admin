@@ -23,7 +23,7 @@ $has_hidden_items = !empty($admin_panel_options['admin_bar_items']);
         <div class="wpat-row">
             <div class="wpat-col-left">
                 <h4><?php esc_html_e('Custom Interface', 'unclutter-admin'); ?></h4>
-                <p><?php esc_html_e('Aplica customizações de layout no painel administrativo do WordPress: sidebar com 220px de largura, ocultação do welcome panel e do site health, ajustes de espaçamento.', 'unclutter-admin'); ?></p>
+                <p><?php esc_html_e('Applies layout customizations to the WordPress admin: 220px wide sidebar, hidden welcome panel and Site Health, spacing adjustments.', 'unclutter-admin'); ?></p>
             </div>
             <div class="wpat-col-right">
                 <label class="wpat-toggle">
@@ -43,7 +43,7 @@ $has_hidden_items = !empty($admin_panel_options['admin_bar_items']);
         <div class="wpat-row">
             <div class="wpat-col-left">
                 <h4><?php esc_html_e('Logo', 'unclutter-admin'); ?></h4>
-                <p><?php esc_html_e('Substitui o logo padrão do WordPress na admin bar pelo seu próprio logo.', 'unclutter-admin'); ?></p>
+                <p><?php esc_html_e('Replaces the default WordPress logo in the admin bar with your own.', 'unclutter-admin'); ?></p>
             </div>
             <div class="wpat-col-right">
                 <?php 
@@ -71,12 +71,12 @@ $has_hidden_items = !empty($admin_panel_options['admin_bar_items']);
                     </div>
 
                     <button type="button" class="button wpat-upload-btn <?php echo $logo_url ? 'hidden' : ''; ?>" data-target="admin_bar_logo">
-                        <?php esc_html_e('Selecionar Logo', 'unclutter-admin'); ?>
+                        <?php esc_html_e('Select Logo', 'unclutter-admin'); ?>
                     </button>
                 </div>
 
                 <p style="margin-top:10px;font-size:12px;color:#888;">
-                    <?php esc_html_e('Formatos aceitos: PNG, JPG. Tamanho recomendado: 40x40 pixels.', 'unclutter-admin'); ?>
+                    <?php esc_html_e('Accepted formats: PNG, JPG. Recommended size: 40x40 pixels.', 'unclutter-admin'); ?>
                 </p>
             </div>
         </div>
@@ -87,22 +87,22 @@ $has_hidden_items = !empty($admin_panel_options['admin_bar_items']);
         <div class="wpat-row">
             <div class="wpat-col-left">
                 <h4><?php esc_html_e('Menu Items', 'unclutter-admin'); ?></h4>
-                <p><?php esc_html_e('Personalize o menu ocultando itens baseado em user roles, reordenando ou adicionando seus próprios itens.', 'unclutter-admin'); ?></p>
+                <p><?php esc_html_e('Customize the admin bar by hiding items based on user roles.', 'unclutter-admin'); ?></p>
             </div>
             <div class="wpat-col-right">
                 
                 <!-- Visibility -->
                 <div class="wpat-field">
-                    <label class="wpat-label"><?php esc_html_e('Visibilidade', 'unclutter-admin'); ?></label>
+                    <label class="wpat-label"><?php esc_html_e('Visibility', 'unclutter-admin'); ?></label>
                     <p style="font-size:12px;color:#888;margin:0 0 10px 0;">
-                        <?php esc_html_e('Escolha se deseja mostrar todos os itens ou ocultar itens específicos de determinados user roles.', 'unclutter-admin'); ?>
+                        <?php esc_html_e('Choose whether to show all items or hide specific items from certain user roles.', 'unclutter-admin'); ?>
                     </p>
                     <div class="wpat-button-group">
                         <button type="button" class="button wpat-visibility-btn <?php echo !$has_hidden_items ? 'active' : ''; ?>" data-visibility="show-all">
-                            <?php esc_html_e('Mostrar Todos', 'unclutter-admin'); ?>
+                            <?php esc_html_e('Show All', 'unclutter-admin'); ?>
                         </button>
                         <button type="button" class="button wpat-visibility-btn <?php echo $has_hidden_items ? 'active' : ''; ?>" data-visibility="hide-specific">
-                            <?php esc_html_e('Ocultar Específicos', 'unclutter-admin'); ?>
+                            <?php esc_html_e('Hide Specific', 'unclutter-admin'); ?>
                         </button>
                     </div>
                 </div>
@@ -114,21 +114,21 @@ $has_hidden_items = !empty($admin_panel_options['admin_bar_items']);
                         <!-- Menu Items -->
                         <div class="wpat-items-box-header">
                             <h4><?php esc_html_e('Menu Items', 'unclutter-admin'); ?></h4>
-                            <p><?php esc_html_e('Selecione os itens que deseja ocultar.', 'unclutter-admin'); ?></p>
+                            <p><?php esc_html_e('Select the items you want to hide.', 'unclutter-admin'); ?></p>
                         </div>
                         <?php // Vira 1 quando o admin.js monta a lista; com 0 o save mantém os itens já salvos. ?>
                         <input type="hidden" name="admin_bar_items_loaded" id="admin_bar_items_loaded" value="0">
                         <div class="wpat-checkbox-grid" id="admin-bar-items-list">
                             <p class="wpat-loading">
                                 <span class="spinner is-active"></span>
-                                <?php esc_html_e('Carregando itens...', 'unclutter-admin'); ?>
+                                <?php esc_html_e('Loading items...', 'unclutter-admin'); ?>
                             </p>
                         </div>
                         
                         <!-- User Roles -->
                         <div class="wpat-items-box-header" style="margin-top:25px;padding-top:20px;border-top:1px solid #e6e6e6;" id="admin-bar-roles-section">
                             <h4><?php esc_html_e('User Roles', 'unclutter-admin'); ?></h4>
-                            <p><?php esc_html_e('Selecione para quais roles os itens serão ocultados. "Todos" inclui visitantes e roles criadas depois.', 'unclutter-admin'); ?></p>
+                            <p><?php esc_html_e('Select which roles the items will be hidden from. "All" includes visitors and roles created later.', 'unclutter-admin'); ?></p>
                         </div>
                         <div class="wpat-checkbox-grid">
                             <!-- Select All -->
@@ -140,7 +140,7 @@ $has_hidden_items = !empty($admin_panel_options['admin_bar_items']);
                             <label class="wpat-checkbox">
                                 <input type="checkbox" id="select_all_roles" name="select_all_roles" <?php checked($all_selected); ?>>
                                 <span class="wpat-checkbox-mark"></span>
-                                <span class="wpat-checkbox-label"><strong><?php esc_html_e('Todos', 'unclutter-admin'); ?></strong></span>
+                                <span class="wpat-checkbox-label"><strong><?php esc_html_e('All', 'unclutter-admin'); ?></strong></span>
                             </label>
                             
                             <?php foreach ($roles as $role_key => $role_name) : 

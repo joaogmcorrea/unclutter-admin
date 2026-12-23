@@ -90,7 +90,7 @@
         }).done(function (resp) {
             if (!resp || !resp.success) {
                 $cb.prop('checked', !wasChecked);
-                var msg = (resp && resp.data && resp.data.message) || t('toggleError', 'Erro ao alternar.');
+                var msg = (resp && resp.data && resp.data.message) || t('toggleError', 'Could not switch it.');
                 window.alert(msg);
                 return;
             }
@@ -99,7 +99,7 @@
             $row.removeClass('is-error').find('.wpat-badge-error').remove();
         }).fail(function (xhr) {
             $cb.prop('checked', !wasChecked);
-            window.alert(failMessage(xhr, t('networkError', 'Erro de rede.')));
+            window.alert(failMessage(xhr, t('networkError', 'Network error.')));
         });
     });
 
@@ -107,7 +107,7 @@
     // Delete individual (lixeira)
     // ============================================================
     $(document).on('click', '.wpat-snippet-delete', function () {
-        if (!window.confirm(t('confirmDelete', 'Deletar este snippet permanentemente?'))) {
+        if (!window.confirm(t('confirmDelete', 'Delete this snippet permanently?'))) {
             return;
         }
 
@@ -122,11 +122,11 @@
             if (resp && resp.success) {
                 $btn.closest('tr').fadeOut(200, function () { $(this).remove(); });
             } else {
-                var msg = (resp && resp.data && resp.data.message) || t('deleteError', 'Erro ao deletar.');
+                var msg = (resp && resp.data && resp.data.message) || t('deleteError', 'Could not delete it.');
                 window.alert(msg);
             }
         }).fail(function (xhr) {
-            window.alert(failMessage(xhr, t('networkError', 'Erro de rede.')));
+            window.alert(failMessage(xhr, t('networkError', 'Network error.')));
         });
     });
 
@@ -141,11 +141,11 @@
 
         var ids = $('.wpat-snippet-checkbox:checked').map(function () { return $(this).val(); }).get();
         if (ids.length === 0) {
-            window.alert(t('selectOne', 'Selecione pelo menos um snippet.'));
+            window.alert(t('selectOne', 'Select at least one snippet.'));
             return;
         }
 
-        if (action === 'delete' && !window.confirm(t('confirmBulkDelete', 'Deletar %d snippet(s) permanentemente?').replace('%d', ids.length))) {
+        if (action === 'delete' && !window.confirm(t('confirmBulkDelete', 'Delete %d snippet(s) permanently?').replace('%d', ids.length))) {
             return;
         }
 
@@ -176,11 +176,11 @@
             if (resp && resp.success) {
                 window.location.reload();
             } else {
-                var msg = (resp && resp.data && resp.data.message) || t('bulkError', 'Erro na ação em lote.');
+                var msg = (resp && resp.data && resp.data.message) || t('bulkError', 'Bulk action failed.');
                 window.alert(msg);
             }
         }).fail(function (xhr) {
-            window.alert(failMessage(xhr, t('networkError', 'Erro de rede.')));
+            window.alert(failMessage(xhr, t('networkError', 'Network error.')));
         });
     });
 
@@ -196,7 +196,7 @@
 
         // "is-failed" e não "error": o CSS do "Ocultar Admin Notices" (Utilities)
         // esconde qualquer .error com !important e a mensagem sumia.
-        $importResult.removeClass('success is-failed').text(t('importing', 'Importando...'));
+        $importResult.removeClass('success is-failed').text(t('importing', 'Importing...'));
 
         $.ajax({
             url: wpatAdmin.ajaxUrl,
@@ -206,14 +206,14 @@
             contentType: false
         }).done(function (resp) {
             if (resp && resp.success) {
-                $importResult.addClass('success').text(resp.data.message || t('imported', 'Importado!'));
+                $importResult.addClass('success').text(resp.data.message || t('imported', 'Imported!'));
                 setTimeout(function () { window.location.reload(); }, 1500);
             } else {
-                var msg = (resp && resp.data && resp.data.message) || t('importError', 'Erro ao importar.');
+                var msg = (resp && resp.data && resp.data.message) || t('importError', 'Import failed.');
                 $importResult.addClass('is-failed').text(msg);
             }
         }).fail(function (xhr) {
-            $importResult.addClass('is-failed').text(failMessage(xhr, t('importNetworkError', 'Erro de rede ao importar.')));
+            $importResult.addClass('is-failed').text(failMessage(xhr, t('importNetworkError', 'Network error while importing.')));
         });
     });
 

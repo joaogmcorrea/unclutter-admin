@@ -545,7 +545,7 @@
         var bytes = utf8Bytes(text);
         var version = chooseVersion(bytes.length);
         if (!version) {
-            throw new Error('wpatQR: texto longo demais (' + bytes.length + ' bytes; máximo 213 na versão 10-M).');
+            throw new Error('wpatQR: text too long (' + bytes.length + ' bytes; maximum 213 in version 10-M).');
         }
         var codewords = interleave(buildDataCodewords(bytes, version), version);
 

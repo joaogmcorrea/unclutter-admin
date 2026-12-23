@@ -161,8 +161,8 @@ class WPAT_Two_Factor {
 
     public static function xmlrpc_policies() {
         return [
-            'block_password' => __('Recusar login por senha para quem tem 2FA (recomendado)', 'unclutter-admin'),
-            'allow'          => __('Permitir login por senha (o XML-RPC ignora o 2FA)', 'unclutter-admin'),
+            'block_password' => __('Refuse password login for users with 2FA (recommended)', 'unclutter-admin'),
+            'allow'          => __('Allow password login (XML-RPC bypasses 2FA)', 'unclutter-admin'),
         ];
     }
 
@@ -540,11 +540,11 @@ class WPAT_Two_Factor {
             $tag = '';
             $cipher = openssl_encrypt((string) $plain, 'aes-256-gcm', $key, OPENSSL_RAW_DATA, $iv, $tag, 'wpat-2fa', 16);
             if ($cipher === false || strlen($tag) !== 16) {
-                throw new RuntimeException('Falha ao criptografar o segredo 2FA.');
+                throw new RuntimeException('Could not encrypt the 2FA secret.');
             }
             return 'o1:' . base64_encode($iv . $tag . $cipher);
         }
-        throw new RuntimeException('Nenhuma criptografia disponível (libsodium ou OpenSSL AES-256-GCM).');
+        throw new RuntimeException('No encryption available (libsodium or OpenSSL AES-256-GCM).');
     }
 
     /** @return string|false */
@@ -770,10 +770,10 @@ class WPAT_Two_Factor {
      */
     private static function report_failure(WP_User $user, $ip, $kind, $where) {
         do_action('wpat_2fa_failed', $user->user_login, $ip);
-        $labels = ['login' => 'no login', 'disable' => 'ao desativar', 'reconfigure' => 'ao reconfigurar', 'regenerate' => 'ao gerar novos códigos'];
+        $labels = ['login' => __('at login', 'unclutter-admin'), 'disable' => __('when turning it off', 'unclutter-admin'), 'reconfigure' => __('when setting it up again', 'unclutter-admin'), 'regenerate' => __('when generating new codes', 'unclutter-admin')];
         self::log(
             '2fa_failed',
-            sprintf('Código de verificação inválido para %s (%s)', $user->user_login, $labels[$where] ?? $where),
+            sprintf(/* translators: 1: username, 2: where it happened */ __('Invalid verification code for %1$s (%2$s)', 'unclutter-admin'), $user->user_login, $labels[$where] ?? $where),
             ['kind' => $kind ?: 'invalido', 'where' => $where, 'ip' => $ip],
             'warning',
             $user->ID
@@ -840,8 +840,8 @@ class WPAT_Two_Factor {
                 self::abort_login($user);
                 $aborted = true;
                 wp_die(
-                    esc_html__('Esta conta usa autenticação em dois fatores. Entre pela página de login do site.', 'unclutter-admin'),
-                    esc_html__('Verificação em duas etapas', 'unclutter-admin'),
+                    esc_html__('This account uses two-factor authentication. Log in through the site\'s login page.', 'unclutter-admin'),
+                    esc_html__('Two-step verification', 'unclutter-admin'),
                     ['response' => 403]
                 );
             }
@@ -858,7 +858,7 @@ class WPAT_Two_Factor {
                 if (self::ip_locked($ip)) {
                     self::render_message_page(self::locked_error(), $context, 403);
                 }
-                self::log('2fa_enrollment_forced', sprintf('Configuração de 2FA exigida no login de %s (prazo esgotado)', $user->user_login), [], 'notice', $user->ID);
+                self::log('2fa_enrollment_forced', sprintf(/* translators: %s: username */ __('2FA setup required at the login of %s (deadline passed)', 'unclutter-admin'), $user->user_login), [], 'notice', $user->ID);
                 self::render_enroll_page($user, $token, $secret, $context, null);
             }
 
@@ -876,13 +876,13 @@ class WPAT_Two_Factor {
                     self::abort_login($user);
                 }
                 wp_die(
-                    esc_html__('Não foi possível concluir a verificação em duas etapas. Tente entrar novamente.', 'unclutter-admin'),
-                    esc_html__('Verificação em duas etapas', 'unclutter-admin'),
+                    esc_html__('The two-step verification could not be completed. Try logging in again.', 'unclutter-admin'),
+                    esc_html__('Two-step verification', 'unclutter-admin'),
                     ['response' => 500, 'back_link' => true]
                 );
             }
             // Sem 2FA ativo: o login segue (nunca derruba quem não usa 2FA).
-            self::log('2fa_error', 'Erro no 2FA durante o login (login liberado): ' . $e->getMessage(), [], 'error', $user->ID);
+            self::log('2fa_error', __('2FA error during login (login allowed): ', 'unclutter-admin') . $e->getMessage(), [], 'error', $user->ID);
         }
     }
 
@@ -1000,7 +1000,7 @@ class WPAT_Two_Factor {
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- só detecta o modo interim-login do core (booleano); o token de uso único é a proteção desta etapa.
         $empty_context = ['redirect_to' => '', 'remember' => false, 'interim' => isset($_REQUEST['interim-login'])];
         if ($valid_format && !self::acquire_lock('lt|' . $token)) {
-            self::render_message_page(new WP_Error('wpat_2fa_busy', __('Outra verificação desta sessão está em andamento. Aguarde alguns segundos e faça login novamente.', 'unclutter-admin')), $empty_context, 429);
+            self::render_message_page(new WP_Error('wpat_2fa_busy', __('Another verification for this session is in progress. Wait a few seconds and log in again.', 'unclutter-admin')), $empty_context, 429);
         }
         $data = $valid_format ? get_transient(self::token_key($token)) : false;
 
@@ -1008,7 +1008,7 @@ class WPAT_Two_Factor {
             if ($token !== '') {
                 delete_transient(self::token_key($token));
             }
-            self::render_message_page(new WP_Error('wpat_2fa_expired', __('A verificação expirou. Faça login novamente.', 'unclutter-admin')), $empty_context);
+            self::render_message_page(new WP_Error('wpat_2fa_expired', __('The verification expired. Log in again.', 'unclutter-admin')), $empty_context);
         }
         $context = [
             'redirect_to' => (string) $data['redirect_to'],
@@ -1020,7 +1020,7 @@ class WPAT_Two_Factor {
         $ip = self::client_ip();
         if (!$user || !hash_equals((string) $data['ip'], hash('sha256', (string) $ip))) {
             delete_transient(self::token_key($token));
-            self::render_message_page(new WP_Error('wpat_2fa_expired', __('A verificação expirou ou a sua conexão mudou de endereço. Faça login novamente.', 'unclutter-admin')), $context);
+            self::render_message_page(new WP_Error('wpat_2fa_expired', __('The verification expired or your connection changed address. Log in again.', 'unclutter-admin')), $context);
         }
         if (self::ip_locked($ip)) {
             self::render_message_page(self::locked_error(), $context, 403);
@@ -1045,10 +1045,10 @@ class WPAT_Two_Factor {
             if (function_exists('headers_sent') && !headers_sent()) {
                 wp_clear_auth_cookie();
             }
-            self::log('2fa_error', 'Erro no 2FA na etapa do código: ' . $e->getMessage(), [], 'error', $user->ID);
+            self::log('2fa_error', __('2FA error in the code step: ', 'unclutter-admin') . $e->getMessage(), [], 'error', $user->ID);
             wp_die(
-                esc_html__('Não foi possível concluir a verificação em duas etapas. Tente entrar novamente.', 'unclutter-admin'),
-                esc_html__('Verificação em duas etapas', 'unclutter-admin'),
+                esc_html__('The two-step verification could not be completed. Try logging in again.', 'unclutter-admin'),
+                esc_html__('Two-step verification', 'unclutter-admin'),
                 ['response' => 500, 'back_link' => true]
             );
         }
@@ -1062,26 +1062,26 @@ class WPAT_Two_Factor {
         if (!self::is_active($user->ID)) {
             // 2FA desativado/redefinido entre as etapas: recomeça do zero.
             delete_transient(self::token_key($token));
-            self::render_message_page(new WP_Error('wpat_2fa_expired', __('A verificação expirou. Faça login novamente.', 'unclutter-admin')), $context);
+            self::render_message_page(new WP_Error('wpat_2fa_expired', __('The verification expired. Log in again.', 'unclutter-admin')), $context);
         }
 
         // Trava por usuário, antes de testar o código: vale para qualquer token/IP. O lock
         // serializa logins paralelos da mesma conta — sem ele, K requisições simultâneas
         // leriam o mesmo contador e passariam do limite (liberado no shutdown).
         if (!self::acquire_lock('lf|' . (int) $user->ID)) {
-            self::render_message_page(new WP_Error('wpat_2fa_busy', __('Outra verificação desta conta está em andamento. Tente de novo em alguns segundos.', 'unclutter-admin')), $context, 429);
+            self::render_message_page(new WP_Error('wpat_2fa_busy', __('Another verification for this account is in progress. Try again in a few seconds.', 'unclutter-admin')), $context, 429);
         }
         $fail_key = self::login_fail_key($user->ID);
         $fails = (int) get_transient($fail_key);
         if ($fails >= self::LOGIN_FAIL_LIMIT) {
             delete_transient(self::token_key($token));
-            self::render_message_page(new WP_Error('wpat_2fa_user_locked', __('Muitas tentativas com código inválido nesta conta. Aguarde 15 minutos e faça login novamente.', 'unclutter-admin')), $context, 429);
+            self::render_message_page(new WP_Error('wpat_2fa_user_locked', __('Too many attempts with an invalid code on this account. Wait 15 minutes and log in again.', 'unclutter-admin')), $context, 429);
         }
 
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nesta etapa o token de uso único do campo oculto (256 bits, preso ao usuário e ao IP, validado em handle_login_step) faz o papel de nonce; o código (TOTP ou de recuperação) é validado por classify_code() e comparado em tempo constante.
         $input = isset($_POST[self::FIELD_CODE]) && is_string($_POST[self::FIELD_CODE]) ? sanitize_text_field(wp_unslash($_POST[self::FIELD_CODE])) : '';
         if ($input === '') {
-            self::render_verify_page($user, $token, $context, new WP_Error('wpat_2fa_empty', __('Informe o código do app autenticador.', 'unclutter-admin')));
+            self::render_verify_page($user, $token, $context, new WP_Error('wpat_2fa_empty', __('Enter the code from your authenticator app.', 'unclutter-admin')));
         }
 
         $kind = self::classify_code($input);
@@ -1100,18 +1100,18 @@ class WPAT_Two_Factor {
             if ($fails >= self::LOGIN_FAIL_LIMIT) {
                 delete_transient(self::token_key($token));
                 self::on_login_fail_limit($user, $ip, $fails);
-                self::render_message_page(new WP_Error('wpat_2fa_user_locked', __('Muitas tentativas com código inválido nesta conta. Aguarde 15 minutos e faça login novamente.', 'unclutter-admin')), $context, 429);
+                self::render_message_page(new WP_Error('wpat_2fa_user_locked', __('Too many attempts with an invalid code on this account. Wait 15 minutes and log in again.', 'unclutter-admin')), $context, 429);
             }
             if ($data['tries'] >= self::MAX_TRIES || !self::save_token($token, $data)) {
                 delete_transient(self::token_key($token));
-                self::render_message_page(new WP_Error('wpat_2fa_too_many', __('Muitas tentativas com código inválido. Faça login novamente.', 'unclutter-admin')), $context, 403);
+                self::render_message_page(new WP_Error('wpat_2fa_too_many', __('Too many attempts with an invalid code. Log in again.', 'unclutter-admin')), $context, 403);
             }
             $left = self::MAX_TRIES - $data['tries'];
             $message = $kind === 'recovery'
-                ? __('Código de recuperação inválido ou já usado.', 'unclutter-admin')
-                : __('Código inválido. Confira se o relógio do celular está certo e use o código atual.', 'unclutter-admin');
-            /* translators: %d: tentativas restantes */
-            $message .= ' ' . sprintf(_n('Resta %d tentativa.', 'Restam %d tentativas.', $left, 'unclutter-admin'), $left);
+                ? __('Recovery code invalid or already used.', 'unclutter-admin')
+                : __('Invalid code. Check that your phone\'s clock is right and use the current code.', 'unclutter-admin');
+            /* translators: %d: attempts left */
+            $message .= ' ' . sprintf(_n('%d attempt left.', '%d attempts left.', $left, 'unclutter-admin'), $left);
             self::render_verify_page($user, $token, $context, new WP_Error('wpat_2fa_invalid', $message));
         }
 
@@ -1119,7 +1119,7 @@ class WPAT_Two_Factor {
         delete_transient($fail_key);
         if ($kind === 'recovery') {
             $left = self::count_recovery_codes($user->ID);
-            self::log('2fa_recovery_used', sprintf('Código de recuperação usado no login de %s (restam %d)', $user->user_login, $left), ['remaining' => $left, 'ip' => $ip], 'notice', $user->ID);
+            self::log('2fa_recovery_used', sprintf(/* translators: 1: username, 2: codes left */ __('Recovery code used at the login of %1$s (%2$d left)', 'unclutter-admin'), $user->user_login, $left), ['remaining' => $left, 'ip' => $ip], 'notice', $user->ID);
         }
         $settings = self::get_settings();
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nesta etapa o token de uso único do campo oculto (256 bits, preso ao usuário e ao IP, validado em handle_login_step) faz o papel de nonce; só lê se a caixa "lembrar dispositivo" foi marcada.
@@ -1138,7 +1138,7 @@ class WPAT_Two_Factor {
     private static function on_login_fail_limit(WP_User $user, $ip, $fails) {
         self::log(
             '2fa_user_locked',
-            sprintf('Etapa do código travada por 15 min para %s após %d códigos inválidos', $user->user_login, $fails),
+            sprintf(/* translators: 1: username, 2: number of invalid codes */ __('Code step locked for 15 min for %1$s after %2$d invalid codes', 'unclutter-admin'), $user->user_login, $fails),
             ['ip' => $ip, 'failures' => $fails],
             'warning',
             $user->ID
@@ -1146,11 +1146,11 @@ class WPAT_Two_Factor {
         if (class_exists('WPAT_Security') && method_exists('WPAT_Security', 'send_alert')) {
             try {
                 WPAT_Security::send_alert(
-                    /* translators: %s: nome de usuário */
-                    sprintf(__('2FA: muitos códigos inválidos para %s', 'unclutter-admin'), $user->user_login),
+                    /* translators: %s: username */
+                    sprintf(__('2FA: too many invalid codes for %s', 'unclutter-admin'), $user->user_login),
                     sprintf(
-                        /* translators: 1: nome de usuário, 2: quantidade de falhas, 3: endereço do site, 4: IP */
-                        __("A conta %1\$s errou o código da verificação em duas etapas %2\$d vezes em %3\$s, depois de acertar a senha. A etapa do código ficou travada por 15 minutos.\nSe não foi o próprio usuário, a senha dele provavelmente vazou: troque-a.\nÚltimo IP: %4\$s", 'unclutter-admin'),
+                        /* translators: 1: username, 2: number of failures, 3: site address, 4: IP */
+                        __("The account %1\$s entered a wrong two-step verification code %2\$d times on %3\$s, after getting the password right. The code step was locked for 15 minutes.\nIf it was not the user, their password has probably leaked: change it.\nLast IP: %4\$s", 'unclutter-admin'),
                         $user->user_login,
                         (int) $fails,
                         home_url('/'),
@@ -1167,7 +1167,7 @@ class WPAT_Two_Factor {
         $secret = self::decrypt((string) $data['pending']);
         if (!is_string($secret) || strlen($secret) !== self::SECRET_BYTES) {
             delete_transient(self::token_key($token));
-            self::render_message_page(new WP_Error('wpat_2fa_expired', __('A configuração expirou. Faça login novamente.', 'unclutter-admin')), $context);
+            self::render_message_page(new WP_Error('wpat_2fa_expired', __('The setup expired. Log in again.', 'unclutter-admin')), $context);
         }
 
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nesta etapa o token de uso único do campo oculto (256 bits, preso ao usuário e ao IP, validado em handle_login_step) faz o papel de nonce; o código é normalizado por compact_code() e validado por classify_code().
@@ -1177,20 +1177,20 @@ class WPAT_Two_Factor {
             $data['tries'] = (int) $data['tries'] + 1;
             if ($data['tries'] >= self::MAX_TRIES || !self::save_token($token, $data)) {
                 delete_transient(self::token_key($token));
-                self::render_message_page(new WP_Error('wpat_2fa_too_many', __('Muitas tentativas com código inválido. Faça login novamente para recomeçar a configuração.', 'unclutter-admin')), $context, 403);
+                self::render_message_page(new WP_Error('wpat_2fa_too_many', __('Too many attempts with an invalid code. Log in again to restart the setup.', 'unclutter-admin')), $context, 403);
             }
-            self::render_enroll_page($user, $token, $secret, $context, new WP_Error('wpat_2fa_invalid', __('Código incorreto. Confira se escaneou o QR code deste site e se o relógio do celular está certo.', 'unclutter-admin')));
+            self::render_enroll_page($user, $token, $secret, $context, new WP_Error('wpat_2fa_invalid', __('Wrong code. Check that you scanned this site\'s QR code and that your phone\'s clock is right.', 'unclutter-admin')));
         }
 
         $codes = self::activate($user->ID, $secret, $step);
-        self::log('2fa_enabled', sprintf('2FA ativado por %s (configuração exigida no login)', $user->user_login), ['source' => 'login'], 'info', $user->ID);
+        self::log('2fa_enabled', sprintf(/* translators: %s: username */ __('2FA turned on by %s (setup required at login)', 'unclutter-admin'), $user->user_login), ['source' => 'login'], 'info', $user->ID);
 
         // Próximo POST deste token só conclui o login (o 2FA já está ativo e provado).
         $data['mode'] = 'finish';
         $data['pending'] = '';
         $data['tries'] = 0;
         if (!self::save_token($token, $data)) {
-            self::render_message_page(new WP_Error('wpat_2fa_expired', __('2FA ativado, mas a verificação expirou. Faça login novamente usando o app autenticador.', 'unclutter-admin')), $context);
+            self::render_message_page(new WP_Error('wpat_2fa_expired', __('2FA is on, but the verification expired. Log in again using the authenticator app.', 'unclutter-admin')), $context);
         }
         self::render_codes_page($user, $token, $codes, $context);
     }
@@ -1237,7 +1237,7 @@ class WPAT_Two_Factor {
     }
 
     private static function locked_error() {
-        return new WP_Error('wpat_2fa_locked', __('Muitas tentativas de acesso a partir deste endereço IP. Aguarde alguns minutos e tente novamente.', 'unclutter-admin'));
+        return new WP_Error('wpat_2fa_locked', __('Too many access attempts from this IP address. Wait a few minutes and try again.', 'unclutter-admin'));
     }
 
     public function shake_error_codes($codes) {
@@ -1320,7 +1320,7 @@ class WPAT_Two_Factor {
 
     /** "Chrome · macOS" — só para a lista no perfil; nunca usado para decidir nada. */
     private static function device_label($ua) {
-        $browser = __('Navegador', 'unclutter-admin');
+        $browser = __('Browser', 'unclutter-admin');
         foreach (['Edg/' => 'Edge', 'OPR/' => 'Opera', 'Firefox/' => 'Firefox', 'Chrome/' => 'Chrome', 'Safari/' => 'Safari'] as $needle => $name) {
             if (strpos($ua, $needle) !== false) {
                 $browser = $name;
@@ -1447,11 +1447,11 @@ class WPAT_Two_Factor {
             return $user;
         }
         if ($need === 'enroll') {
-            self::log('2fa_xmlrpc_blocked', sprintf('Login XML-RPC por senha recusado para %s (2FA obrigatório e não configurado)', $user->user_login), ['ip' => self::client_ip()], 'warning', $user->ID);
-            return new WP_Error('wpat_2fa_xmlrpc', __('A sua função exige autenticação em dois fatores e o prazo para configurar acabou. Entre pela página de login do site para configurar e depois use uma senha de aplicativo para acessar via XML-RPC.', 'unclutter-admin'));
+            self::log('2fa_xmlrpc_blocked', sprintf(/* translators: %s: username */ __('XML-RPC password login refused for %s (2FA mandatory and not set up)', 'unclutter-admin'), $user->user_login), ['ip' => self::client_ip()], 'warning', $user->ID);
+            return new WP_Error('wpat_2fa_xmlrpc', __('Your role requires two-factor authentication and the deadline to set it up has passed. Log in through the site\'s login page to set it up, then use an application password to connect via XML-RPC.', 'unclutter-admin'));
         }
-        self::log('2fa_xmlrpc_blocked', sprintf('Login XML-RPC por senha recusado para %s (2FA ativo)', $user->user_login), ['ip' => self::client_ip()], 'warning', $user->ID);
-        return new WP_Error('wpat_2fa_xmlrpc', __('Esta conta usa autenticação em dois fatores. Use uma senha de aplicativo para acessar via XML-RPC.', 'unclutter-admin'));
+        self::log('2fa_xmlrpc_blocked', sprintf(/* translators: %s: username */ __('XML-RPC password login refused for %s (2FA on)', 'unclutter-admin'), $user->user_login), ['ip' => self::client_ip()], 'warning', $user->ID);
+        return new WP_Error('wpat_2fa_xmlrpc', __('This account uses two-factor authentication. Use an application password to connect via XML-RPC.', 'unclutter-admin'));
     }
 
     // ============================================================
@@ -1592,43 +1592,43 @@ class WPAT_Two_Factor {
             return;
         }
         $url = wp_login_url($context['redirect_to'] !== '' ? $context['redirect_to'] : '');
-        echo '<p id="nav"><a href="' . esc_url($url) . '">' . esc_html__('← Voltar para o login', 'unclutter-admin') . '</a></p>';
+        echo '<p id="nav"><a href="' . esc_url($url) . '">' . esc_html__('← Back to login', 'unclutter-admin') . '</a></p>';
     }
 
     private static function render_verify_page(WP_User $user, $token, array $context, $errors) {
         $settings = self::get_settings();
         $days = (int) $settings['remember_device_days'];
-        $kind = self::page_open(__('Verificação em duas etapas', 'unclutter-admin'), $errors);
+        $kind = self::page_open(__('Two-step verification', 'unclutter-admin'), $errors);
         ?>
         <form name="wpat2faform" id="loginform" class="wpat-2fa-login" data-wpat-2fa-login="verify" action="<?php echo esc_url(self::login_post_url()); ?>" method="post" autocomplete="off">
             <p class="wpat-2fa-intro">
                 <?php
-                /* translators: %s: login do usuário */
-                printf(esc_html__('Abra o app autenticador e informe o código de 6 dígitos da conta %s.', 'unclutter-admin'), '<strong>' . esc_html($user->user_login) . '</strong>');
+                /* translators: %s: username */
+                printf(esc_html__('Open your authenticator app and enter the 6-digit code for the account %s.', 'unclutter-admin'), '<strong>' . esc_html($user->user_login) . '</strong>');
                 ?>
             </p>
             <p>
-                <label for="<?php echo esc_attr(self::FIELD_CODE); ?>"><?php esc_html_e('Código de autenticação', 'unclutter-admin'); ?></label>
+                <label for="<?php echo esc_attr(self::FIELD_CODE); ?>"><?php esc_html_e('Authentication code', 'unclutter-admin'); ?></label>
                 <input type="text" name="<?php echo esc_attr(self::FIELD_CODE); ?>" id="<?php echo esc_attr(self::FIELD_CODE); ?>" class="input wpat-2fa-code-input" value="" size="20" maxlength="20"
                        autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false" required data-wpat-2fa-code-input>
             </p>
             <p class="wpat-2fa-hint">
-                <?php esc_html_e('Sem acesso ao app? Digite um dos seus códigos de recuperação (formato xxxx-xxxx-xx) no mesmo campo.', 'unclutter-admin'); ?>
+                <?php esc_html_e('No access to the app? Type one of your recovery codes (format xxxx-xxxx-xx) in the same field.', 'unclutter-admin'); ?>
             </p>
             <?php if ($days > 0) : ?>
                 <p class="forgetmenot">
                     <input name="<?php echo esc_attr(self::FIELD_REMEMBER); ?>" type="checkbox" id="<?php echo esc_attr(self::FIELD_REMEMBER); ?>" value="1">
                     <label for="<?php echo esc_attr(self::FIELD_REMEMBER); ?>">
                         <?php
-                        /* translators: %d: dias */
-                        echo esc_html(sprintf(_n('Lembrar este dispositivo por %d dia', 'Lembrar este dispositivo por %d dias', $days, 'unclutter-admin'), $days));
+                        /* translators: %d: days */
+                        echo esc_html(sprintf(_n('Remember this device for %d day', 'Remember this device for %d days', $days, 'unclutter-admin'), $days));
                         ?>
                     </label>
                 </p>
             <?php endif; ?>
             <?php self::hidden_fields($token, 'verify', $context); ?>
             <p class="submit">
-                <input type="submit" name="wp-submit" id="wp-submit" class="button button-primary button-large" value="<?php esc_attr_e('Verificar', 'unclutter-admin'); ?>">
+                <input type="submit" name="wp-submit" id="wp-submit" class="button button-primary button-large" value="<?php esc_attr_e('Verify', 'unclutter-admin'); ?>">
             </p>
         </form>
         <?php
@@ -1639,31 +1639,31 @@ class WPAT_Two_Factor {
     private static function render_enroll_page(WP_User $user, $token, $secret, array $context, $errors) {
         $base32 = self::base32_encode($secret);
         $uri = self::otpauth_uri($user, $base32);
-        $kind = self::page_open(__('Configurar verificação em duas etapas', 'unclutter-admin'), $errors, true);
+        $kind = self::page_open(__('Set up two-step verification', 'unclutter-admin'), $errors, true);
         ?>
         <form name="wpat2faform" id="loginform" class="wpat-2fa-login wpat-2fa-enroll" data-wpat-2fa-login="enroll" action="<?php echo esc_url(self::login_post_url()); ?>" method="post" autocomplete="off">
             <p class="wpat-2fa-intro">
-                <strong><?php esc_html_e('A sua função exige a verificação em duas etapas.', 'unclutter-admin'); ?></strong>
-                <?php esc_html_e('Configure agora para concluir o login.', 'unclutter-admin'); ?>
+                <strong><?php esc_html_e('Your role requires two-step verification.', 'unclutter-admin'); ?></strong>
+                <?php esc_html_e('Set it up now to finish logging in.', 'unclutter-admin'); ?>
             </p>
             <ol class="wpat-2fa-steps">
-                <li><?php esc_html_e('Instale um app autenticador (Google Authenticator, Microsoft Authenticator, 1Password, Authy…).', 'unclutter-admin'); ?></li>
-                <li><?php esc_html_e('No app, escaneie o QR code abaixo (ou digite a chave manualmente).', 'unclutter-admin'); ?></li>
-                <li><?php esc_html_e('Informe o código de 6 dígitos que o app mostrar.', 'unclutter-admin'); ?></li>
+                <li><?php esc_html_e('Install an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, Authy…).', 'unclutter-admin'); ?></li>
+                <li><?php esc_html_e('In the app, scan the QR code below (or type the key manually).', 'unclutter-admin'); ?></li>
+                <li><?php esc_html_e('Enter the 6-digit code shown by the app.', 'unclutter-admin'); ?></li>
             </ol>
-            <div class="wpat-2fa-qr" data-wpat-2fa-qr="<?php echo esc_attr($uri); ?>" aria-label="<?php esc_attr_e('QR code para o app autenticador', 'unclutter-admin'); ?>">
-                <noscript><?php esc_html_e('Ative o JavaScript para ver o QR code, ou use a chave abaixo.', 'unclutter-admin'); ?></noscript>
+            <div class="wpat-2fa-qr" data-wpat-2fa-qr="<?php echo esc_attr($uri); ?>" aria-label="<?php esc_attr_e('QR code for the authenticator app', 'unclutter-admin'); ?>">
+                <noscript><?php esc_html_e('Enable JavaScript to see the QR code, or use the key below.', 'unclutter-admin'); ?></noscript>
             </div>
-            <p class="wpat-2fa-key-label"><?php esc_html_e('Chave para digitar manualmente:', 'unclutter-admin'); ?></p>
+            <p class="wpat-2fa-key-label"><?php esc_html_e('Key to type manually:', 'unclutter-admin'); ?></p>
             <p class="wpat-2fa-key"><code><?php echo esc_html(self::format_secret_for_display($base32)); ?></code></p>
             <p>
-                <label for="<?php echo esc_attr(self::FIELD_CODE); ?>"><?php esc_html_e('Código gerado pelo app', 'unclutter-admin'); ?></label>
+                <label for="<?php echo esc_attr(self::FIELD_CODE); ?>"><?php esc_html_e('Code generated by the app', 'unclutter-admin'); ?></label>
                 <input type="text" name="<?php echo esc_attr(self::FIELD_CODE); ?>" id="<?php echo esc_attr(self::FIELD_CODE); ?>" class="input wpat-2fa-code-input" value="" size="20" maxlength="8"
                        inputmode="numeric" pattern="[0-9 ]*" autocomplete="one-time-code" required>
             </p>
             <?php self::hidden_fields($token, 'enroll', $context); ?>
             <p class="submit">
-                <input type="submit" name="wp-submit" id="wp-submit" class="button button-primary button-large" value="<?php esc_attr_e('Ativar e continuar', 'unclutter-admin'); ?>">
+                <input type="submit" name="wp-submit" id="wp-submit" class="button button-primary button-large" value="<?php esc_attr_e('Turn on and continue', 'unclutter-admin'); ?>">
             </p>
         </form>
         <?php
@@ -1672,17 +1672,17 @@ class WPAT_Two_Factor {
     }
 
     private static function render_codes_page(WP_User $user, $token, array $codes, array $context) {
-        $kind = self::page_open(__('Códigos de recuperação', 'unclutter-admin'), null);
+        $kind = self::page_open(__('Recovery codes', 'unclutter-admin'), null);
         ?>
         <form name="wpat2faform" id="loginform" class="wpat-2fa-login wpat-2fa-codes-form" data-wpat-2fa-login="codes" action="<?php echo esc_url(self::login_post_url()); ?>" method="post">
             <p class="wpat-2fa-intro">
-                <strong><?php esc_html_e('Verificação em duas etapas ativada.', 'unclutter-admin'); ?></strong>
-                <?php esc_html_e('Guarde estes códigos de recuperação em local seguro: eles só aparecem agora. Cada um funciona uma única vez, caso você perca o celular.', 'unclutter-admin'); ?>
+                <strong><?php esc_html_e('Two-step verification is on.', 'unclutter-admin'); ?></strong>
+                <?php esc_html_e('Keep these recovery codes somewhere safe: they are only shown now. Each one works once, in case you lose your phone.', 'unclutter-admin'); ?>
             </p>
             <?php self::codes_list_markup($user, $codes); ?>
             <?php self::hidden_fields($token, 'finish', $context); ?>
             <p class="submit">
-                <input type="submit" name="wp-submit" id="wp-submit" class="button button-primary button-large" value="<?php esc_attr_e('Guardei os códigos — continuar', 'unclutter-admin'); ?>">
+                <input type="submit" name="wp-submit" id="wp-submit" class="button button-primary button-large" value="<?php esc_attr_e('I saved the codes, continue', 'unclutter-admin'); ?>">
             </p>
         </form>
         <?php
@@ -1699,8 +1699,8 @@ class WPAT_Two_Factor {
                 <?php endforeach; ?>
             </ol>
             <p class="wpat-2fa-codes-actions">
-                <button type="button" class="button" data-wpat-2fa-copy><?php esc_html_e('Copiar', 'unclutter-admin'); ?></button>
-                <button type="button" class="button" data-wpat-2fa-download><?php esc_html_e('Baixar .txt', 'unclutter-admin'); ?></button>
+                <button type="button" class="button" data-wpat-2fa-copy><?php esc_html_e('Copy', 'unclutter-admin'); ?></button>
+                <button type="button" class="button" data-wpat-2fa-download><?php esc_html_e('Download .txt', 'unclutter-admin'); ?></button>
                 <span class="wpat-2fa-codes-feedback" aria-live="polite"></span>
             </p>
         </div>
@@ -1708,9 +1708,9 @@ class WPAT_Two_Factor {
     }
 
     private static function render_message_page(WP_Error $error, array $context, $status = 200) {
-        $kind = self::page_open(__('Verificação em duas etapas', 'unclutter-admin'), $error, false, $status);
+        $kind = self::page_open(__('Two-step verification', 'unclutter-admin'), $error, false, $status);
         if (!empty($context['interim'])) {
-            echo '<p class="wpat-2fa-intro">' . esc_html__('Feche esta janela e entre novamente.', 'unclutter-admin') . '</p>';
+            echo '<p class="wpat-2fa-intro">' . esc_html__('Close this window and log in again.', 'unclutter-admin') . '</p>';
         }
         self::back_to_login_link($context);
         self::page_close($kind);
@@ -1723,7 +1723,7 @@ class WPAT_Two_Factor {
             exit;
         }
         $GLOBALS['interim_login'] = 'success';
-        login_header('', '<p class="message">' . esc_html__('Login realizado com sucesso.', 'unclutter-admin') . '</p>');
+        login_header('', '<p class="message">' . esc_html__('You have logged in successfully.', 'unclutter-admin') . '</p>');
         echo '</div>';
         do_action('login_footer'); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- ação do núcleo: a tela da segunda etapa imita o rodapé do wp-login.php.
         echo '</body></html>';
@@ -1747,14 +1747,14 @@ class WPAT_Two_Factor {
 
         if (self::is_active($user->ID)) {
             if (self::get_secret($user->ID) === null) {
-                $this->print_notice('error', __('A chave da sua verificação em duas etapas não pode mais ser lida (as chaves de segurança do wp-config.php foram trocadas). Reconfigure o 2FA no seu perfil — até lá, só os códigos de recuperação funcionam.', 'unclutter-admin'), $profile_url, __('Reconfigurar agora', 'unclutter-admin'));
+                $this->print_notice('error', __('Your two-step verification key can no longer be read (the security keys in wp-config.php were changed). Set up 2FA again in your profile. Until then, only recovery codes work.', 'unclutter-admin'), $profile_url, __('Set up again now', 'unclutter-admin'));
                 return;
             }
             $left = self::count_recovery_codes($user->ID);
             if ($left <= 2) {
-                /* translators: %d: códigos restantes */
-                $msg = sprintf(_n('Resta só %d código de recuperação da verificação em duas etapas.', 'Restam só %d códigos de recuperação da verificação em duas etapas.', $left, 'unclutter-admin'), $left);
-                $this->print_notice('warning', $msg . ' ' . __('Gere novos códigos no seu perfil.', 'unclutter-admin'), $profile_url, __('Gerar novos códigos', 'unclutter-admin'));
+                /* translators: %d: codes left */
+                $msg = sprintf(_n('Only %d two-step verification recovery code left.', 'Only %d two-step verification recovery codes left.', $left, 'unclutter-admin'), $left);
+                $this->print_notice('warning', $msg . ' ' . __('Generate new codes in your profile.', 'unclutter-admin'), $profile_url, __('Generate new codes', 'unclutter-admin'));
             }
             return;
         }
@@ -1764,22 +1764,22 @@ class WPAT_Two_Factor {
         }
         $grace = self::grace_state($user, true);
         if ($grace['expired']) {
-            $msg = __('A verificação em duas etapas é obrigatória para a sua função e o prazo terminou. Configure agora para continuar usando o painel.', 'unclutter-admin');
-            $this->print_notice('error', $msg, $profile_url, __('Configurar agora', 'unclutter-admin'));
+            $msg = __('Two-step verification is mandatory for your role and the deadline has passed. Set it up now to keep using the dashboard.', 'unclutter-admin');
+            $this->print_notice('error', $msg, $profile_url, __('Set up now', 'unclutter-admin'));
             return;
         }
         $msg = sprintf(
-            /* translators: 1: dias restantes, 2: data limite */
+            /* translators: 1: days left, 2: deadline date */
             _n(
-                'A verificação em duas etapas é obrigatória para a sua função. Configure em até %1$d dia (até %2$s) — depois disso o login vai exigir a configuração.',
-                'A verificação em duas etapas é obrigatória para a sua função. Configure em até %1$d dias (até %2$s) — depois disso o login vai exigir a configuração.',
+                'Two-step verification is mandatory for your role. Set it up within %1$d day (by %2$s). After that, login will require the setup.',
+                'Two-step verification is mandatory for your role. Set it up within %1$d days (by %2$s). After that, login will require the setup.',
                 $grace['days_left'],
                 'unclutter-admin'
             ),
             $grace['days_left'],
             wp_date(get_option('date_format'), $grace['deadline'])
         );
-        $this->print_notice('warning', $msg, $profile_url, __('Configurar agora', 'unclutter-admin'));
+        $this->print_notice('warning', $msg, $profile_url, __('Set up now', 'unclutter-admin'));
     }
 
     /** Sem is-dismissible (não dá para dispensar) e com .wpat-notice (o "Ocultar Admin Notices" poupa essa classe). */
@@ -1787,7 +1787,7 @@ class WPAT_Two_Factor {
         printf(
             '<div class="notice notice-%1$s wpat-notice wpat-2fa-notice"><p><strong>%2$s</strong> %3$s <a href="%4$s">%5$s</a></p></div>',
             esc_attr($type),
-            esc_html__('Verificação em duas etapas:', 'unclutter-admin'),
+            esc_html__('Two-step verification:', 'unclutter-admin'),
             esc_html($message),
             esc_url($url),
             esc_html($link_text)
@@ -1849,10 +1849,10 @@ class WPAT_Two_Factor {
     /** Rótulo do status para a coluna da lista e o perfil de outro usuário. */
     public static function status_label(WP_User $user) {
         if (self::is_active($user->ID)) {
-            return ['key' => 'active', 'label' => __('Ativo', 'unclutter-admin')];
+            return ['key' => 'active', 'label' => __('Active', 'unclutter-admin')];
         }
         if (self::is_required_for($user)) {
-            return ['key' => 'pending', 'label' => __('Pendente (obrigatório)', 'unclutter-admin')];
+            return ['key' => 'pending', 'label' => __('Pending (mandatory)', 'unclutter-admin')];
         }
         return ['key' => 'none', 'label' => '—'];
     }
@@ -1879,7 +1879,7 @@ class WPAT_Two_Factor {
         $required = self::is_required_for($user);
         ?>
         <div id="wpat-2fa" class="wpat-2fa-profile" data-wpat-2fa-profile="self">
-            <h2><?php esc_html_e('Autenticação em dois fatores', 'unclutter-admin'); ?></h2>
+            <h2><?php esc_html_e('Two-factor authentication', 'unclutter-admin'); ?></h2>
             <table class="form-table" role="presentation">
                 <tbody>
                 <tr>
@@ -1887,17 +1887,17 @@ class WPAT_Two_Factor {
                     <td>
                         <?php
                         if (self::is_emergency_disabled()) {
-                            echo '<p class="wpat-2fa-muted">' . esc_html__('Desligada temporariamente pela constante WPAT_DISABLE_2FA no wp-config.php. O login não pede código enquanto ela existir.', 'unclutter-admin') . '</p>';
+                            echo '<p class="wpat-2fa-muted">' . esc_html__('Temporarily disabled by the WPAT_DISABLE_2FA constant in wp-config.php. Login does not ask for a code while it exists.', 'unclutter-admin') . '</p>';
                             echo '</td></tr></tbody></table></div>';
                             return;
                         }
                         if (!self::crypto_available()) {
-                            echo '<p class="wpat-2fa-muted">' . esc_html__('Indisponível neste servidor: o PHP não tem libsodium nem OpenSSL com AES-256-GCM.', 'unclutter-admin') . '</p>';
+                            echo '<p class="wpat-2fa-muted">' . esc_html__('Unavailable on this server: PHP has neither libsodium nor OpenSSL with AES-256-GCM.', 'unclutter-admin') . '</p>';
                             echo '</td></tr></tbody></table></div>';
                             return;
                         }
                         if (empty($settings['enabled'])) {
-                            echo '<p class="wpat-2fa-muted">' . esc_html__('A verificação em duas etapas está desligada neste site.', 'unclutter-admin') . '</p>';
+                            echo '<p class="wpat-2fa-muted">' . esc_html__('Two-step verification is turned off on this site.', 'unclutter-admin') . '</p>';
                             echo '</td></tr></tbody></table></div>';
                             return;
                         }
@@ -1906,33 +1906,33 @@ class WPAT_Two_Factor {
                             $enrolled = (int) get_user_meta($user->ID, self::META_ENROLLED, true);
                             $left = self::count_recovery_codes($user->ID);
                             $devices = self::get_devices($user->ID, true);
-                            echo '<p><span class="wpat-2fa-badge is-active">' . esc_html__('Ativo', 'unclutter-admin') . '</span> ';
+                            echo '<p><span class="wpat-2fa-badge is-active">' . esc_html__('Active', 'unclutter-admin') . '</span> ';
                             if ($enrolled) {
-                                /* translators: %s: data */
-                                echo esc_html(sprintf(__('desde %s', 'unclutter-admin'), wp_date(get_option('date_format'), $enrolled)));
+                                /* translators: %s: date */
+                                echo esc_html(sprintf(__('since %s', 'unclutter-admin'), wp_date(get_option('date_format'), $enrolled)));
                             }
                             echo '</p>';
                             echo '<p class="description">';
-                            /* translators: %d: quantidade */
-                            echo esc_html(sprintf(_n('%d código de recuperação disponível.', '%d códigos de recuperação disponíveis.', $left, 'unclutter-admin'), $left));
+                            /* translators: %d: count */
+                            echo esc_html(sprintf(_n('%d recovery code available.', '%d recovery codes available.', $left, 'unclutter-admin'), $left));
                             if ((int) $settings['remember_device_days'] > 0) {
                                 echo ' ';
-                                /* translators: %d: quantidade */
-                                echo esc_html(sprintf(_n('%d dispositivo lembrado.', '%d dispositivos lembrados.', count($devices), 'unclutter-admin'), count($devices)));
+                                /* translators: %d: count */
+                                echo esc_html(sprintf(_n('%d remembered device.', '%d remembered devices.', count($devices), 'unclutter-admin'), count($devices)));
                             }
                             echo '</p>';
                             if (self::get_secret($user->ID) === null) {
-                                echo '<p class="wpat-2fa-alert">' . esc_html__('A chave atual não pode ser lida (as chaves de segurança do wp-config.php mudaram). Use "Reconfigurar" — a confirmação pode ser feita com a sua senha.', 'unclutter-admin') . '</p>';
+                                echo '<p class="wpat-2fa-alert">' . esc_html__('The current key cannot be read (the security keys in wp-config.php changed). Use "Set up again". You can confirm with your password.', 'unclutter-admin') . '</p>';
                             }
                         } else {
-                            echo '<p><span class="wpat-2fa-badge">' . esc_html__('Inativo', 'unclutter-admin') . '</span></p>';
-                            echo '<p class="description">' . esc_html__('Depois da senha, o login vai pedir um código de 6 dígitos gerado por um app autenticador no seu celular (Google Authenticator, Microsoft Authenticator, 1Password, Authy…).', 'unclutter-admin') . '</p>';
+                            echo '<p><span class="wpat-2fa-badge">' . esc_html__('Inactive', 'unclutter-admin') . '</span></p>';
+                            echo '<p class="description">' . esc_html__('After the password, login will ask for a 6-digit code generated by an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, 1Password, Authy…).', 'unclutter-admin') . '</p>';
                             if ($required) {
                                 $grace = self::grace_state($user, true);
                                 $msg = $grace['expired']
-                                    ? __('Obrigatório para a sua função — o prazo terminou. Configure agora.', 'unclutter-admin')
-                                    /* translators: %s: data limite */
-                                    : sprintf(__('Obrigatório para a sua função. Configure até %s.', 'unclutter-admin'), wp_date(get_option('date_format'), $grace['deadline']));
+                                    ? __('Mandatory for your role. The deadline has passed: set it up now.', 'unclutter-admin')
+                                    /* translators: %s: deadline date */
+                                    : sprintf(__('Mandatory for your role. Set it up by %s.', 'unclutter-admin'), wp_date(get_option('date_format'), $grace['deadline']));
                                 echo '<p class="wpat-2fa-alert">' . esc_html($msg) . '</p>';
                             }
                         }
@@ -1940,56 +1940,56 @@ class WPAT_Two_Factor {
 
                         <div class="wpat-2fa-actions" data-wpat-2fa-actions>
                             <?php if ($active) : ?>
-                                <button type="button" class="button" data-wpat-2fa-action="regenerate"><?php esc_html_e('Gerar novos códigos de recuperação', 'unclutter-admin'); ?></button>
-                                <button type="button" class="button" data-wpat-2fa-action="reconfigure"><?php esc_html_e('Reconfigurar (trocar de aparelho)', 'unclutter-admin'); ?></button>
+                                <button type="button" class="button" data-wpat-2fa-action="regenerate"><?php esc_html_e('Generate new recovery codes', 'unclutter-admin'); ?></button>
+                                <button type="button" class="button" data-wpat-2fa-action="reconfigure"><?php esc_html_e('Set up again (change device)', 'unclutter-admin'); ?></button>
                                 <?php if ((int) $settings['remember_device_days'] > 0) : ?>
-                                    <button type="button" class="button" data-wpat-2fa-action="forget-devices"><?php esc_html_e('Esquecer dispositivos lembrados', 'unclutter-admin'); ?></button>
+                                    <button type="button" class="button" data-wpat-2fa-action="forget-devices"><?php esc_html_e('Forget remembered devices', 'unclutter-admin'); ?></button>
                                 <?php endif; ?>
                                 <?php if (!$required) : ?>
-                                    <button type="button" class="button wpat-2fa-danger" data-wpat-2fa-action="disable"><?php esc_html_e('Desativar', 'unclutter-admin'); ?></button>
+                                    <button type="button" class="button wpat-2fa-danger" data-wpat-2fa-action="disable"><?php esc_html_e('Turn off', 'unclutter-admin'); ?></button>
                                 <?php endif; ?>
                             <?php else : ?>
-                                <button type="button" class="button button-primary" data-wpat-2fa-action="enable"><?php esc_html_e('Ativar autenticação em dois fatores', 'unclutter-admin'); ?></button>
+                                <button type="button" class="button button-primary" data-wpat-2fa-action="enable"><?php esc_html_e('Turn on two-factor authentication', 'unclutter-admin'); ?></button>
                             <?php endif; ?>
                         </div>
                         <?php if ($active && $required) : ?>
-                            <p class="description"><?php esc_html_e('A sua função exige o 2FA, então ele não pode ser desativado — só reconfigurado.', 'unclutter-admin'); ?></p>
+                            <p class="description"><?php esc_html_e('Your role requires 2FA, so it cannot be turned off, only set up again.', 'unclutter-admin'); ?></p>
                         <?php endif; ?>
 
                         <!-- Confirmação com código atual ou senha (desativar / reconfigurar) -->
                         <div class="wpat-2fa-panel" data-wpat-2fa-panel="verify" hidden>
                             <p class="wpat-2fa-panel-text" data-wpat-2fa-verify-text></p>
                             <p>
-                                <label for="wpat-2fa-verify-input" class="screen-reader-text"><?php esc_html_e('Código atual ou senha', 'unclutter-admin'); ?></label>
+                                <label for="wpat-2fa-verify-input" class="screen-reader-text"><?php esc_html_e('Current code or password', 'unclutter-admin'); ?></label>
                                 <input type="password" id="wpat-2fa-verify-input" class="regular-text" autocomplete="current-password" data-wpat-2fa-verify-input
-                                       placeholder="<?php esc_attr_e('Código do app ou sua senha', 'unclutter-admin'); ?>">
+                                       placeholder="<?php esc_attr_e('App code or your password', 'unclutter-admin'); ?>">
                             </p>
                             <p>
-                                <button type="button" class="button button-primary" data-wpat-2fa-action="confirm-verify"><?php esc_html_e('Confirmar', 'unclutter-admin'); ?></button>
-                                <button type="button" class="button-link" data-wpat-2fa-action="cancel"><?php esc_html_e('Cancelar', 'unclutter-admin'); ?></button>
+                                <button type="button" class="button button-primary" data-wpat-2fa-action="confirm-verify"><?php esc_html_e('Confirm', 'unclutter-admin'); ?></button>
+                                <button type="button" class="button-link" data-wpat-2fa-action="cancel"><?php esc_html_e('Cancel', 'unclutter-admin'); ?></button>
                             </p>
                         </div>
 
                         <!-- Configuração: QR + chave + código -->
                         <div class="wpat-2fa-panel wpat-2fa-enroll-panel" data-wpat-2fa-panel="enroll" hidden>
                             <ol class="wpat-2fa-steps">
-                                <li><?php esc_html_e('Instale um app autenticador no celular.', 'unclutter-admin'); ?></li>
-                                <li><?php esc_html_e('Escaneie o QR code (ou digite a chave manualmente).', 'unclutter-admin'); ?></li>
-                                <li><?php esc_html_e('Informe o código de 6 dígitos que o app mostrar.', 'unclutter-admin'); ?></li>
+                                <li><?php esc_html_e('Install an authenticator app on your phone.', 'unclutter-admin'); ?></li>
+                                <li><?php esc_html_e('Scan the QR code (or type the key manually).', 'unclutter-admin'); ?></li>
+                                <li><?php esc_html_e('Enter the 6-digit code shown by the app.', 'unclutter-admin'); ?></li>
                             </ol>
                             <div class="wpat-2fa-enroll-grid">
-                                <div class="wpat-2fa-qr" data-wpat-2fa-qr-target role="img" aria-label="<?php esc_attr_e('QR code para o app autenticador', 'unclutter-admin'); ?>"></div>
+                                <div class="wpat-2fa-qr" data-wpat-2fa-qr-target role="img" aria-label="<?php esc_attr_e('QR code for the authenticator app', 'unclutter-admin'); ?>"></div>
                                 <div class="wpat-2fa-enroll-side">
-                                    <p class="wpat-2fa-key-label"><?php esc_html_e('Chave para digitar manualmente:', 'unclutter-admin'); ?></p>
+                                    <p class="wpat-2fa-key-label"><?php esc_html_e('Key to type manually:', 'unclutter-admin'); ?></p>
                                     <p class="wpat-2fa-key"><code data-wpat-2fa-key></code></p>
                                     <p class="description" data-wpat-2fa-account></p>
                                     <p>
-                                        <label for="wpat-2fa-enroll-code"><?php esc_html_e('Código do app', 'unclutter-admin'); ?></label><br>
+                                        <label for="wpat-2fa-enroll-code"><?php esc_html_e('App code', 'unclutter-admin'); ?></label><br>
                                         <input type="text" id="wpat-2fa-enroll-code" class="regular-text wpat-2fa-code-input" inputmode="numeric" maxlength="8" autocomplete="one-time-code" data-wpat-2fa-enroll-input>
                                     </p>
                                     <p>
-                                        <button type="button" class="button button-primary" data-wpat-2fa-action="confirm-enroll"><?php esc_html_e('Ativar', 'unclutter-admin'); ?></button>
-                                        <button type="button" class="button-link" data-wpat-2fa-action="cancel"><?php esc_html_e('Cancelar', 'unclutter-admin'); ?></button>
+                                        <button type="button" class="button button-primary" data-wpat-2fa-action="confirm-enroll"><?php esc_html_e('Turn on', 'unclutter-admin'); ?></button>
+                                        <button type="button" class="button-link" data-wpat-2fa-action="cancel"><?php esc_html_e('Cancel', 'unclutter-admin'); ?></button>
                                     </p>
                                 </div>
                             </div>
@@ -1997,17 +1997,17 @@ class WPAT_Two_Factor {
 
                         <!-- Códigos de recuperação (exibidos uma única vez) -->
                         <div class="wpat-2fa-panel" data-wpat-2fa-panel="codes" hidden>
-                            <p class="wpat-2fa-panel-text"><strong><?php esc_html_e('Guarde estes códigos de recuperação em local seguro: eles só aparecem agora.', 'unclutter-admin'); ?></strong>
-                                <?php esc_html_e('Cada um funciona uma única vez, se você perder o celular. Os códigos anteriores deixaram de valer.', 'unclutter-admin'); ?></p>
+                            <p class="wpat-2fa-panel-text"><strong><?php esc_html_e('Keep these recovery codes somewhere safe: they are only shown now.', 'unclutter-admin'); ?></strong>
+                                <?php esc_html_e('Each one works once, if you lose your phone. The previous codes no longer work.', 'unclutter-admin'); ?></p>
                             <div class="wpat-2fa-codes" data-wpat-2fa-codes data-site="<?php echo esc_attr(self::issuer_name()); ?>" data-user="<?php echo esc_attr($user->user_login); ?>">
                                 <ol class="wpat-2fa-codes-list"></ol>
                                 <p class="wpat-2fa-codes-actions">
-                                    <button type="button" class="button" data-wpat-2fa-copy><?php esc_html_e('Copiar', 'unclutter-admin'); ?></button>
-                                    <button type="button" class="button" data-wpat-2fa-download><?php esc_html_e('Baixar .txt', 'unclutter-admin'); ?></button>
+                                    <button type="button" class="button" data-wpat-2fa-copy><?php esc_html_e('Copy', 'unclutter-admin'); ?></button>
+                                    <button type="button" class="button" data-wpat-2fa-download><?php esc_html_e('Download .txt', 'unclutter-admin'); ?></button>
                                     <span class="wpat-2fa-codes-feedback" aria-live="polite"></span>
                                 </p>
                             </div>
-                            <p><button type="button" class="button button-primary" data-wpat-2fa-action="done"><?php esc_html_e('Guardei os códigos', 'unclutter-admin'); ?></button></p>
+                            <p><button type="button" class="button button-primary" data-wpat-2fa-action="done"><?php esc_html_e('I saved the codes', 'unclutter-admin'); ?></button></p>
                         </div>
 
                         <p class="wpat-2fa-feedback" data-wpat-2fa-feedback role="status" aria-live="polite"></p>
@@ -2023,7 +2023,7 @@ class WPAT_Two_Factor {
         $status = self::status_label($user);
         ?>
         <div id="wpat-2fa" class="wpat-2fa-profile" data-wpat-2fa-profile="admin" data-user-id="<?php echo esc_attr((string) $user->ID); ?>">
-            <h2><?php esc_html_e('Autenticação em dois fatores', 'unclutter-admin'); ?></h2>
+            <h2><?php esc_html_e('Two-factor authentication', 'unclutter-admin'); ?></h2>
             <table class="form-table" role="presentation">
                 <tbody>
                 <tr>
@@ -2031,37 +2031,37 @@ class WPAT_Two_Factor {
                     <td>
                         <p>
                             <span class="wpat-2fa-badge <?php echo $status['key'] === 'active' ? 'is-active' : ($status['key'] === 'pending' ? 'is-pending' : ''); ?>" data-wpat-2fa-status>
-                                <?php echo esc_html($status['key'] === 'none' ? __('Inativo', 'unclutter-admin') : $status['label']); ?>
+                                <?php echo esc_html($status['key'] === 'none' ? __('Inactive', 'unclutter-admin') : $status['label']); ?>
                             </span>
                             <?php
                             if ($status['key'] === 'active') {
                                 $enrolled = (int) get_user_meta($user->ID, self::META_ENROLLED, true);
                                 if ($enrolled) {
-                                    /* translators: %s: data */
-                                    echo esc_html(sprintf(__('desde %s', 'unclutter-admin'), wp_date(get_option('date_format'), $enrolled)));
+                                    /* translators: %s: date */
+                                    echo esc_html(sprintf(__('since %s', 'unclutter-admin'), wp_date(get_option('date_format'), $enrolled)));
                                 }
                                 echo ' · ';
                                 $left = self::count_recovery_codes($user->ID);
-                                /* translators: %d: quantidade */
-                                echo esc_html(sprintf(_n('%d código de recuperação restante', '%d códigos de recuperação restantes', $left, 'unclutter-admin'), $left));
+                                /* translators: %d: count */
+                                echo esc_html(sprintf(_n('%d recovery code left', '%d recovery codes left', $left, 'unclutter-admin'), $left));
                             } elseif ($status['key'] === 'pending') {
                                 $grace = self::grace_state($user, false);
                                 if (!$grace['started']) {
-                                    echo esc_html__('prazo começa no próximo login', 'unclutter-admin');
+                                    echo esc_html__('the deadline starts at the next login', 'unclutter-admin');
                                 } elseif ($grace['expired']) {
-                                    echo esc_html__('prazo esgotado — o próximo login vai exigir a configuração', 'unclutter-admin');
+                                    echo esc_html__('deadline passed: the next login will require the setup', 'unclutter-admin');
                                 } else {
-                                    /* translators: %s: data */
-                                    echo esc_html(sprintf(__('prazo até %s', 'unclutter-admin'), wp_date(get_option('date_format'), $grace['deadline'])));
+                                    /* translators: %s: date */
+                                    echo esc_html(sprintf(__('deadline: %s', 'unclutter-admin'), wp_date(get_option('date_format'), $grace['deadline'])));
                                 }
                             }
                             ?>
                         </p>
                         <?php if (self::can_admin_reset($user->ID) && ($status['key'] === 'active' || get_user_meta($user->ID, self::META_SECRET, true) !== '')) : ?>
                             <p>
-                                <button type="button" class="button wpat-2fa-danger" data-wpat-2fa-action="admin-reset"><?php esc_html_e('Redefinir 2FA', 'unclutter-admin'); ?></button>
+                                <button type="button" class="button wpat-2fa-danger" data-wpat-2fa-action="admin-reset"><?php esc_html_e('Reset 2FA', 'unclutter-admin'); ?></button>
                             </p>
-                            <p class="description"><?php esc_html_e('Para quem perdeu o celular e os códigos de recuperação: desativa o 2FA desta conta e apaga a chave, os códigos e os dispositivos lembrados. Se a função exigir 2FA, o próximo login pedirá uma nova configuração.', 'unclutter-admin'); ?></p>
+                            <p class="description"><?php esc_html_e('For anyone who lost their phone and recovery codes: turns off 2FA for this account and erases the key, the codes and the remembered devices. If the role requires 2FA, the next login will ask for a new setup.', 'unclutter-admin'); ?></p>
                         <?php endif; ?>
                         <p class="wpat-2fa-feedback" data-wpat-2fa-feedback role="status" aria-live="polite"></p>
                     </td>
@@ -2092,7 +2092,7 @@ class WPAT_Two_Factor {
             }
             $status = self::status_label($user);
             if ($status['key'] === 'none') {
-                return '<span aria-hidden="true">—</span><span class="screen-reader-text">' . esc_html__('Inativo', 'unclutter-admin') . '</span>';
+                return '<span aria-hidden="true">—</span><span class="screen-reader-text">' . esc_html__('Inactive', 'unclutter-admin') . '</span>';
             }
             $class = $status['key'] === 'active' ? 'is-active' : 'is-pending';
             return '<span class="wpat-2fa-badge ' . esc_attr($class) . '">' . esc_html($status['label']) . '</span>';
@@ -2136,17 +2136,17 @@ class WPAT_Two_Factor {
         $config = [
             'context' => $context,
             'strings' => [
-                'copied'          => __('Copiado!', 'unclutter-admin'),
-                'copyFailed'      => __('Não deu para copiar — selecione e copie manualmente.', 'unclutter-admin'),
-                'downloaded'      => __('Arquivo gerado.', 'unclutter-admin'),
-                'fileTitle'       => __('Códigos de recuperação — verificação em duas etapas', 'unclutter-admin'),
+                'copied'          => __('Copied!', 'unclutter-admin'),
+                'copyFailed'      => __('Could not copy. Select and copy it manually.', 'unclutter-admin'),
+                'downloaded'      => __('File generated.', 'unclutter-admin'),
+                'fileTitle'       => __('Recovery codes: two-step verification', 'unclutter-admin'),
                 'fileSite'        => __('Site', 'unclutter-admin'),
-                'fileUser'        => __('Usuário', 'unclutter-admin'),
-                'fileDate'        => __('Gerados em', 'unclutter-admin'),
-                'fileFooter'      => __('Cada código funciona uma única vez. Guarde este arquivo em local seguro.', 'unclutter-admin'),
-                'qrError'         => __('Não foi possível desenhar o QR code — use a chave manual.', 'unclutter-admin'),
-                'useRecovery'     => __('Usar um código de recuperação', 'unclutter-admin'),
-                'useApp'          => __('Usar o código do app', 'unclutter-admin'),
+                'fileUser'        => __('User', 'unclutter-admin'),
+                'fileDate'        => __('Generated on', 'unclutter-admin'),
+                'fileFooter'      => __('Each code works only once. Keep this file somewhere safe.', 'unclutter-admin'),
+                'qrError'         => __('Could not draw the QR code. Use the manual key.', 'unclutter-admin'),
+                'useRecovery'     => __('Use a recovery code', 'unclutter-admin'),
+                'useApp'          => __('Use the app code', 'unclutter-admin'),
             ],
         ];
         if ($context === 'login') {
@@ -2155,25 +2155,25 @@ class WPAT_Two_Factor {
         $config['ajaxUrl'] = admin_url('admin-ajax.php');
         $config['nonce'] = wp_create_nonce(self::NONCE_ACTION);
         $config['strings'] += [
-            'working'         => __('Aguarde…', 'unclutter-admin'),
-            'networkError'    => __('Falha de comunicação com o servidor. Tente novamente.', 'unclutter-admin'),
-            'enterCode'       => __('Informe o código de 6 dígitos do app.', 'unclutter-admin'),
-            'enterVerify'     => __('Informe o código atual do app ou a sua senha.', 'unclutter-admin'),
-            'verifyDisable'   => __('Para desativar, confirme com o código atual do app (ou um código de recuperação) ou com a sua senha.', 'unclutter-admin'),
-            'verifyReconfig'  => __('Para trocar de aparelho, confirme com o código atual do app (ou um código de recuperação) ou com a sua senha.', 'unclutter-admin'),
-            /* translators: %s: emissor e conta exibidos no app autenticador, ex.: "Meu Site (admin)" */
-            'account'         => __('Conta no app: %s', 'unclutter-admin'),
-            'verifyRegen'     => __('Para gerar novos códigos de recuperação, confirme com o código atual do app (ou um código de recuperação) ou com a sua senha. Os códigos atuais deixam de funcionar imediatamente.', 'unclutter-admin'),
-            'confirmReset'    => __('Redefinir o 2FA deste usuário? A chave, os códigos de recuperação e os dispositivos lembrados serão apagados.', 'unclutter-admin'),
-            'confirmForget'   => __('Esquecer todos os dispositivos lembrados? O próximo login em cada um deles vai pedir o código.', 'unclutter-admin'),
-            'enabled'         => __('Verificação em duas etapas ativada.', 'unclutter-admin'),
-            'saved'           => __('Configurações salvas!', 'unclutter-admin'),
-            'saveError'       => __('Erro ao salvar', 'unclutter-admin'),
-            /* translators: 1: texto com a quantidade de usuários com 2FA ativo (ex.: "3 usuários"), 2: quantidade de usuários pendentes */
-            'statsLine'       => __('%1$s com 2FA ativo · %2$s pendente(s) nas funções obrigatórias', 'unclutter-admin'),
-            'statsUsersOne'   => __('1 usuário', 'unclutter-admin'),
-            /* translators: %s: quantidade de usuários (número formatado) */
-            'statsUsersMany'  => __('%s usuários', 'unclutter-admin'),
+            'working'         => __('Please wait…', 'unclutter-admin'),
+            'networkError'    => __('Could not reach the server. Try again.', 'unclutter-admin'),
+            'enterCode'       => __('Enter the 6-digit code from the app.', 'unclutter-admin'),
+            'enterVerify'     => __('Enter the current app code or your password.', 'unclutter-admin'),
+            'verifyDisable'   => __('To turn it off, confirm with the current app code (or a recovery code) or with your password.', 'unclutter-admin'),
+            'verifyReconfig'  => __('To change devices, confirm with the current app code (or a recovery code) or with your password.', 'unclutter-admin'),
+            /* translators: %s: issuer and account shown in the authenticator app, e.g. "My Site (admin)" */
+            'account'         => __('Account in the app: %s', 'unclutter-admin'),
+            'verifyRegen'     => __('To generate new recovery codes, confirm with the current app code (or a recovery code) or with your password. The current codes stop working immediately.', 'unclutter-admin'),
+            'confirmReset'    => __('Reset 2FA for this user? The key, the recovery codes and the remembered devices will be erased.', 'unclutter-admin'),
+            'confirmForget'   => __('Forget all remembered devices? The next login on each of them will ask for the code.', 'unclutter-admin'),
+            'enabled'         => __('Two-step verification is on.', 'unclutter-admin'),
+            'saved'           => __('Settings saved!', 'unclutter-admin'),
+            'saveError'       => __('Error saving', 'unclutter-admin'),
+            /* translators: 1: text with the number of users with 2FA on (e.g. "3 users"), 2: number of pending users */
+            'statsLine'       => __('%1$s with 2FA on · %2$s pending in mandatory roles', 'unclutter-admin'),
+            'statsUsersOne'   => __('1 user', 'unclutter-admin'),
+            /* translators: %s: number of users (formatted number) */
+            'statsUsersMany'  => __('%s users', 'unclutter-admin'),
         ];
         return $config;
     }
@@ -2189,26 +2189,26 @@ class WPAT_Two_Factor {
     /** Ações sobre a PRÓPRIA conta: logado + nonce. O alvo é sempre o usuário atual. */
     private static function guard_self() {
         if (!check_ajax_referer(self::NONCE_ACTION, 'nonce', false)) {
-            self::json_error(__('Sessão expirada. Recarregue a página.', 'unclutter-admin'), 403);
+            self::json_error(__('Session expired. Reload the page.', 'unclutter-admin'), 403);
         }
         if (!is_user_logged_in()) {
-            self::json_error(__('Faça login novamente.', 'unclutter-admin'), 403);
+            self::json_error(__('Log in again.', 'unclutter-admin'), 403);
         }
         if (!self::is_enforcing()) {
-            self::json_error(__('A verificação em duas etapas está desligada neste site.', 'unclutter-admin'), 400);
+            self::json_error(__('Two-step verification is turned off on this site.', 'unclutter-admin'), 400);
         }
         return wp_get_current_user();
     }
 
     private static function guard_admin() {
         if (!check_ajax_referer(self::NONCE_ACTION, 'nonce', false)) {
-            self::json_error(__('Sessão expirada. Recarregue a página.', 'unclutter-admin'), 403);
+            self::json_error(__('Session expired. Reload the page.', 'unclutter-admin'), 403);
         }
         if (!current_user_can('manage_options')) {
-            self::json_error(__('Sem permissão.', 'unclutter-admin'), 403);
+            self::json_error(__('You are not allowed to do this.', 'unclutter-admin'), 403);
         }
         if (!self::user_can_access_plugin()) {
-            self::json_error(__('Sem acesso ao plugin.', 'unclutter-admin'), 403);
+            self::json_error(__('No access to the plugin.', 'unclutter-admin'), 403);
         }
     }
 
@@ -2224,15 +2224,15 @@ class WPAT_Two_Factor {
      */
     private static function verify_owner(WP_User $user, $input, $where) {
         if (!self::acquire_lock('vf|' . (int) $user->ID)) {
-            self::json_error(__('Outra verificação está em andamento. Tente de novo em alguns segundos.', 'unclutter-admin'), 429);
+            self::json_error(__('Another verification is in progress. Try again in a few seconds.', 'unclutter-admin'), 429);
         }
         $key = 'wpat_2fa_vf_' . (int) $user->ID;
         $fails = (int) get_transient($key);
         if ($fails >= self::VERIFY_FAIL_LIMIT) {
-            self::json_error(__('Muitas tentativas. Aguarde 15 minutos e tente novamente.', 'unclutter-admin'), 429);
+            self::json_error(__('Too many attempts. Wait 15 minutes and try again.', 'unclutter-admin'), 429);
         }
         if ($input === '') {
-            self::json_error(__('Informe o código atual do app ou a sua senha.', 'unclutter-admin'));
+            self::json_error(__('Enter the current app code or your password.', 'unclutter-admin'));
         }
 
         $kind = self::classify_code($input);
@@ -2242,7 +2242,7 @@ class WPAT_Two_Factor {
         } elseif ($kind === 'recovery') {
             $ok = self::consume_recovery_code($user->ID, $input);
             if ($ok) {
-                self::log('2fa_recovery_used', sprintf('Código de recuperação usado por %s no perfil', $user->user_login), ['remaining' => self::count_recovery_codes($user->ID)], 'notice', $user->ID);
+                self::log('2fa_recovery_used', sprintf(/* translators: %s: username */ __('Recovery code used by %s in the profile', 'unclutter-admin'), $user->user_login), ['remaining' => self::count_recovery_codes($user->ID)], 'notice', $user->ID);
             }
         }
         // Senha numérica de 6 dígitos também é aceita: o TOTP é tentado primeiro.
@@ -2257,7 +2257,7 @@ class WPAT_Two_Factor {
         if (!$ok) {
             set_transient($key, $fails + 1, self::VERIFY_FAIL_TTL);
             self::report_failure($user, self::client_ip(), $kind ?: 'senha', $where);
-            self::json_error(__('Código ou senha incorretos.', 'unclutter-admin'), 403);
+            self::json_error(__('Incorrect code or password.', 'unclutter-admin'), 403);
         }
         delete_transient($key);
     }
@@ -2297,7 +2297,7 @@ class WPAT_Two_Factor {
         $secret = is_array($pending) && (int) $pending['expires'] >= time() ? self::decrypt((string) $pending['secret']) : false;
         if (!is_string($secret) || strlen($secret) !== self::SECRET_BYTES) {
             delete_transient(self::pending_key($user->ID));
-            self::json_error(__('A configuração expirou. Comece de novo.', 'unclutter-admin'), 410, ['restart' => true]);
+            self::json_error(__('The setup expired. Start again.', 'unclutter-admin'), 410, ['restart' => true]);
         }
 
         $code = self::compact_code(self::posted('code'));
@@ -2306,10 +2306,10 @@ class WPAT_Two_Factor {
             $pending['tries'] = (int) $pending['tries'] + 1;
             if ($pending['tries'] >= self::MAX_TRIES) {
                 delete_transient(self::pending_key($user->ID));
-                self::json_error(__('Muitas tentativas com código incorreto. Comece a configuração de novo (um novo QR code será gerado).', 'unclutter-admin'), 429, ['restart' => true]);
+                self::json_error(__('Too many attempts with a wrong code. Start the setup again (a new QR code will be generated).', 'unclutter-admin'), 429, ['restart' => true]);
             }
             set_transient(self::pending_key($user->ID), $pending, max(1, (int) $pending['expires'] - time()));
-            self::json_error(__('Código incorreto. Confira se escaneou o QR code deste site e se o relógio do celular está certo.', 'unclutter-admin'));
+            self::json_error(__('Wrong code. Check that you scanned this site\'s QR code and that your phone\'s clock is right.', 'unclutter-admin'));
         }
 
         $codes = self::activate($user->ID, $secret, $step);
@@ -2318,7 +2318,7 @@ class WPAT_Two_Factor {
         $reconfigured = !empty($pending['reconfigure']);
         self::log(
             '2fa_enabled',
-            $reconfigured ? sprintf('2FA reconfigurado por %s (novo aparelho)', $user->user_login) : sprintf('2FA ativado por %s', $user->user_login),
+            $reconfigured ? sprintf(/* translators: %s: username */ __('2FA set up again by %s (new device)', 'unclutter-admin'), $user->user_login) : sprintf(/* translators: %s: username */ __('2FA turned on by %s', 'unclutter-admin'), $user->user_login),
             ['source' => 'profile', 'reconfigured' => $reconfigured],
             'info',
             $user->ID
@@ -2329,36 +2329,36 @@ class WPAT_Two_Factor {
     public function ajax_disable() {
         $user = self::guard_self();
         if (!self::is_active($user->ID)) {
-            self::json_error(__('A verificação em duas etapas já está desativada.', 'unclutter-admin'));
+            self::json_error(__('Two-step verification is already off.', 'unclutter-admin'));
         }
         if (self::is_required_for($user)) {
-            self::json_error(__('A sua função exige a verificação em duas etapas. Use "Reconfigurar" para trocar de aparelho.', 'unclutter-admin'), 403);
+            self::json_error(__('Your role requires two-step verification. Use "Set up again" to change devices.', 'unclutter-admin'), 403);
         }
         self::verify_owner($user, self::posted('verify'), 'disable');
         self::wipe_user($user->ID);
         self::forget_devices($user->ID, true);
-        self::log('2fa_disabled', sprintf('2FA desativado por %s', $user->user_login), [], 'warning', $user->ID);
-        wp_send_json_success(['message' => __('Verificação em duas etapas desativada.', 'unclutter-admin')]);
+        self::log('2fa_disabled', sprintf(/* translators: %s: username */ __('2FA turned off by %s', 'unclutter-admin'), $user->user_login), [], 'warning', $user->ID);
+        wp_send_json_success(['message' => __('Two-step verification turned off.', 'unclutter-admin')]);
     }
 
     public function ajax_regenerate_codes() {
         $user = self::guard_self();
         if (!self::is_active($user->ID)) {
-            self::json_error(__('Ative a verificação em duas etapas primeiro.', 'unclutter-admin'));
+            self::json_error(__('Turn on two-step verification first.', 'unclutter-admin'));
         }
         // Códigos novos passam no verify_owner de Reconfigurar/Desativar: quem roubou a sessão
         // não pode gerá-los sem provar posse.
         self::verify_owner($user, self::posted('verify'), 'regenerate');
         $codes = self::replace_recovery_codes($user->ID);
-        self::log('2fa_codes_regenerated', sprintf('Novos códigos de recuperação gerados por %s', $user->user_login), [], 'info', $user->ID);
+        self::log('2fa_codes_regenerated', sprintf(/* translators: %s: username */ __('New recovery codes generated by %s', 'unclutter-admin'), $user->user_login), [], 'info', $user->ID);
         wp_send_json_success(['codes' => $codes]);
     }
 
     public function ajax_forget_devices() {
         $user = self::guard_self();
         self::forget_devices($user->ID, true);
-        self::log('2fa_devices_forgotten', sprintf('Dispositivos lembrados esquecidos por %s', $user->user_login), [], 'info', $user->ID);
-        wp_send_json_success(['message' => __('Dispositivos esquecidos. O próximo login em cada um vai pedir o código.', 'unclutter-admin')]);
+        self::log('2fa_devices_forgotten', sprintf(/* translators: %s: username */ __('Remembered devices forgotten by %s', 'unclutter-admin'), $user->user_login), [], 'info', $user->ID);
+        wp_send_json_success(['message' => __('Devices forgotten. The next login on each of them will ask for the code.', 'unclutter-admin')]);
     }
 
     // ============================================================
@@ -2371,21 +2371,21 @@ class WPAT_Two_Factor {
         $target_id = isset($_POST['user_id']) ? absint($_POST['user_id']) : 0;
         $target = $target_id ? get_userdata($target_id) : false;
         if (!$target) {
-            self::json_error(__('Usuário não encontrado.', 'unclutter-admin'), 404);
+            self::json_error(__('User not found.', 'unclutter-admin'), 404);
         }
         if ($target_id === get_current_user_id()) {
             // Na própria conta, o caminho é "Desativar"/"Reconfigurar" (que exigem o código ou a senha).
-            self::json_error(__('Para a sua própria conta, use as opções da seção no seu perfil.', 'unclutter-admin'), 403);
+            self::json_error(__('For your own account, use the options in your profile section.', 'unclutter-admin'), 403);
         }
         if (!current_user_can('edit_user', $target_id)) {
-            self::json_error(__('Sem permissão para editar este usuário.', 'unclutter-admin'), 403);
+            self::json_error(__('You are not allowed to edit this user.', 'unclutter-admin'), 403);
         }
 
         self::wipe_user($target_id);
         $admin = wp_get_current_user();
         self::log(
             '2fa_reset_by_admin',
-            sprintf('2FA de %s redefinido por %s', $target->user_login, $admin->user_login),
+            sprintf(/* translators: 1: user whose 2FA was reset, 2: administrator */ __('2FA of %1$s reset by %2$s', 'unclutter-admin'), $target->user_login, $admin->user_login),
             ['target' => $target->user_login, 'admin' => $admin->user_login],
             'warning',
             $target_id
@@ -2393,11 +2393,11 @@ class WPAT_Two_Factor {
         if (class_exists('WPAT_Security') && method_exists('WPAT_Security', 'send_alert')) {
             try {
                 WPAT_Security::send_alert(
-                    /* translators: %s: nome de usuário da conta redefinida */
-                    sprintf(__('2FA redefinido: %s', 'unclutter-admin'), $target->user_login),
+                    /* translators: %s: username of the account that was reset */
+                    sprintf(__('2FA reset: %s', 'unclutter-admin'), $target->user_login),
                     sprintf(
-                        /* translators: 1: administrador, 2: conta redefinida, 3: endereço do site, 4: IP */
-                        __("O administrador %1\$s redefiniu a verificação em duas etapas da conta %2\$s em %3\$s.\nIP: %4\$s", 'unclutter-admin'),
+                        /* translators: 1: administrator, 2: account that was reset, 3: site address, 4: IP */
+                        __("The administrator %1\$s reset the two-step verification of the account %2\$s on %3\$s.\nIP: %4\$s", 'unclutter-admin'),
                         $admin->user_login,
                         $target->user_login,
                         home_url('/'),
@@ -2410,8 +2410,8 @@ class WPAT_Two_Factor {
         }
         $status = self::status_label($target);
         wp_send_json_success([
-            'message' => __('2FA redefinido.', 'unclutter-admin'),
-            'status'  => $status['key'] === 'none' ? __('Inativo', 'unclutter-admin') : $status['label'],
+            'message' => __('2FA has been reset.', 'unclutter-admin'),
+            'status'  => $status['key'] === 'none' ? __('Inactive', 'unclutter-admin') : $status['label'],
             'key'     => $status['key'],
         ]);
     }
@@ -2426,7 +2426,7 @@ class WPAT_Two_Factor {
         wp_send_json_success([
             'settings' => self::public_settings($settings),
             'stats'    => self::get_stats(),
-            'message'  => __('Configurações salvas!', 'unclutter-admin'),
+            'message'  => __('Settings saved!', 'unclutter-admin'),
         ]);
     }
 

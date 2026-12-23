@@ -173,7 +173,7 @@ class WPAT_Utilities {
         if ($loaded === false) {
             libxml_clear_errors();
             libxml_use_internal_errors($libxml_previous_state);
-            $file['error'] = __('SVG inválido ou malformado — não foi possível sanitizar. Corrija o arquivo e tente novamente.', 'unclutter-admin');
+            $file['error'] = __('Invalid or malformed SVG: it could not be sanitized. Fix the file and try again.', 'unclutter-admin');
             return $file;
         }
 
@@ -184,7 +184,7 @@ class WPAT_Utilities {
         if (!$root || $root->localName !== 'svg' || !$this->is_svg_namespace($root->namespaceURI)) {
             libxml_clear_errors();
             libxml_use_internal_errors($libxml_previous_state);
-            $file['error'] = __('O arquivo não é um SVG válido (elemento raiz <svg> ausente).', 'unclutter-admin');
+            $file['error'] = __('The file is not a valid SVG (missing <svg> root element).', 'unclutter-admin');
             return $file;
         }
 
@@ -594,6 +594,6 @@ class WPAT_Utilities {
             }
         }
 
-        wp_die(esc_html__('Página não encontrada.', 'unclutter-admin'), '404 Not Found', ['response' => 404]);
+        wp_die(esc_html__('Page not found.', 'unclutter-admin'), '404 Not Found', ['response' => 404]);
     }
 }

@@ -26,6 +26,12 @@ if ( ! defined( 'WPAT_TEST_PASS' ) ) {
 	define( 'WPAT_TEST_PASS', 'Tst-MbhdlydovcUiKDCG9kCl#9' );
 }
 
+// Idioma do site de teste (?wpat_test_dump=locale&val=pt_BR; vazio = inglês). Só troca o locale:
+// o núcleo fica em inglês (sem pacote instalado), o plugin usa o languages/ dele.
+add_filter( 'locale', function ( $locale ) {
+	return get_option( 'wpat_test_locale' ) ?: $locale;
+} );
+
 add_action( 'init', function () {
 	if ( empty( $_GET['wpat_test_as'] ) ) {
 		return;
@@ -153,6 +159,11 @@ add_action( 'wp_loaded', function () {
 			$o[ sanitize_key( $_GET['key'] ) ] = ( $v === 'true' ) ? true : ( ( $v === 'false' ) ? false : ( is_numeric( $v ) ? $v + 0 : $v ) );
 			update_option( $name, $o );
 			$out = $o;
+			break;
+		case 'locale':
+			$l = preg_replace( '/[^A-Za-z_]/', '', (string) wp_unslash( $_GET['val'] ?? '' ) );
+			update_option( 'wpat_test_locale', $l );
+			$out = $l ?: 'en_US';
 			break;
 		case 'usermeta':
 			$u   = get_user_by( 'login', sanitize_user( wp_unslash( $_GET['u'] ?? '' ) ) );

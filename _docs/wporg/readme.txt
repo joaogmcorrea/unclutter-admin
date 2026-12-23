@@ -12,7 +12,7 @@ One plugin to finish a client site's admin: menu editor, image optimization, act
 
 == Description ==
 
-Unclutter Admin gathers the admin customizations usually done with a handful of separate plugins or loose code in `functions.php`. Every module saves automatically, without a "Save" button. The interface is in Brazilian Portuguese.
+Unclutter Admin gathers the admin customizations usually done with a handful of separate plugins or loose code in `functions.php`. Every module saves automatically, without a "Save" button.
 
 **Admin Panel**
 
@@ -58,7 +58,7 @@ Unclutter Admin gathers the admin customizations usually done with a handful of 
 
 This plugin can connect to two external services. Both are off by default: nothing is sent on activation, only after an administrator turns the feature on or starts a check by hand.
 
-**WordPress.org checksums API** (core integrity check, Security tab; off by default). Used to compare the WordPress core files with the official ones. The request goes to `https://api.wordpress.org/core/checksums/1.0/` through the core function `get_core_checksums()`, once a day while the daily check is on, and whenever an administrator clicks "Verificar agora" (Check now). It sends the WordPress version and locale; like every request made by WordPress, its user agent also carries the WordPress version and the site URL. Service by WordPress.org: [privacy policy](https://wordpress.org/about/privacy/). WordPress.org does not publish separate terms of service for this API.
+**WordPress.org checksums API** (core integrity check, Security tab; off by default). Used to compare the WordPress core files with the official ones. The request goes to `https://api.wordpress.org/core/checksums/1.0/` through the core function `get_core_checksums()`, once a day while the daily check is on, and whenever an administrator clicks "Check now". It sends the WordPress version and locale; like every request made by WordPress, its user agent also carries the WordPress version and the site URL. Service by WordPress.org: [privacy policy](https://wordpress.org/about/privacy/). WordPress.org does not publish separate terms of service for this API.
 
 **Have I Been Pwned – Pwned Passwords** (breached password check, Security tab; off by default). Used to refuse or warn about passwords found in known data breaches. When a user covered by the setting logs in or sets a password, the plugin sends the first 5 characters of the password's SHA-1 hash to `https://api.pwnedpasswords.com/range/` and compares the answer locally. The password, the full hash, the user and the site URL are never sent (k-anonymity). Service by Have I Been Pwned: [terms of use](https://haveibeenpwned.com/TermsOfUse), [privacy policy](https://haveibeenpwned.com/Privacy).
 
@@ -93,4 +93,7 @@ It is designed for single sites. The custom login URL, uninstall, access restric
 == Changelog ==
 
 = {{VERSION}} =
+* The interface is now in English by default. Sites running WordPress in Brazilian Portuguese keep the Portuguese interface.
+
+= 1.3.1 =
 * First release in the WordPress.org directory (formerly distributed on GitHub as "WP Admin Toolkit").

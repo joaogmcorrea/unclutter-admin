@@ -14,6 +14,16 @@
 
 ---
 
+## [1.4.0] - 23/12/2026
+
+### Alterado
+- A interface do plugin agora é em **inglês por padrão**, com a tradução para o português do Brasil embutida. Site (ou usuário) com o WordPress em português do Brasil continua vendo tudo em português; nos demais idiomas aparece o inglês.
+- Os nomes que o Smart Renaming cria (SITE, LOJA, Painel, Pedidos…) seguem o idioma de quem o liga. Menus já montados mantêm os nomes gravados.
+- Datas e números seguem o idioma do WordPress.
+- Registros novos dos Logs saem no idioma de quem gerou o evento; os antigos ficam como estavam.
+
+---
+
 ## [1.3.2] - 23/12/2026
 
 ### Corrigido

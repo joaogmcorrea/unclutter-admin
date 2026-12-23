@@ -23,8 +23,8 @@ $img_saved_bytes = max(0, $img_stats['before'] - $img_stats['after']);
 $img_saved_pct   = $img_stats['before'] > 0 ? round(100 * $img_saved_bytes / $img_stats['before']) : 0;
 
 $img_format_labels = [
-    'webp' => ['title' => 'WebP', 'help' => __('Suportado por todos os navegadores atuais. Rápido de gerar.', 'unclutter-admin')],
-    'avif' => ['title' => 'AVIF', 'help' => __('Arquivos menores que WebP, mas a geração é bem mais lenta.', 'unclutter-admin')],
+    'webp' => ['title' => 'WebP', 'help' => __('Supported by all current browsers. Fast to generate.', 'unclutter-admin')],
+    'avif' => ['title' => 'AVIF', 'help' => __('Smaller files than WebP, but much slower to generate.', 'unclutter-admin')],
 ];
 ?>
 
@@ -42,8 +42,8 @@ $img_format_labels = [
     <div class="wpat-section">
         <div class="wpat-row">
             <div class="wpat-col-left">
-                <h4><?php esc_html_e('Formatos', 'unclutter-admin'); ?></h4>
-                <p><?php esc_html_e('Gera versões WebP e/ou AVIF ao lado de cada arquivo (ex.: foto.jpg.webp). O JPG/PNG/GIF original e as miniaturas do WordPress nunca são alterados.', 'unclutter-admin'); ?></p>
+                <h4><?php esc_html_e('Formats', 'unclutter-admin'); ?></h4>
+                <p><?php esc_html_e('Generates WebP and/or AVIF versions next to each file (e.g. photo.jpg.webp). The original JPG/PNG/GIF and the WordPress thumbnails are never changed.', 'unclutter-admin'); ?></p>
             </div>
             <div class="wpat-col-right">
                 <?php foreach ($img_format_labels as $fmt => $fmt_info) :
@@ -64,14 +64,14 @@ $img_format_labels = [
                                 <span class="wpat-checkbox-label"><strong><?php echo esc_html($fmt_info['title']); ?></strong></span>
                             </label>
                             <?php if ($fmt_supported) : ?>
-                                <span class="wpat-img-badge is-ok"><?php esc_html_e('suportado', 'unclutter-admin'); ?></span>
+                                <span class="wpat-img-badge is-ok"><?php esc_html_e('supported', 'unclutter-admin'); ?></span>
                             <?php else : ?>
-                                <span class="wpat-img-badge is-off"><?php esc_html_e('não suportado neste servidor', 'unclutter-admin'); ?></span>
+                                <span class="wpat-img-badge is-off"><?php esc_html_e('not supported on this server', 'unclutter-admin'); ?></span>
                             <?php endif; ?>
                         </div>
                         <p class="wpat-img-help"><?php echo esc_html($fmt_info['help']); ?></p>
                         <div class="wpat-range-field wpat-img-quality">
-                            <label class="wpat-img-quality-label" for="<?php echo esc_attr($quality_id); ?>"><?php esc_html_e('Qualidade', 'unclutter-admin'); ?></label>
+                            <label class="wpat-img-quality-label" for="<?php echo esc_attr($quality_id); ?>"><?php esc_html_e('Quality', 'unclutter-admin'); ?></label>
                             <input type="range"
                                    name="<?php echo esc_attr($quality_key); ?>"
                                    id="<?php echo esc_attr($quality_id); ?>"
@@ -85,7 +85,7 @@ $img_format_labels = [
 
                 <div class="wpat-field-note">
                     <span class="dashicons dashicons-info"></span>
-                    <span><?php esc_html_e('Se a versão gerada não ficar menor que o original, ela é descartada ("sem ganho"). Mudou a qualidade? Use "Re-otimizar tudo" para refazer as versões existentes.', 'unclutter-admin'); ?></span>
+                    <span><?php esc_html_e('If the generated version is not smaller than the original, it is discarded ("no gain"). Changed the quality? Use "Re-optimize all" to rebuild the existing versions.', 'unclutter-admin'); ?></span>
                 </div>
             </div>
         </div>
@@ -95,39 +95,39 @@ $img_format_labels = [
     <div class="wpat-section">
         <div class="wpat-row">
             <div class="wpat-col-left">
-                <h4><?php esc_html_e('No upload', 'unclutter-admin'); ?></h4>
-                <p><?php esc_html_e('Otimiza cada imagem logo depois que o WordPress gera as miniaturas (também ao regenerar miniaturas). Imagens muito grandes podem ficar pendentes para o lote.', 'unclutter-admin'); ?></p>
+                <h4><?php esc_html_e('On upload', 'unclutter-admin'); ?></h4>
+                <p><?php esc_html_e('Optimizes each image right after WordPress generates the thumbnails (also when regenerating thumbnails). Very large images may stay pending for the batch.', 'unclutter-admin'); ?></p>
             </div>
             <div class="wpat-col-right">
                 <label class="wpat-toggle">
                     <input type="checkbox" name="enabled" value="1" <?php checked(!empty($img_options['enabled'])); ?>>
                     <span class="wpat-toggle-slider"></span>
-                    <span class="wpat-toggle-label"><?php esc_html_e('Otimizar automaticamente no upload', 'unclutter-admin'); ?></span>
+                    <span class="wpat-toggle-label"><?php esc_html_e('Optimize automatically on upload', 'unclutter-admin'); ?></span>
                 </label>
 
                 <div class="wpat-field wpat-img-field">
                     <label class="wpat-checkbox">
                         <input type="checkbox" name="optimize_thumbnails" value="1" <?php checked(!empty($img_options['optimize_thumbnails'])); ?>>
                         <span class="wpat-checkbox-mark"></span>
-                        <span class="wpat-checkbox-label"><?php esc_html_e('Incluir miniaturas (todos os tamanhos gerados + original)', 'unclutter-admin'); ?></span>
+                        <span class="wpat-checkbox-label"><?php esc_html_e('Include thumbnails (all generated sizes + original)', 'unclutter-admin'); ?></span>
                     </label>
-                    <p class="wpat-img-help wpat-img-indent"><?php esc_html_e('Desmarcado: só o arquivo principal recebe versões otimizadas.', 'unclutter-admin'); ?></p>
+                    <p class="wpat-img-help wpat-img-indent"><?php esc_html_e('Unchecked: only the main file gets optimized versions.', 'unclutter-admin'); ?></p>
                 </div>
 
                 <div class="wpat-field wpat-img-field">
                     <label class="wpat-checkbox">
                         <input type="checkbox" name="resize_enabled" id="wpat_img_resize_enabled" value="1" <?php checked(!empty($img_options['resize_enabled'])); ?>>
                         <span class="wpat-checkbox-mark"></span>
-                        <span class="wpat-checkbox-label"><?php esc_html_e('Limitar o tamanho de imagens grandes', 'unclutter-admin'); ?></span>
+                        <span class="wpat-checkbox-label"><?php esc_html_e('Limit the size of large images', 'unclutter-admin'); ?></span>
                     </label>
                     <div class="wpat-img-resize-field wpat-img-indent" <?php echo empty($img_options['resize_enabled']) ? 'hidden' : ''; ?>>
-                        <label class="wpat-label" for="wpat_img_max_dimension"><?php esc_html_e('Aresta longa máxima', 'unclutter-admin'); ?></label>
+                        <label class="wpat-label" for="wpat_img_max_dimension"><?php esc_html_e('Maximum long edge', 'unclutter-admin'); ?></label>
                         <div class="wpat-img-inline">
                             <input type="number" class="wpat-img-number" name="max_dimension" id="wpat_img_max_dimension" min="100" max="8192" step="1" value="<?php echo esc_attr($img_options['max_dimension']); ?>">
                             <span class="wpat-img-unit">px</span>
                         </div>
                     </div>
-                    <p class="wpat-img-help wpat-img-indent"><?php esc_html_e('Usa o recurso nativo do WordPress: o original fica guardado e o site passa a usar uma cópia "-scaled". Desmarcado = padrão do WordPress (2560 px). Vale para novos uploads; o WordPress não reduz PNGs.', 'unclutter-admin'); ?></p>
+                    <p class="wpat-img-help wpat-img-indent"><?php esc_html_e('Uses WordPress\'s own feature: the original is kept and the site uses a "-scaled" copy. Unchecked = WordPress default (2560 px). Applies to new uploads; WordPress does not scale down PNGs.', 'unclutter-admin'); ?></p>
                 </div>
             </div>
         </div>
@@ -137,19 +137,19 @@ $img_format_labels = [
     <div class="wpat-section">
         <div class="wpat-row">
             <div class="wpat-col-left">
-                <h4><?php esc_html_e('Metadados', 'unclutter-admin'); ?></h4>
-                <p><?php esc_html_e('Fotos de celular carregam localização (GPS), modelo da câmera e outros dados que ficam públicos junto com a imagem.', 'unclutter-admin'); ?></p>
+                <h4><?php esc_html_e('Metadata', 'unclutter-admin'); ?></h4>
+                <p><?php esc_html_e('Phone photos carry location (GPS), camera model and other data that become public along with the image.', 'unclutter-admin'); ?></p>
             </div>
             <div class="wpat-col-right">
                 <label class="wpat-checkbox">
                     <input type="checkbox" name="strip_exif" value="1" <?php checked(!empty($img_options['strip_exif'])); ?>>
                     <span class="wpat-checkbox-mark"></span>
-                    <span class="wpat-checkbox-label"><?php esc_html_e('Remover EXIF, XMP e IPTC dos JPEGs', 'unclutter-admin'); ?></span>
+                    <span class="wpat-checkbox-label"><?php esc_html_e('Remove EXIF, XMP and IPTC from JPEGs', 'unclutter-admin'); ?></span>
                 </label>
-                <p class="wpat-img-help wpat-img-indent"><?php esc_html_e('Vale para novos uploads mesmo com "Otimizar automaticamente no upload" desligado. Nas imagens que já estão na biblioteca, a remoção roda pelo lote ("Otimizar pendentes"), que exige ao menos um formato marcado.', 'unclutter-admin'); ?></p>
+                <p class="wpat-img-help wpat-img-indent"><?php esc_html_e('Applies to new uploads even with "Optimize automatically on upload" off. For images already in the library, removal runs through the batch ("Optimize pending"), which needs at least one format checked.', 'unclutter-admin'); ?></p>
                 <div class="wpat-field-note">
                     <span class="dashicons dashicons-info"></span>
-                    <span><?php esc_html_e('Sem perda de qualidade: só os blocos de metadados saem, a imagem não é recomprimida (o perfil de cor é mantido). Fotos com orientação EXIF diferente de 1 são puladas — sem a tag apareceriam giradas. As versões WebP/AVIF nunca levam metadados, com ou sem esta opção.', 'unclutter-admin'); ?></span>
+                    <span><?php esc_html_e('No quality loss: only the metadata blocks are removed, the image is not recompressed (the color profile is kept). Photos with an EXIF orientation other than 1 are skipped, since they would appear rotated without the tag. WebP/AVIF versions never carry metadata, with or without this option.', 'unclutter-admin'); ?></span>
                 </div>
             </div>
         </div>
@@ -159,18 +159,18 @@ $img_format_labels = [
     <div class="wpat-section">
         <div class="wpat-row">
             <div class="wpat-col-left">
-                <h4><?php esc_html_e('GIF animado', 'unclutter-admin'); ?></h4>
-                <p><?php esc_html_e('GIFs estáticos são otimizados como qualquer imagem. Para os animados, escolha o que fazer.', 'unclutter-admin'); ?></p>
+                <h4><?php esc_html_e('Animated GIF', 'unclutter-admin'); ?></h4>
+                <p><?php esc_html_e('Static GIFs are optimized like any other image. For animated ones, choose what to do.', 'unclutter-admin'); ?></p>
             </div>
             <div class="wpat-col-right">
                 <select name="animated_gif" id="wpat_img_animated_gif" class="wpat-img-select">
-                    <option value="skip" <?php selected($img_options['animated_gif'], 'skip'); ?>><?php esc_html_e('Ignorar (mantém só o GIF)', 'unclutter-admin'); ?></option>
-                    <option value="webp" <?php selected($img_options['animated_gif'], 'webp'); ?>><?php esc_html_e('Gerar WebP animado', 'unclutter-admin'); ?></option>
+                    <option value="skip" <?php selected($img_options['animated_gif'], 'skip'); ?>><?php esc_html_e('Skip (keep only the GIF)', 'unclutter-admin'); ?></option>
+                    <option value="webp" <?php selected($img_options['animated_gif'], 'webp'); ?>><?php esc_html_e('Generate animated WebP', 'unclutter-admin'); ?></option>
                 </select>
                 <?php if (!$img_anim_ok) : ?>
-                    <span class="wpat-img-badge is-off"><?php esc_html_e('Imagick com WebP indisponível — GIFs animados serão ignorados', 'unclutter-admin'); ?></span>
+                    <span class="wpat-img-badge is-off"><?php esc_html_e('Imagick with WebP unavailable: animated GIFs will be skipped', 'unclutter-admin'); ?></span>
                 <?php endif; ?>
-                <p class="wpat-img-help"><?php esc_html_e('WebP animado exige a extensão Imagick e preserva o tempo de cada quadro e o loop.', 'unclutter-admin'); ?></p>
+                <p class="wpat-img-help"><?php esc_html_e('Animated WebP requires the Imagick extension and preserves each frame\'s timing and the loop.', 'unclutter-admin'); ?></p>
             </div>
         </div>
     </div>
@@ -179,33 +179,33 @@ $img_format_labels = [
     <div class="wpat-section">
         <div class="wpat-row">
             <div class="wpat-col-left">
-                <h4><?php esc_html_e('Exclusões', 'unclutter-admin'); ?></h4>
-                <p><?php esc_html_e('Imagens que não devem ganhar versões otimizadas.', 'unclutter-admin'); ?></p>
+                <h4><?php esc_html_e('Exclusions', 'unclutter-admin'); ?></h4>
+                <p><?php esc_html_e('Images that should not get optimized versions.', 'unclutter-admin'); ?></p>
             </div>
             <div class="wpat-col-right">
                 <div class="wpat-field">
-                    <label class="wpat-label" for="wpat_img_exclude_patterns"><?php esc_html_e('Padrões de nome de arquivo (um por linha)', 'unclutter-admin'); ?></label>
+                    <label class="wpat-label" for="wpat_img_exclude_patterns"><?php esc_html_e('File name patterns (one per line)', 'unclutter-admin'); ?></label>
                     <textarea name="exclude_patterns"
                               id="wpat_img_exclude_patterns"
                               class="wpat-img-textarea"
                               rows="4"
                               spellcheck="false"
                               placeholder="<?php echo esc_attr("logo-*\n*-nooptimize.*"); ?>"><?php echo esc_textarea($img_options['exclude_patterns']); ?></textarea>
-                    <p class="wpat-img-help"><?php esc_html_e('"*" vale qualquer sequência; maiúsculas e minúsculas tanto faz. Compara só com o nome do arquivo, sem a pasta.', 'unclutter-admin'); ?></p>
+                    <p class="wpat-img-help"><?php esc_html_e('"*" matches any sequence; case does not matter. Compares only with the file name, without the folder.', 'unclutter-admin'); ?></p>
                 </div>
 
                 <div class="wpat-field">
-                    <label class="wpat-label" for="wpat_img_exclude_min_kb"><?php esc_html_e('Ignorar arquivos menores que', 'unclutter-admin'); ?></label>
+                    <label class="wpat-label" for="wpat_img_exclude_min_kb"><?php esc_html_e('Skip files smaller than', 'unclutter-admin'); ?></label>
                     <div class="wpat-img-inline">
                         <input type="number" class="wpat-img-number" name="exclude_min_kb" id="wpat_img_exclude_min_kb" min="0" max="102400" step="1" value="<?php echo esc_attr($img_options['exclude_min_kb']); ?>">
                         <span class="wpat-img-unit">KB</span>
                     </div>
-                    <p class="wpat-img-help"><?php esc_html_e('0 = otimiza todos. Vale por arquivo (miniaturas pequenas também são puladas).', 'unclutter-admin'); ?></p>
+                    <p class="wpat-img-help"><?php esc_html_e('0 = optimize all. Applies per file (small thumbnails are skipped too).', 'unclutter-admin'); ?></p>
                 </div>
 
                 <div class="wpat-field-note">
                     <span class="dashicons dashicons-info"></span>
-                    <span><?php esc_html_e('Para excluir uma imagem específica, marque "Não otimizar esta imagem" nos detalhes do anexo na Biblioteca de Mídia.', 'unclutter-admin'); ?></span>
+                    <span><?php esc_html_e('To exclude a specific image, check "Do not optimize this image" in the attachment details in the Media Library.', 'unclutter-admin'); ?></span>
                 </div>
             </div>
         </div>
@@ -215,24 +215,24 @@ $img_format_labels = [
     <div class="wpat-section">
         <div class="wpat-row">
             <div class="wpat-col-left">
-                <h4><?php esc_html_e('Entrega', 'unclutter-admin'); ?></h4>
-                <p><?php esc_html_e('Como o site serve as versões otimizadas aos visitantes.', 'unclutter-admin'); ?></p>
+                <h4><?php esc_html_e('Delivery', 'unclutter-admin'); ?></h4>
+                <p><?php esc_html_e('How the site serves the optimized versions to visitors.', 'unclutter-admin'); ?></p>
             </div>
             <div class="wpat-col-right">
                 <label class="wpat-toggle">
                     <input type="checkbox" name="delivery_picture" value="1" <?php checked(!empty($img_options['delivery_picture'])); ?>>
                     <span class="wpat-toggle-slider"></span>
-                    <span class="wpat-toggle-label"><?php esc_html_e('Servir via <picture> (AVIF → WebP → original)', 'unclutter-admin'); ?></span>
+                    <span class="wpat-toggle-label"><?php esc_html_e('Serve through <picture> (AVIF → WebP → original)', 'unclutter-admin'); ?></span>
                 </label>
-                <p class="wpat-img-help"><?php esc_html_e('O navegador escolhe o melhor formato que suporta; os antigos continuam recebendo o original. Desligar só para a entrega — os arquivos continuam no disco.', 'unclutter-admin'); ?></p>
+                <p class="wpat-img-help"><?php esc_html_e('The browser picks the best format it supports; older ones still get the original. Turning this off only stops the delivery: the files stay on disk.', 'unclutter-admin'); ?></p>
 
                 <div class="wpat-field wpat-img-field">
-                    <label class="wpat-label" for="wpat_img_lazy_eager_count"><?php esc_html_e('Imagens do topo sem lazy loading', 'unclutter-admin'); ?></label>
+                    <label class="wpat-label" for="wpat_img_lazy_eager_count"><?php esc_html_e('Top images without lazy loading', 'unclutter-admin'); ?></label>
                     <div class="wpat-img-inline">
                         <input type="number" class="wpat-img-number" name="lazy_eager_count" id="wpat_img_lazy_eager_count" min="0" max="20" step="1" placeholder="3" value="<?php echo esc_attr($img_options['lazy_eager_count']); ?>">
-                        <span class="wpat-img-unit"><?php esc_html_e('imagens', 'unclutter-admin'); ?></span>
+                        <span class="wpat-img-unit"><?php esc_html_e('images', 'unclutter-admin'); ?></span>
                     </div>
-                    <p class="wpat-img-help"><?php esc_html_e('O WordPress já aplica loading="lazy" nativamente; aqui você só ajusta quantas das primeiras imagens da página carregam sem ele. Vazio = padrão do WordPress (3).', 'unclutter-admin'); ?></p>
+                    <p class="wpat-img-help"><?php esc_html_e('WordPress already applies loading="lazy" natively; here you only adjust how many of the first images on the page load without it. Empty = WordPress default (3).', 'unclutter-admin'); ?></p>
                 </div>
             </div>
         </div>
@@ -246,18 +246,18 @@ $img_format_labels = [
     <div class="wpat-section" id="wpat-img-bulk">
         <div class="wpat-row">
             <div class="wpat-col-left">
-                <h4><?php esc_html_e('Otimização em lote', 'unclutter-admin'); ?></h4>
-                <p><?php esc_html_e('Processa a biblioteca existente em pequenos lotes. Pode fechar a página: o progresso fica salvo em cada imagem e "Otimizar pendentes" continua de onde parou (inclusive uma rodada de "Re-otimizar tudo").', 'unclutter-admin'); ?></p>
+                <h4><?php esc_html_e('Bulk optimization', 'unclutter-admin'); ?></h4>
+                <p><?php esc_html_e('Processes the existing library in small batches. You can close the page: progress is saved on each image and "Optimize pending" picks up where it stopped (including a "Re-optimize all" run).', 'unclutter-admin'); ?></p>
             </div>
             <div class="wpat-col-right">
                 <div class="wpat-img-counters">
                     <?php
                     $img_counter_labels = [
-                        'total'     => __('Elegíveis', 'unclutter-admin'),
-                        'optimized' => __('Otimizadas', 'unclutter-admin'),
-                        'pending'   => __('Pendentes', 'unclutter-admin'),
-                        'excluded'  => __('Excluídas', 'unclutter-admin'),
-                        'skipped'   => __('Ignoradas', 'unclutter-admin'),
+                        'total'     => __('Eligible images', 'unclutter-admin'),
+                        'optimized' => __('Optimized images', 'unclutter-admin'),
+                        'pending'   => __('Pending images', 'unclutter-admin'),
+                        'excluded'  => __('Excluded images', 'unclutter-admin'),
+                        'skipped'   => __('Skipped images', 'unclutter-admin'),
                     ];
                     foreach ($img_counter_labels as $counter_key => $counter_label) : ?>
                         <div class="wpat-img-counter is-<?php echo esc_attr($counter_key); ?>">
@@ -269,13 +269,13 @@ $img_format_labels = [
 
                 <div class="wpat-img-actions">
                     <button type="button" class="button wpat-img-btn-primary" data-img-action="optimize">
-                        <span class="dashicons dashicons-images-alt2"></span><?php esc_html_e('Otimizar pendentes', 'unclutter-admin'); ?>
+                        <span class="dashicons dashicons-images-alt2"></span><?php esc_html_e('Optimize pending', 'unclutter-admin'); ?>
                     </button>
                     <button type="button" class="button" data-img-action="force">
-                        <span class="dashicons dashicons-update"></span><?php esc_html_e('Re-otimizar tudo', 'unclutter-admin'); ?>
+                        <span class="dashicons dashicons-update"></span><?php esc_html_e('Re-optimize all', 'unclutter-admin'); ?>
                     </button>
                     <button type="button" class="button wpat-img-btn-danger" data-img-action="remove">
-                        <span class="dashicons dashicons-trash"></span><?php esc_html_e('Remover versões otimizadas', 'unclutter-admin'); ?>
+                        <span class="dashicons dashicons-trash"></span><?php esc_html_e('Remove optimized versions', 'unclutter-admin'); ?>
                     </button>
                 </div>
 
@@ -284,8 +284,8 @@ $img_format_labels = [
                     <div class="wpat-img-progress-meta">
                         <span class="wpat-img-progress-text"></span>
                         <span class="wpat-img-progress-buttons">
-                            <button type="button" class="button button-small" data-img-action="pause"><?php esc_html_e('Pausar', 'unclutter-admin'); ?></button>
-                            <button type="button" class="button button-small" data-img-action="cancel"><?php esc_html_e('Cancelar', 'unclutter-admin'); ?></button>
+                            <button type="button" class="button button-small" data-img-action="pause"><?php esc_html_e('Pause', 'unclutter-admin'); ?></button>
+                            <button type="button" class="button button-small" data-img-action="cancel"><?php esc_html_e('Cancel', 'unclutter-admin'); ?></button>
                         </span>
                     </div>
                 </div>
@@ -299,21 +299,21 @@ $img_format_labels = [
         <div class="wpat-row">
             <div class="wpat-col-left">
                 <h4><?php esc_html_e('Log', 'unclutter-admin'); ?></h4>
-                <p><?php esc_html_e('Últimos 50 registros (o histórico guarda 300). Os totais refletem as versões otimizadas que existem agora, comparando cada arquivo com a menor versão gerada.', 'unclutter-admin'); ?></p>
+                <p><?php esc_html_e('Last 50 entries (the history keeps 300). The totals reflect the optimized versions that exist now, comparing each file with the smallest version generated.', 'unclutter-admin'); ?></p>
             </div>
             <div class="wpat-col-right">
                 <div class="wpat-img-totals">
                     <div class="wpat-img-total">
                         <span class="wpat-img-total-num" data-total="sources"><?php echo esc_html(number_format_i18n($img_stats['sources'])); ?></span>
-                        <span class="wpat-img-total-label"><?php esc_html_e('arquivos com versão otimizada', 'unclutter-admin'); ?></span>
+                        <span class="wpat-img-total-label"><?php esc_html_e('files with an optimized version', 'unclutter-admin'); ?></span>
                     </div>
                     <div class="wpat-img-total">
                         <span class="wpat-img-total-num" data-total="saved"><?php echo esc_html(size_format($img_saved_bytes, 1) ?: '0 B'); ?></span>
-                        <span class="wpat-img-total-label"><?php esc_html_e('economizados', 'unclutter-admin'); ?></span>
+                        <span class="wpat-img-total-label"><?php esc_html_e('saved', 'unclutter-admin'); ?></span>
                     </div>
                     <div class="wpat-img-total">
                         <span class="wpat-img-total-num" data-total="pct"><?php echo esc_html($img_saved_pct); ?>%</span>
-                        <span class="wpat-img-total-label"><?php esc_html_e('menor que os originais', 'unclutter-admin'); ?></span>
+                        <span class="wpat-img-total-label"><?php esc_html_e('smaller than the originals', 'unclutter-admin'); ?></span>
                     </div>
                 </div>
 
@@ -321,23 +321,23 @@ $img_format_labels = [
                     <table class="wpat-img-log-table">
                         <thead>
                             <tr>
-                                <th><?php esc_html_e('Quando', 'unclutter-admin'); ?></th>
-                                <th><?php esc_html_e('Arquivo', 'unclutter-admin'); ?></th>
-                                <th><?php esc_html_e('Formato', 'unclutter-admin'); ?></th>
-                                <th class="num"><?php esc_html_e('Antes', 'unclutter-admin'); ?></th>
-                                <th class="num"><?php esc_html_e('Depois', 'unclutter-admin'); ?></th>
-                                <th><?php esc_html_e('Resultado', 'unclutter-admin'); ?></th>
+                                <th><?php esc_html_e('When', 'unclutter-admin'); ?></th>
+                                <th><?php esc_html_e('File', 'unclutter-admin'); ?></th>
+                                <th><?php esc_html_e('Format', 'unclutter-admin'); ?></th>
+                                <th class="num"><?php esc_html_e('Before', 'unclutter-admin'); ?></th>
+                                <th class="num"><?php esc_html_e('After', 'unclutter-admin'); ?></th>
+                                <th><?php esc_html_e('Result', 'unclutter-admin'); ?></th>
                             </tr>
                         </thead>
                         <tbody>
                             <?php if (!$img_log) : ?>
-                                <tr class="wpat-img-log-empty"><td colspan="6"><?php esc_html_e('Nenhum registro ainda.', 'unclutter-admin'); ?></td></tr>
+                                <tr class="wpat-img-log-empty"><td colspan="6"><?php esc_html_e('No entries yet.', 'unclutter-admin'); ?></td></tr>
                             <?php else : foreach ($img_log as $entry) :
                                 $entry_status = isset($entry['status']) ? (string) $entry['status'] : '';
                                 $entry_file   = isset($entry['file']) ? (string) $entry['file'] : '';
                             ?>
                                 <tr>
-                                    <td class="nowrap"><?php echo esc_html(wp_date('d/m H:i', (int) ($entry['t'] ?? 0))); ?></td>
+                                    <td class="nowrap"><?php echo esc_html(wp_date(WPAT_Image_Optimizer::log_date_format(), (int) ($entry['t'] ?? 0))); ?></td>
                                     <td class="file" title="<?php echo esc_attr($entry_file); ?>"><?php echo esc_html($entry_file !== '' ? wp_basename($entry_file) : '—'); ?></td>
                                     <td><?php echo esc_html(!empty($entry['format']) ? strtoupper($entry['format']) : '—'); ?></td>
                                     <td class="num"><?php echo !empty($entry['before']) ? esc_html(size_format((int) $entry['before'], 1)) : '—'; ?></td>
@@ -354,7 +354,7 @@ $img_format_labels = [
                     </table>
                 </div>
 
-                <button type="button" class="button-link wpat-img-clear-log" data-img-action="clear-log"><?php esc_html_e('Limpar log', 'unclutter-admin'); ?></button>
+                <button type="button" class="button-link wpat-img-clear-log" data-img-action="clear-log"><?php esc_html_e('Clear log', 'unclutter-admin'); ?></button>
             </div>
         </div>
     </div>

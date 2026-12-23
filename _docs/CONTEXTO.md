@@ -44,6 +44,11 @@ Unclutter Admin (antes "WP Admin Toolkit"; slug, pasta e text domain `unclutter-
 - **Nomes internos que ficaram:** prefixo `wpat_`/`WPAT_` (options, tabela, hooks, classes, CSS) e o marcador antigo do `.htaccess` (reconhecido e trocado) — trocar o prefixo apagaria as configurações dos sites.
 - Cache-busting dos assets por `filemtime()` (`asset_version`).
 
+### Idiomas
+- **O texto do código é em inglês** (`__('Save', 'unclutter-admin')`); o português do Brasil é tradução embutida em `files/languages/` (`.pot`, `.po`, `.mo`), carregada no `init` prioridade 0. String nova: em inglês no código, `bash _docs/traducao.sh`, traduzir no `.po` o que ele listar e rodar de novo. Comentários do código e docs continuam em português.
+- Texto do JS vem do PHP (`wp_localize_script`), com fallback em inglês; nada de texto fixo no JS ou no CSS.
+- ⚠️ Não chamar `__()` antes do `init` nem usar texto traduzido como chave ou em comparação: ids e valores gravados (`loja`, `wpat-outros`, `painel`) não mudam com o idioma. O que é gravado no banco (nomes do Smart, mensagens dos Logs) fica no idioma de quem gravou.
+
 ### Design / UI
 - Padrão Branda: fundo branco, layout em duas colunas (descrição à esquerda, controles à direita), seções separadas por linhas sutis, toggles e checkboxes estilizados, Dashicons em todo lugar (sem webfont externa).
 - **Accent condicional:** azul do WP (`#2271b1`) com o Custom UI desligado; violeta da marca (`#4a0ff9`, hover `#3d0dca`) com ele ligado, via variáveis `--wpat-accent*` escopadas em `.wpat-wrap` e a classe `wpat-custom-ui-active` no `<body>`.
@@ -88,11 +93,13 @@ Unclutter Admin/
 │   ├── uninstall.php
 │   ├── includes/             # class-core.php + modules/ (um arquivo por módulo)
 │   ├── templates/            # admin-page.php + partials/ (uma aba por arquivo)
+│   ├── languages/            # tradução pt_BR (gerada por _docs/traducao.sh)
 │   └── assets/               # css/ e js/
 ├── _docs/                    # documentação (tabela abaixo)
 │   ├── sessoes/  guias/  plans/  arquivo/
 │   ├── docs-check.py         # fiscal dos docs
 │   ├── empacotar.sh          # gera o zip a partir da tag
+│   ├── traducao.sh           # atualiza e confere a tradução pt_BR
 │   ├── empacotar-wporg.sh    # edição WordPress.org (sem Snippets)
 │   └── wporg/                # readme.txt do diretório e assets/ (ícone, banner, screenshots)
 ├── _dev/playground/          # WordPress de teste local (ver README; fora do pacote)

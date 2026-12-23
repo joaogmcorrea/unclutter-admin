@@ -2,13 +2,13 @@
 
 > **Para Agentes de IA:** este é o ESTADO do projeto — a última release, o que está em andamento, o que depende do owner, o que só se valida fora do ambiente de teste e a dívida técnica. É **reescrito** a cada fechamento de sessão: item resolvido **sai** daqui (a sessão registra a resolução; aqui nada se acumula). Orçamento: 12 KB (`python3 _docs/docs-check.py`). História em `_docs/sessoes/`; regras vigentes no `CONTEXTO.md`; o que cada arquivo faz, no `SCRIPTS-LOGIC.md`.
 
-**Atualizado em:** 23/12/2026 — publicação no diretório do WordPress.org e v1.3.2.
+**Atualizado em:** 23/12/2026 — v1.4.0 (interface em inglês por padrão).
 
 ## Versões
 
 | | versão | como se sabe |
 |---|---|---|
-| **Última release** | **v1.3.2** (só GitHub) — o WordPress não oferece mais a versão do diretório para a edição do GitHub | tag `v1.3.2` no git e Release no GitHub (repositório `joaogmcorrea/unclutter-admin`); zip `files/unclutter-admin-1.3.2.zip`. No diretório do WordPress.org está a 1.3.1 (`files/unclutter-admin-wporg-1.3.1.zip`): a 1.3.2 não muda o código de lá |
+| **Última release** | **v1.4.0** — interface em inglês por padrão, português do Brasil embutido | tag `v1.4.0` no git e Release no GitHub (repositório `joaogmcorrea/unclutter-admin`); zips `files/unclutter-admin-1.4.0.zip` e `files/unclutter-admin-wporg-1.4.0.zip`. No diretório do WordPress.org: 1.3.1 no ar; a 1.4.0 está preparada em `~/svn/unclutter-admin`, falta o `svn commit` do owner |
 | **Em desenvolvimento** | nada em `[Unreleased]` | `_docs/CHANGELOG.md` |
 
 Histórico no git: tags `v0.4.0`–`v0.8.0` importadas dos snapshots de `versions/` (só o código); `v0.9.0` em diante com o projeto completo. Não há snapshot de 0.1.0–0.3.1, 0.5.0 e 0.7.0.
@@ -16,9 +16,9 @@ Histórico no git: tags `v0.4.0`–`v0.8.0` importadas dos snapshots de `version
 ## Frentes em andamento
 
 - **Diretório do WordPress.org** — **publicado**: 1.3.1 no ar desde 23/12/2026 (r3888237), em `https://wordpress.org/plugins/unclutter-admin`; zip público idêntico ao `-wporg` e instalação pelo diretório testada num WordPress 7.2 limpo. SVN: `https://plugins.svn.wordpress.org/unclutter-admin` (usuário `joaogcorrea`); cópia de trabalho em `~/svn/unclutter-admin`, fora do Dropbox. Ícone (cadeado abrindo ligado a três formas, em traço; estilo pedido pelo owner), banner, 5 screenshots e a seção Screenshots do readme enviados em 23/12/2026 (r3888394); fontes em `_docs/wporg/assets/`.
-- ⚠️ **Edição do GitHub × diretório** — a 1.3.2 traz o header `Update URI`, que resolve; falta instalá-la nos sites que já usam o Unclutter Admin do GitHub. Até lá, não aceitar neles a atualização oferecida pelo WordPress e manter a automática desligada: ela traz a edição do diretório e remove o módulo Snippets.
+- ⚠️ **Edição do GitHub × diretório** — a 1.3.2 em diante traz o header `Update URI`, que resolve; falta instalar a versão atual nos sites que já usam o Unclutter Admin do GitHub. Até lá, não aceitar neles a atualização oferecida pelo WordPress e manter a automática desligada: ela traz a edição do diretório e remove o módulo Snippets.
 
-- **Menu Editor no Contei (produção)** — a 0.9.3 está no ar e passou no reteste; a sessão do projeto Contei sobe a versão nova (hoje a 1.3.2, já como Unclutter Admin) e retesta. Bugs novos voltam para cá até não sobrar nenhum.
+- **Menu Editor no Contei (produção)** — a 0.9.3 está no ar e passou no reteste; a sessão do projeto Contei sobe a versão nova (hoje a 1.4.0, já como Unclutter Admin) e retesta. Bugs novos voltam para cá até não sobrar nenhum.
 - **Migrar os sites de clientes para o Unclutter Admin** — entra como plugin novo: enviar o zip e ativar (o WP Admin Toolkit é desativado sozinho, configurações mantidas) e depois excluir o WP Admin Toolkit pelo link "Excluir" (CONTEXTO, "Site que ainda roda o WP Admin Toolkit"). Até lá, sites com o nome antigo seguem funcionando.
 
 

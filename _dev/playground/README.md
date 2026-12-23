@@ -25,7 +25,7 @@ Ou, no Claude Code, pelo `.claude/launch.json` → `wpat-playground`. O site abr
 Só responde em `127.0.0.1:9400` / `localhost:9400`.
 
 - `/?wpat_test_as=admin&to=/wp-admin/` — entra como qualquer usuário, sem senha. Use `127.0.0.1:9400`, não `localhost`: o cookie de `localhost` não vai nas chamadas AJAX (o `siteurl` é `127.0.0.1`) e as telas do plugin respondem 403.
-- `/?wpat_test_dump=<ação>` — `option&name=`, `post&id=`, `snippets`, `logs&type=`, `att&id=`, `ls&p=`, `debuglog`, `debuglog_early` (lê o log mesmo com o site fora do ar; depois do Plugin Check o Playground quebra por causa do `object-cache.php` que ele apaga: reinicie), `can&cap=`, `set_restrict` / `reset_restrict`, `mkusers` (cria `tfa_admin` e `tfa_editor` com a senha de teste definida no helper), `usermeta&u=`, `htaccess`, `cron`, `mail`, `warn`.
+- `/?wpat_test_dump=<ação>` — `option&name=`, `post&id=`, `snippets`, `logs&type=`, `att&id=`, `ls&p=`, `debuglog`, `debuglog_early` (lê o log mesmo com o site fora do ar; depois do Plugin Check o Playground quebra por causa do `object-cache.php` que ele apaga: reinicie), `can&cap=`, `set_restrict` / `reset_restrict`, `mkusers` (cria `tfa_admin` e `tfa_editor` com a senha de teste definida no helper), `usermeta&u=`, `htaccess`, `cron`, `mail`, `warn`, `locale&val=pt_BR` (interface em português; sem `val`, inglês).
 
 ## Imagens de teste (`testimg/`)
 

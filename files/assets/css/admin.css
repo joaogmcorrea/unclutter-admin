@@ -1106,7 +1106,7 @@ body.wpat-custom-ui-active .wpat-wrap {
 }
 
 .menu-group-items:empty::before {
-    content: "Arraste itens para cá";
+    content: attr(data-empty);
     font-size: 12px;
     color: #999;
 }

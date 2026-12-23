@@ -295,20 +295,64 @@ class WPAT_Core {
                 'nonce' => wp_create_nonce('wpat_nonce'),
                 'isSmartRenameEnabled' => (bool) $is_smart_enabled,
                 'strings' => [
-                    'saving' => __('Salvando...', 'unclutter-admin'),
-                    'saved' => __('Salvo!', 'unclutter-admin'),
-                    'error' => __('Erro ao salvar', 'unclutter-admin'),
-                    'selectImage' => __('Selecionar Logo (PNG ou JPG)', 'unclutter-admin'),
-                    'useImage' => __('Usar esta imagem', 'unclutter-admin'),
-                    'confirmDelete' => __('Tem certeza?', 'unclutter-admin'),
-                    'saveButton' => __('Salvar Alterações', 'unclutter-admin'),
-                    'invalidFormat' => __('Por favor, selecione apenas arquivos PNG ou JPG.', 'unclutter-admin'),
-                    'noItems' => __('Nenhum item encontrado.', 'unclutter-admin'),
-                    'noItemsFound' => __('Nenhum item encontrado. Navegue pelo admin para capturar os itens.', 'unclutter-admin'),
-                    'loadError' => __('Erro ao carregar itens.', 'unclutter-admin'),
-                    'activated' => __('Ativado!', 'unclutter-admin'),
-                    'deactivated' => __('Desativado!', 'unclutter-admin'),
-                    'save' => __('Salvar', 'unclutter-admin'),
+                    'saving' => __('Saving...', 'unclutter-admin'),
+                    'saved' => __('Saved!', 'unclutter-admin'),
+                    'error' => __('Error saving', 'unclutter-admin'),
+                    'selectImage' => __('Select Logo (PNG or JPG)', 'unclutter-admin'),
+                    'useImage' => __('Use this image', 'unclutter-admin'),
+                    'confirmDelete' => __('Are you sure?', 'unclutter-admin'),
+                    'saveButton' => __('Save Changes', 'unclutter-admin'),
+                    'invalidFormat' => __('Please select PNG or JPG files only.', 'unclutter-admin'),
+                    'noItems' => __('No items found.', 'unclutter-admin'),
+                    'noItemsFound' => __('No items found. Browse the admin to capture the items.', 'unclutter-admin'),
+                    'loadError' => __('Could not load the items.', 'unclutter-admin'),
+                    'activated' => __('Turned on!', 'unclutter-admin'),
+                    'deactivated' => __('Turned off!', 'unclutter-admin'),
+                    'save' => __('Save', 'unclutter-admin'),
+                    // Menu Editor (os esc_attr__ entram em atributos do HTML montado no JS)
+                    'cancelSort' => esc_attr__('Cancel A-Z sorting', 'unclutter-admin'),
+                    'sort' => esc_attr__('Sort items A-Z', 'unclutter-admin'),
+                    'confirmRemoveItem' => __('Remove this item?', 'unclutter-admin'),
+                    'confirmRemoveGroup' => __('Remove this group? Its items will be moved to "Ungrouped Items".', 'unclutter-admin'),
+                    'confirmReset' => __('Restore the default menu? All customizations will be lost.', 'unclutter-admin'),
+                    'menuPending' => __('Waiting…', 'unclutter-admin'),
+                    'menuSaving' => __('Saving…', 'unclutter-admin'),
+                    'menuSaved' => __('Saved', 'unclutter-admin'),
+                    'menuLoadError' => __('Could not load the menu.', 'unclutter-admin'),
+                    'hideGroup' => esc_attr__('Hide group', 'unclutter-admin'),
+                    'edit' => esc_attr__('Edit', 'unclutter-admin'),
+                    'remove' => esc_attr__('Remove', 'unclutter-admin'),
+                    'hide' => esc_attr__('Hide', 'unclutter-admin'),
+                    'separatorAfter' => esc_attr__('Followed by a separator in the admin menu (it moves with the item)', 'unclutter-admin'),
+                    'badge' => esc_attr__('Current counter of the item in the admin menu', 'unclutter-admin'),
+                    'subitems' => esc_attr__('Submenu items', 'unclutter-admin'),
+                    'subitemOne' => __('subitem', 'unclutter-admin'),
+                    'subitemMany' => __('subitems', 'unclutter-admin'),
+                    'emptyGroup' => esc_attr__('Drag items here', 'unclutter-admin'),
+                    'needGroupName' => __('Enter a name for the group.', 'unclutter-admin'),
+                    'needTitle' => __('Enter a title.', 'unclutter-admin'),
+                    'needTarget' => __('Select a destination.', 'unclutter-admin'),
+                    'needUrl' => __('Enter a custom URL.', 'unclutter-admin'),
+                    'dashboard' => __('Dashboard', 'unclutter-admin'),
+                    'posts' => __('Posts', 'unclutter-admin'),
+                    'pages' => __('Pages', 'unclutter-admin'),
+                    'media' => __('Media', 'unclutter-admin'),
+                    'comments' => __('Comments', 'unclutter-admin'),
+                    'appearance' => __('Appearance', 'unclutter-admin'),
+                    'plugins' => __('Plugins', 'unclutter-admin'),
+                    'users' => __('Users', 'unclutter-admin'),
+                    'tools' => __('Tools', 'unclutter-admin'),
+                    'settings' => __('Settings', 'unclutter-admin'),
+                    'corePages' => __('Core Pages', 'unclutter-admin'),
+                    'currentMenu' => __('From the Current Menu', 'unclutter-admin'),
+                    'hideItemFrom' => __('Select the user roles that will NOT see this item:', 'unclutter-admin'),
+                    'hideGroupFrom' => __('Select the user roles that will NOT see this whole GROUP:', 'unclutter-admin'),
+                    'connectionError' => __('Connection error', 'unclutter-admin'),
+                    'resetError' => __('Could not restore.', 'unclutter-admin'),
+                    'smartRestored' => __('Smart Renaming turned back on with your groups.', 'unclutter-admin'),
+                    'smartApplied' => __('Smart Renaming applied!', 'unclutter-admin'),
+                    'smartError' => __('Could not apply it.', 'unclutter-admin'),
+                    'smartOff' => __('Smart Renaming turned off', 'unclutter-admin'),
                 ],
             ]);
 
@@ -418,7 +462,7 @@ class WPAT_Core {
         // Defense-in-depth: se a restrição estiver configurada e o user não tem acesso,
         // bloqueia mesmo via URL direta (add_menu_page já evita o link aparecer no menu).
         if (!$this->current_user_can_access_plugin()) {
-            wp_die(esc_html__('Você não tem permissão para acessar esta página.', 'unclutter-admin'), 403);
+            wp_die(esc_html__('You are not allowed to access this page.', 'unclutter-admin'), 403);
         }
 
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- leitura da aba a exibir (navegação); não altera estado.
@@ -438,11 +482,11 @@ class WPAT_Core {
                 'icon' => 'dashicons-admin-tools',
             ],
             'security' => [
-                'title' => __('Segurança', 'unclutter-admin'),
+                'title' => __('Security', 'unclutter-admin'),
                 'icon' => 'dashicons-shield',
             ],
             'images' => [
-                'title' => __('Imagens', 'unclutter-admin'),
+                'title' => __('Images', 'unclutter-admin'),
                 'icon' => 'dashicons-format-image',
             ],
             'snippets' => [
@@ -485,14 +529,14 @@ class WPAT_Core {
         check_ajax_referer('wpat_nonce', 'nonce');
 
         if (!current_user_can('manage_options')) {
-            wp_send_json_error(['message' => __('Permissão negada', 'unclutter-admin')]);
+            wp_send_json_error(['message' => __('Permission denied', 'unclutter-admin')]);
         }
 
         // Defesa: nonce de settings continua válido 12–24h. Um admin restringido que
         // tinha a página aberta antes da restrição não pode continuar salvando
         // (nem remover a própria restrição) via este endpoint.
         if (!$this->current_user_can_access_plugin()) {
-            wp_send_json_error(['message' => __('Sem acesso ao plugin.', 'unclutter-admin')], 403);
+            wp_send_json_error(['message' => __('No access to the plugin.', 'unclutter-admin')], 403);
         }
 
         $module = isset($_POST['module']) ? sanitize_key($_POST['module']) : '';
@@ -502,7 +546,7 @@ class WPAT_Core {
         $settings = isset($_POST['settings']) ? wp_unslash($_POST['settings']) : [];
 
         if (empty($module)) {
-            wp_send_json_error(['message' => __('Módulo não especificado', 'unclutter-admin')]);
+            wp_send_json_error(['message' => __('Module not specified', 'unclutter-admin')]);
         }
 
         // Whitelist explícita: este endpoint genérico só salva admin_panel, utilities e images.
@@ -512,15 +556,15 @@ class WPAT_Core {
         $allowed_modules = ['admin_panel', 'utilities', 'images'];
         if (!in_array($module, $allowed_modules, true)) {
             if ($module === 'menu_editor') {
-                wp_send_json_error(['message' => __('Use o endpoint dedicado para salvar o Menu Editor.', 'unclutter-admin')]);
+                wp_send_json_error(['message' => __('Use the dedicated endpoint to save the Menu Editor.', 'unclutter-admin')]);
             }
-            wp_send_json_error(['message' => __('Módulo inválido.', 'unclutter-admin')]);
+            wp_send_json_error(['message' => __('Invalid module.', 'unclutter-admin')]);
         }
 
         $sanitized = $this->sanitize_settings($module, $settings);
         update_option('wpat_' . $module, $sanitized);
 
-        wp_send_json_success(['message' => __('Configurações salvas!', 'unclutter-admin')]);
+        wp_send_json_success(['message' => __('Settings saved!', 'unclutter-admin')]);
     }
     
     private function sanitize_settings($module, $settings) {
@@ -559,7 +603,7 @@ class WPAT_Core {
                 if (!empty($settings['select_all_nags_roles'])) {
                     $sanitized['hide_nags_roles'] = [];
                 } elseif ($sanitized['hide_admin_nags'] && empty($sanitized['hide_nags_roles'])) {
-                    wp_send_json_error(['message' => __('Admin Notices: selecione ao menos uma role. Para não ocultar os avisos de ninguém, desligue "Ocultar Admin Notices".', 'unclutter-admin')]);
+                    wp_send_json_error(['message' => __('Admin Notices: select at least one role. To stop hiding notices, turn off "Hide Admin Notices".', 'unclutter-admin')]);
                 }
 
                 // Disable Comments — toggle simples; os filtros pre_option_* fazem o resto.
@@ -595,7 +639,7 @@ class WPAT_Core {
                         }, array_values($own_roles));
                         wp_send_json_error(['message' => sprintf(
                             /* translators: %s: role name(s) */
-                            __('Restringir Acesso: você tem a role %s e perderia o acesso ao plugin. Desmarque-a ou use "Mostrar apenas para o usuário logado neste momento".', 'unclutter-admin'),
+                            __('Restrict Access: you have the %s role and would lose access to the plugin. Uncheck it or use "Show only to the currently logged-in user".', 'unclutter-admin'),
                             implode(', ', $labels)
                         )]);
                     }
@@ -616,7 +660,7 @@ class WPAT_Core {
             case 'menu_editor':
                 // Menu editor changes go through ajax_save_menu which has its own sanitization.
                 // Generic save endpoint is not the correct path for menu_editor.
-                wp_send_json_error(['message' => __('Use o endpoint dedicado para salvar o Menu Editor.', 'unclutter-admin')]);
+                wp_send_json_error(['message' => __('Use the dedicated endpoint to save the Menu Editor.', 'unclutter-admin')]);
                 return;
 
         }
@@ -628,11 +672,11 @@ class WPAT_Core {
         check_ajax_referer('wpat_nonce', 'nonce');
 
         if (!current_user_can('manage_options')) {
-            wp_send_json_error(['message' => __('Permissão negada', 'unclutter-admin')]);
+            wp_send_json_error(['message' => __('Permission denied', 'unclutter-admin')]);
         }
 
         if (!$this->current_user_can_access_plugin()) {
-            wp_send_json_error(['message' => __('Sem acesso ao plugin.', 'unclutter-admin')], 403);
+            wp_send_json_error(['message' => __('No access to the plugin.', 'unclutter-admin')], 403);
         }
 
         $items = get_transient('wpat_admin_bar_nodes');

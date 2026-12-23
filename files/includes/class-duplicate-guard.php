@@ -92,19 +92,19 @@ class WPAT_Duplicate_Guard {
         foreach ($copies as $basename => $version) {
             $items[] = '<code>' . esc_html(dirname($basename) . '/') . '</code>'
                 . ($version !== '' ? ' (' . esc_html(sprintf(
-                    /* translators: %s: número da versão da outra cópia do plugin */
-                    __('versão %s', 'unclutter-admin'),
+                    /* translators: %s: version number of the other copy of the plugin */
+                    __('version %s', 'unclutter-admin'),
                     $version
                 )) . ')' : '');
         }
         $how = class_exists('WPAT_Legacy_Copy_Guard')
-            ? esc_html__('Pode excluí-la pelo link "Excluir": com esta cópia ativa, as configurações são mantidas.', 'unclutter-admin')
-            : esc_html__('Para não perder as configurações, apague a pasta dela pelo gerenciador de arquivos da hospedagem em vez do link "Excluir" (o desinstalador da outra cópia apagaria as configurações compartilhadas).', 'unclutter-admin');
+            ? esc_html__('You can delete it with the "Delete" link: while this copy is active, the settings are kept.', 'unclutter-admin')
+            : esc_html__('To avoid losing the settings, delete its folder with your hosting file manager instead of the "Delete" link (the other copy\'s uninstaller would erase the shared settings).', 'unclutter-admin');
         echo '<div class="notice notice-warning"><p><strong>Unclutter Admin:</strong> '
             . wp_kses(
                 sprintf(
-                    /* translators: %s: lista de pastas */
-                    esc_html__('há outra cópia deste plugin instalada em %s — o WP Admin Toolkit (nome antigo deste plugin) ou um zip sem a pasta unclutter-admin/.', 'unclutter-admin'),
+                    /* translators: %s: list of folders */
+                    esc_html__('there is another copy of this plugin installed in %s: either WP Admin Toolkit (this plugin\'s former name) or a zip without the unclutter-admin/ folder.', 'unclutter-admin'),
                     implode(', ', $items)
                 ),
                 ['code' => []]

@@ -41,84 +41,8 @@ class WPAT_Menu_Editor {
     // (loja|blog|site|plugins|configuracoes) nem com os do editor (group_<ts>).
     const UNGROUPED_GROUP_ID = 'wpat-outros';
 
-    // Estrutura predefinida do Smart Renaming. Ordem dos grupos = ordem no sidebar: SITE
-    // primeiro, para o Painel (tela inicial do admin) ficar no topo do menu.
-    // items: slug => rótulo (null = entra no grupo sem renomear). Slug de 1º nível entra no
-    // grupo; slug que só existe como submenu (Pedidos, Clientes… do WooCommerce) só ganha o
-    // renome, gravado como "pai::sub" (formato de rename_menu_items).
-    private $smart_rename_structure = [
-        'site' => [
-            'label' => 'SITE',
-            'icon' => 'dashicons-admin-home',
-            'items' => [
-                'index.php' => 'Painel',
-                'themes.php' => 'Aparência',
-                'upload.php' => 'Arquivos',
-                'edit.php?post_type=wp_template' => 'Templates',
-                'edit.php?post_type=page' => 'Páginas',
-            ],
-            // Tipos de conteúdo (CPT) de plugin ou tema também são conteúdo do site
-            // (ver is_content_type_item). Antes caíam em PLUGINS.
-            'include_post_types' => true,
-        ],
-        'loja' => [
-            'label' => 'LOJA',
-            'icon' => 'dashicons-store',
-            'requires' => 'woocommerce',
-            'items' => [
-                'woocommerce' => null,
-                'edit.php?post_type=product' => 'Produtos',
-                'admin.php?page=wc-settings&tab=checkout&from=PAYMENTS_MENU_ITEM' => 'Pagamentos',
-                'wc-admin&path=/payments/overview' => 'Pagamentos',
-                'wc-admin&path=/analytics/overview' => 'Análises',
-                'woocommerce-marketing' => 'Marketing',
-                'wc-admin&path=/marketing' => 'Marketing',
-                // Submenus (só renome):
-                'wc-orders' => 'Pedidos',
-                'edit.php?post_type=shop_order' => 'Pedidos',
-                'wc-admin&path=/customers' => 'Clientes',
-                'edit.php?post_type=shop_coupon' => 'Cupons',
-                'coupons-moved' => 'Cupons',
-                'wc-reports' => 'Relatórios',
-                'wc-settings' => 'Configurações',
-            ],
-            // Além dos itens acima, entra na LOJA todo item de 1º nível que seja da loja
-            // (ver is_store_menu_item): menus próprios do WooCommerce e de plugins de pedidos.
-            'include_store_items' => true,
-            'hide' => [],
-        ],
-        'blog' => [
-            'label' => 'BLOG',
-            'icon' => 'dashicons-admin-post',
-            'items' => [
-                'edit.php' => 'Posts',
-                'edit-comments.php' => 'Comentários',
-            ],
-        ],
-        'plugins' => [
-            'label' => 'PLUGINS',
-            'icon' => 'dashicons-admin-plugins',
-            'items' => [
-                'plugins.php' => 'Plugins',
-            ],
-            'include_all_plugins' => true,
-        ],
-        'configuracoes' => [
-            'label' => 'CONFIGURAÇÕES',
-            'icon' => 'dashicons-admin-settings',
-            'items' => [
-                'options-general.php' => 'Configurações',
-                'tools.php' => 'Ferramentas',
-                'users.php' => 'Usuários',
-            ],
-            // Renomes de itens que o snapshot do admin não tem: quem não lista usuários
-            // (Editor, Autor…) vê "Profile" no 1º nível. O item entra no grupo na hora,
-            // pela classificação de itens novos (ver auto_grouped_refs).
-            'extra_renames' => [
-                'profile.php' => 'Perfil',
-            ],
-        ],
-    ];
+    /** Cache de smart_structure() neste request. */
+    private $smart_structure = null;
 
     public function __construct() {
         // Verificar se Smart Rename está habilitado
@@ -148,6 +72,94 @@ class WPAT_Menu_Editor {
         add_action('wp_ajax_wpat_toggle_smart_rename', [$this, 'ajax_toggle_smart_rename']);
     }
     
+    /**
+     * Estrutura predefinida do Smart Renaming. Ordem dos grupos = ordem no sidebar: SITE
+     * primeiro, para o Painel (tela inicial do admin) ficar no topo do menu.
+     * items: slug => rótulo (null = entra no grupo sem renomear). Slug de 1º nível entra no
+     * grupo; slug que só existe como submenu (Pedidos, Clientes… do WooCommerce) só ganha o
+     * renome, gravado como "pai::sub" (formato de rename_menu_items).
+     * Método, e não propriedade, porque os rótulos são traduzíveis. Os nomes são gravados na
+     * option quando o Smart é ligado: trocar o idioma depois não renomeia o menu já montado.
+     */
+    private function smart_structure() {
+        if ($this->smart_structure === null) {
+            $this->smart_structure = [
+                'site' => [
+                    'label' => __('SITE', 'unclutter-admin'),
+                    'icon' => 'dashicons-admin-home',
+                    'items' => [
+                        'index.php' => __('Dashboard', 'unclutter-admin'),
+                        'themes.php' => __('Appearance', 'unclutter-admin'),
+                        'upload.php' => __('Files', 'unclutter-admin'),
+                        'edit.php?post_type=wp_template' => __('Templates', 'unclutter-admin'),
+                        'edit.php?post_type=page' => __('Pages', 'unclutter-admin'),
+                    ],
+                    // Tipos de conteúdo (CPT) de plugin ou tema também são conteúdo do site
+                    // (ver is_content_type_item). Antes caíam em PLUGINS.
+                    'include_post_types' => true,
+                ],
+                'loja' => [
+                    'label' => __('STORE', 'unclutter-admin'),
+                    'icon' => 'dashicons-store',
+                    'requires' => 'woocommerce',
+                    'items' => [
+                        'woocommerce' => null,
+                        'edit.php?post_type=product' => __('Products', 'unclutter-admin'),
+                        'admin.php?page=wc-settings&tab=checkout&from=PAYMENTS_MENU_ITEM' => __('Payments', 'unclutter-admin'),
+                        'wc-admin&path=/payments/overview' => __('Payments', 'unclutter-admin'),
+                        'wc-admin&path=/analytics/overview' => __('Analytics', 'unclutter-admin'),
+                        'woocommerce-marketing' => __('Marketing', 'unclutter-admin'),
+                        'wc-admin&path=/marketing' => __('Marketing', 'unclutter-admin'),
+                        // Submenus (só renome):
+                        'wc-orders' => __('Orders', 'unclutter-admin'),
+                        'edit.php?post_type=shop_order' => __('Orders', 'unclutter-admin'),
+                        'wc-admin&path=/customers' => __('Customers', 'unclutter-admin'),
+                        'edit.php?post_type=shop_coupon' => __('Coupons', 'unclutter-admin'),
+                        'coupons-moved' => __('Coupons', 'unclutter-admin'),
+                        'wc-reports' => __('Reports', 'unclutter-admin'),
+                        'wc-settings' => __('Settings', 'unclutter-admin'),
+                    ],
+                    // Além dos itens acima, entra na LOJA todo item de 1º nível que seja da loja
+                    // (ver is_store_menu_item): menus próprios do WooCommerce e de plugins de pedidos.
+                    'include_store_items' => true,
+                    'hide' => [],
+                ],
+                'blog' => [
+                    'label' => __('BLOG', 'unclutter-admin'),
+                    'icon' => 'dashicons-admin-post',
+                    'items' => [
+                        'edit.php' => __('Posts', 'unclutter-admin'),
+                        'edit-comments.php' => __('Comments', 'unclutter-admin'),
+                    ],
+                ],
+                'plugins' => [
+                    'label' => __('PLUGINS', 'unclutter-admin'),
+                    'icon' => 'dashicons-admin-plugins',
+                    'items' => [
+                        'plugins.php' => __('Plugins', 'unclutter-admin'),
+                    ],
+                    'include_all_plugins' => true,
+                ],
+                'configuracoes' => [
+                    'label' => __('SETTINGS', 'unclutter-admin'),
+                    'icon' => 'dashicons-admin-settings',
+                    'items' => [
+                        'options-general.php' => __('Settings', 'unclutter-admin'),
+                        'tools.php' => __('Tools', 'unclutter-admin'),
+                        'users.php' => __('Users', 'unclutter-admin'),
+                    ],
+                    // Renomes de itens que o snapshot do admin não tem: quem não lista usuários
+                    // (Editor, Autor…) vê "Profile" no 1º nível. O item entra no grupo na hora,
+                    // pela classificação de itens novos (ver auto_grouped_refs).
+                    'extra_renames' => [
+                        'profile.php' => __('Profile', 'unclutter-admin'),
+                    ],
+                ],
+            ];
+        }
+        return $this->smart_structure;
+    }
+
     /**
      * Captura a estrutura original do menu
      */
@@ -320,7 +332,7 @@ class WPAT_Menu_Editor {
         if ($this->has_ungrouped_items) {
             $groups[] = [
                 'id' => self::UNGROUPED_GROUP_ID,
-                'label' => __('OUTROS', 'unclutter-admin'),
+                'label' => __('OTHERS', 'unclutter-admin'),
                 'icon' => 'dashicons-menu',
                 'items' => [],
             ];
@@ -1037,7 +1049,7 @@ class WPAT_Menu_Editor {
      */
     private function deny_if_no_plugin_access() {
         if (!WPAT_Core::user_can_access_plugin()) {
-            wp_send_json_error(['message' => __('Sem acesso ao plugin.', 'unclutter-admin')], 403);
+            wp_send_json_error(['message' => __('No access to the plugin.', 'unclutter-admin')], 403);
         }
     }
 
@@ -1045,7 +1057,7 @@ class WPAT_Menu_Editor {
         check_ajax_referer('wpat_nonce', 'nonce');
         
         if (!current_user_can('manage_options')) {
-            wp_send_json_error(['message' => __('Permissão negada', 'unclutter-admin')]);
+            wp_send_json_error(['message' => __('Permission denied', 'unclutter-admin')]);
         }
 
         $this->deny_if_no_plugin_access();
@@ -1053,7 +1065,7 @@ class WPAT_Menu_Editor {
         $original_menu = get_transient('wpat_original_menu');
         
         if (empty($original_menu)) {
-            wp_send_json_error(['message' => __('Menu não capturado. Recarregue a página.', 'unclutter-admin')]);
+            wp_send_json_error(['message' => __('Menu not captured. Reload the page.', 'unclutter-admin')]);
         }
         
         // IMPORTANTE: Recarregar estado do Smart Rename e opções do banco
@@ -1151,20 +1163,20 @@ class WPAT_Menu_Editor {
         check_ajax_referer('wpat_nonce', 'nonce');
         
         if (!current_user_can('manage_options')) {
-            wp_send_json_error(['message' => __('Permissão negada', 'unclutter-admin')]);
+            wp_send_json_error(['message' => __('Permission denied', 'unclutter-admin')]);
         }
 
         $this->deny_if_no_plugin_access();
         
         if (empty($_POST['menu_data']) || !is_string($_POST['menu_data'])) {
-            wp_send_json_error(['message' => __('Dados não recebidos', 'unclutter-admin')]);
+            wp_send_json_error(['message' => __('No data received', 'unclutter-admin')]);
         }
 
         // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON: sanitizar o texto o quebraria; sanitize_menu_payload() sanitiza todos os campos logo após decodificar.
         $data = $this->sanitize_menu_payload(json_decode(wp_unslash($_POST['menu_data']), true));
 
         if ($data === null) {
-            wp_send_json_error(['message' => __('Erro ao decodificar dados.', 'unclutter-admin')]);
+            wp_send_json_error(['message' => __('Could not decode the data.', 'unclutter-admin')]);
         }
 
         $groups        = $data['groups'];
@@ -1222,7 +1234,7 @@ class WPAT_Menu_Editor {
         $saved = get_option($option_name);
         if ($saved && isset($saved['last_modified']) && $saved['last_modified'] === $options['last_modified']) {
             wp_send_json_success([
-                'message' => __('Menu salvo!', 'unclutter-admin'),
+                'message' => __('Menu saved!', 'unclutter-admin'),
                 'saved_to' => $option_name,
                 'groups_count' => count($groups),
                 'custom_items_count' => count($custom_items),
@@ -1231,7 +1243,7 @@ class WPAT_Menu_Editor {
             ]);
         } else {
             wp_send_json_error([
-                'message' => __('Falha ao verificar salvamento', 'unclutter-admin'),
+                'message' => __('Could not verify that it was saved', 'unclutter-admin'),
                 'option_name' => $option_name,
             ]);
         }
@@ -1438,7 +1450,7 @@ class WPAT_Menu_Editor {
     public function ajax_reset_menu() {
         check_ajax_referer('wpat_nonce', 'nonce');
         if (!current_user_can('manage_options')) {
-            wp_send_json_error(['message' => __('Permissão negada', 'unclutter-admin')]);
+            wp_send_json_error(['message' => __('Permission denied', 'unclutter-admin')]);
         }
 
         $this->deny_if_no_plugin_access();
@@ -1451,7 +1463,7 @@ class WPAT_Menu_Editor {
         delete_option('wpat_menu_editor_smart');
         delete_transient('wpat_original_menu');
         
-        wp_send_json_success(['message' => __('Menu restaurado!', 'unclutter-admin')]);
+        wp_send_json_success(['message' => __('Menu restored!', 'unclutter-admin')]);
     }
     
     /**
@@ -1467,7 +1479,7 @@ class WPAT_Menu_Editor {
         check_ajax_referer('wpat_nonce', 'nonce');
         
         if (!current_user_can('manage_options')) {
-            wp_send_json_error(['message' => __('Permissão negada', 'unclutter-admin')]);
+            wp_send_json_error(['message' => __('Permission denied', 'unclutter-admin')]);
         }
 
         $this->deny_if_no_plugin_access();
@@ -1479,8 +1491,8 @@ class WPAT_Menu_Editor {
 
         wp_send_json_success([
             'message' => $result['preserved']
-                ? __('Smart Renaming reativado com seus grupos.', 'unclutter-admin')
-                : __('Smart Renaming aplicado!', 'unclutter-admin'),
+                ? __('Smart Renaming turned back on with your groups.', 'unclutter-admin')
+                : __('Smart Renaming applied!', 'unclutter-admin'),
             'preserved' => $result['preserved'],
             'groups' => $result['groups'],
         ]);
@@ -1495,7 +1507,7 @@ class WPAT_Menu_Editor {
         check_ajax_referer('wpat_nonce', 'nonce');
         
         if (!current_user_can('manage_options')) {
-            wp_send_json_error(['message' => __('Permissão negada', 'unclutter-admin')]);
+            wp_send_json_error(['message' => __('Permission denied', 'unclutter-admin')]);
         }
 
         $this->deny_if_no_plugin_access();
@@ -1513,7 +1525,7 @@ class WPAT_Menu_Editor {
         $this->is_smart_enabled = $enabled;
         
         wp_send_json_success([
-            'message' => $enabled ? __('Smart Rename ativado!', 'unclutter-admin') : __('Smart Rename desativado!', 'unclutter-admin'),
+            'message' => $enabled ? __('Smart Rename turned on!', 'unclutter-admin') : __('Smart Rename turned off!', 'unclutter-admin'),
             'is_smart_enabled' => $enabled,
         ]);
     }
@@ -1549,7 +1561,7 @@ class WPAT_Menu_Editor {
 
         $original_menu = get_transient('wpat_original_menu');
         if (empty($original_menu) || !is_array($original_menu)) {
-            return new WP_Error('wpat_menu_not_captured', __('Menu não capturado.', 'unclutter-admin'));
+            return new WP_Error('wpat_menu_not_captured', __('Menu not captured.', 'unclutter-admin'));
         }
 
         $options = $this->build_smart_rename_options($original_menu, $existing);
@@ -1653,7 +1665,7 @@ class WPAT_Menu_Editor {
             'plugins.php', 'users.php', 'tools.php', 'options-general.php', 'profile.php',
             'edit.php?post_type=page', 'woocommerce'];
 
-        foreach ($this->smart_rename_structure as $group_id => $config) {
+        foreach ($this->smart_structure() as $group_id => $config) {
             if (!empty($config['requires']) && $config['requires'] === 'woocommerce' && !$woo_active) {
                 continue;
             }
@@ -1795,7 +1807,7 @@ class WPAT_Menu_Editor {
      * item da lista fixa → o grupo dela; da loja → LOJA; CPT → SITE; resto → PLUGINS.
      */
     private function default_group_for_item($slug, $capability) {
-        foreach ($this->smart_rename_structure as $group_id => $config) {
+        foreach ($this->smart_structure() as $group_id => $config) {
             if (array_key_exists($slug, $config['items']) || isset($config['extra_renames'][$slug])) {
                 return $group_id;
             }
@@ -1853,13 +1865,13 @@ class WPAT_Menu_Editor {
     /**
      * Rótulo da estrutura padrão (Produtos, Perfil…) para os itens que auto_grouped_refs
      * classifica sozinho, quando o usuário não deu outro nome. Ex.: WooCommerce ativado
-     * depois de ligar o Smart — os itens dele iam para a LOJA com o nome em inglês.
+     * depois de ligar o Smart — os itens dele iam para a LOJA com o nome original.
      *
      * @return array [slug => rótulo]
      */
     private function auto_renames($groups, $menu_items, $known_items) {
         $labels = [];
-        foreach ($this->smart_rename_structure as $config) {
+        foreach ($this->smart_structure() as $config) {
             foreach ($config['items'] as $slug => $label) {
                 if ($label !== null && !isset($labels[$slug])) $labels[$slug] = $label;
             }
@@ -1916,7 +1928,7 @@ class WPAT_Menu_Editor {
         }
         // "Perfil" entrou na estrutura padrão junto com a migração.
         if (!isset($renamed['profile.php'])) {
-            $renamed['profile.php'] = 'Perfil';
+            $renamed['profile.php'] = __('Profile', 'unclutter-admin');
         }
         $options['renamed_items'] = $renamed;
 

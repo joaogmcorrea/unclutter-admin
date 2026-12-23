@@ -97,7 +97,7 @@
 
 | arquivo | o que faz hoje · quem consome · ⚠️ principal |
 |---|---|
-| `_dev/playground/start.sh` | Sobe o Playground (CLI 3.1.59, PHP 8.3, SQLite) em `127.0.0.1:9400` montando uma CÓPIA de `files/` em `~/Library/Caches/wpat-playground/plugin` (sem `.DS_Store`/`*.zip`); gera as imagens de teste. · `.claude/launch.json` → `wpat-playground`. · ⚠️ nunca montar `files/` direto: "Excluir plugin" no WP de teste apagaria o código-fonte. |
+| `_dev/playground/start.sh` | Sobe o Playground (CLI 3.1.59, PHP 8.3, SQLite) em `127.0.0.1:9400` montando uma CÓPIA de `files/` em `~/Library/Caches/wpat-playground/plugin`; gera as imagens de teste. · `.claude/launch.json` → `wpat-playground`. · ⚠️ nunca montar `files/` direto: "Excluir plugin" no WP de teste apagaria o código-fonte. |
 | `_dev/playground/blueprint.json` | `WP_DEBUG`/`WP_DEBUG_LOG`, ativa o plugin, cria `author1`/`editor1`, abre na página do plugin. · `start.sh`. · Site efêmero: cada start zera o WordPress. |
 | `_dev/playground/blueprint-woo.json` + `mu/wpat-test-badges.php` | `start.sh --woo` (launch `wpat-playground-woo`): WooCommerce + menus com badge aninhado e ícone SVG branco, para o Menu Editor. |
 | `_dev/playground/blueprint-wporg.json` | `start.sh --wporg` (launch `wpat-playground-wporg`): monta a edição WordPress.org (`empacotar-wporg.sh --dev`) e ativa o Plugin Check (Ferramentas). |
@@ -105,8 +105,9 @@
 | `_dev/playground/testimg/gen.php` + `mk.py` | `gen.php` (GD): imagens-base (foto 3000×2000, PNG, logo, JPG de 1 KB, GIF); `mk.py`, depois: EXIF/GPS/XMP/comentário e Orientation 6 nos JPEGs, GIF animado de 2 quadros. · `start.sh`; saída em `~/Library/Caches/wpat-playground/testimg`, servida em `/wp-content/wpat-testimg/`. |
 | `_dev/playground/README.md` | Como subir, requisitos (Node em `~/.local/node`, PHP com GD, Python 3), ações do helper. |
 | `_docs/docs-check.py` | Fiscal dos docs (stdlib, Python 3.9+): orçamentos em bytes, linha > 400 caracteres e história neste mapa, CHANGELOG, rascunhos, sessões, ponteiros, versão × CHANGELOG × tag × zip; `--regenerar` reescreve o índice do MEMORIA.md. · `/fechar-sessao`, `versionamento`. · ⚠️ só propõe: vermelho não fecha sessão nem versiona sem o owner aceitar. |
-| `_docs/empacotar.sh` | Gera `files/unclutter-admin-X.Y.Z.zip` por `git archive` da tag `vX.Y.Z:files`, sob `unclutter-admin/`; apaga o zip anterior da edição GitHub (o `-wporg` fica; `files/*.zip` no `.gitignore`). · Release. · ⚠️ recusa se a tag não existe ou se `Version`/`WPAT_VERSION` dentro dela divergem; mudanças depois da tag não entram. |
-| `_docs/empacotar-wporg.sh` + `_docs/wporg/readme.txt` | Edição WordPress.org: `files/unclutter-admin-wporg-X.Y.Z.zip` (tag) ou `--dev` (`files/`). Sem Snippets e sem `class-legacy-copy-guard.php`, com `readme.txt`. Sem `Update URI`; mesmo slug e pasta. |
+| `_docs/empacotar.sh` | Gera `files/unclutter-admin-X.Y.Z.zip` por `git archive` da tag `vX.Y.Z:files`, sob `unclutter-admin/`; apaga o zip anterior da edição GitHub. · Release. · ⚠️ recusa se a tag não existe ou se `Version`/`WPAT_VERSION` dentro dela divergem; mudanças depois da tag não entram. |
+| `_docs/empacotar-wporg.sh` + `_docs/wporg/readme.txt` | Edição WordPress.org: `files/unclutter-admin-wporg-X.Y.Z.zip` (tag) ou `--dev` (`files/`). Sem Snippets e sem `class-legacy-copy-guard.php`, com `readme.txt`. Sem `Update URI`. |
+| `_docs/traducao.sh` | Refaz `files/languages/` (`.pot`, `.po`, `.mo`); `--check` só confere. |
 
 ---
 

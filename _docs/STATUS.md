@@ -8,14 +8,14 @@
 
 | | versão | como se sabe |
 |---|---|---|
-| **Última release** | **v1.4.0** — interface em inglês por padrão, português do Brasil embutido | tag `v1.4.0` no git e Release no GitHub (repositório `joaogmcorrea/unclutter-admin`); zips `files/unclutter-admin-1.4.0.zip` e `files/unclutter-admin-wporg-1.4.0.zip`. No diretório do WordPress.org: 1.3.1 no ar; a 1.4.0 está preparada em `~/svn/unclutter-admin`, falta o `svn commit` do owner |
+| **Última release** | **v1.4.0** — interface em inglês por padrão, português do Brasil embutido | tag `v1.4.0` no git e Release no GitHub (repositório `joaogmcorrea/unclutter-admin`); zips `files/unclutter-admin-1.4.0.zip` e `files/unclutter-admin-wporg-1.4.0.zip`. No diretório do WordPress.org: enviada em 23/12/2026 (r3888471) |
 | **Em desenvolvimento** | nada em `[Unreleased]` | `_docs/CHANGELOG.md` |
 
 Histórico no git: tags `v0.4.0`–`v0.8.0` importadas dos snapshots de `versions/` (só o código); `v0.9.0` em diante com o projeto completo. Não há snapshot de 0.1.0–0.3.1, 0.5.0 e 0.7.0.
 
 ## Frentes em andamento
 
-- **Diretório do WordPress.org** — **publicado**: 1.3.1 no ar desde 23/12/2026 (r3888237), em `https://wordpress.org/plugins/unclutter-admin`; zip público idêntico ao `-wporg` e instalação pelo diretório testada num WordPress 7.2 limpo. SVN: `https://plugins.svn.wordpress.org/unclutter-admin` (usuário `joaogcorrea`); cópia de trabalho em `~/svn/unclutter-admin`, fora do Dropbox. Ícone (cadeado abrindo ligado a três formas, em traço; estilo pedido pelo owner), banner, 5 screenshots e a seção Screenshots do readme enviados em 23/12/2026 (r3888394); fontes em `_docs/wporg/assets/`.
+- **Diretório do WordPress.org** — **publicado** desde 23/12/2026 em `https://wordpress.org/plugins/unclutter-admin` (1.3.1 em r3888237, 1.4.0 em r3888471). SVN: `https://plugins.svn.wordpress.org/unclutter-admin` (usuário `joaogcorrea`); cópia de trabalho em `~/svn/unclutter-admin`, fora do Dropbox. Ícone (cadeado abrindo ligado a três formas, em traço; estilo pedido pelo owner), banner, 5 screenshots e a seção Screenshots do readme enviados em 23/12/2026 (screenshots em inglês na 1.4.0); fontes em `_docs/wporg/assets/`.
 - ⚠️ **Edição do GitHub × diretório** — a 1.3.2 em diante traz o header `Update URI`, que resolve; falta instalar a versão atual nos sites que já usam o Unclutter Admin do GitHub. Até lá, não aceitar neles a atualização oferecida pelo WordPress e manter a automática desligada: ela traz a edição do diretório e remove o módulo Snippets.
 
 - **Menu Editor no Contei (produção)** — a 0.9.3 está no ar e passou no reteste; a sessão do projeto Contei sobe a versão nova (hoje a 1.4.0, já como Unclutter Admin) e retesta. Bugs novos voltam para cá até não sobrar nenhum.
@@ -45,7 +45,7 @@ Histórico no git: tags `v0.4.0`–`v0.8.0` importadas dos snapshots de `version
 ## Dívida técnica e limitações conhecidas (não bloqueiam)
 
 ### Docs
-- `SCRIPTS-LOGIC.md` com 99,9 KB do orçamento de 100 KB (enxugado nas Sessões 28 e 29): a próxima mudança grande pede subir o orçamento ou mover detalhe para guias.
+- `SCRIPTS-LOGIC.md` no limite do orçamento de 100 KB (enxugado nas Sessões 28 e 29): a próxima mudança pede subir o orçamento ou mover detalhe para guias.
 
 ### Admin Panel
 - Com o Custom Interface ligado, o `padding: 10px` do `#wpadminbar` soma à largura de 100% e a barra passa da tela: o avatar do usuário fica cortado na direita.

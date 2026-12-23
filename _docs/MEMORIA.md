@@ -3,7 +3,8 @@
 > **Para Agentes de IA:** cada sessão de trabalho tem o seu arquivo em `_docs/sessoes/` (objetivo, descobertas, decisões com o porquê, armadilhas, dicas), com um `> **Resumo:**` no topo. Este arquivo é só o **índice**, gerado por `python3 _docs/docs-check.py --regenerar` — não edite a lista à mão. No `/contexto`, leia o resumo das sessões recentes; abra a sessão inteira quando o tema do trabalho bater com ela. Regras de registro: `_docs/REGRAS_CONDUTA.md` §6.
 
 <!-- indice:inicio -->
-<!-- gerado por `python3 _docs/docs-check.py --regenerar` em 17/12/2026 — não editar à mão -->
+<!-- gerado por `python3 _docs/docs-check.py --regenerar` em 23/12/2026 — não editar à mão -->
+- **Sessão 32** · 23/12/2026 · Plugin no ar no WordPress.org e interface em inglês → [S032](sessoes/S032-2026-12-23-publicacao-wporg-ingles.md)
 - **Sessão 31** · 17/12/2026 · Segunda revisão automática do WordPress.org → [S031](sessoes/S031-2026-12-17-segunda-revisao-wporg.md)
 - **Sessão 30** · 08/12/2026 · "Todos" nas configurações por função e ícones alinhados → [S030](sessoes/S030-2026-12-08-todos-alinhamento.md)
 - **Sessão 29** · 08/12/2026 · Revisão do WordPress.org e o nome Unclutter Admin → [S029](sessoes/S029-2026-12-08-revisao-wporg-unclutter.md)
